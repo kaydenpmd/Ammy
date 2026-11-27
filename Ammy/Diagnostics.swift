@@ -13,16 +13,16 @@ import UIKit
 /// running to ask.
 ///
 /// The push counters below are what separate those two causes, and they only
-/// pay out when the phone comes back: a push that fails never arrives, so the
-/// evidence has to survive the outage and be carried by the first push that
+/// help when the phone comes back. A push that fails never arrives, so the
+/// evidence has to survive the outage and be sent in the first push that
 /// gets through.
 ///
 /// The two that decide it, most of the time:
 ///
 ///   - `engine_running` false while `running` is true means the keepalive is
-///     dead and the app is on borrowed time. Expect death within the hour.
+///     dead and the app is about to be suspended. Expect death within the hour.
 ///   - `mem_mb` climbing before a death means iOS reclaimed the app under
-///     memory pressure (jetsam), which is a different bug entirely and is not
+///     memory pressure (jetsam), which is a different bug and is not
 ///     fixed by anything in `KeepAlive`.
 ///
 /// `device_uptime_s` is here because it dates the last reboot precisely. This
@@ -37,7 +37,7 @@ struct PushDiagnostics: Sendable {
     var memoryMB: Double
     /// Headroom before iOS kills the app, and the lowest that headroom has been
     /// since launch. The current reading can recover before a push goes out; the
-    /// low-water mark is what survives to describe the squeeze.
+    /// low-water mark is what survives to describe the memory pressure.
     var availableMemoryMB: Double
     var lowestAvailableMemoryMB: Double
     var memoryWarnings: Int
@@ -47,11 +47,11 @@ struct PushDiagnostics: Sendable {
     var deviceUptime: TimeInterval
     /// Pushes that have failed back to back, and the total this launch.
     ///
-    /// A death line always shows zero, and that is not a bug: the last push to
-    /// arrive is by definition one that worked. These earn their keep on the
+    /// A death line always shows zero, and that is not a bug. The last push to
+    /// arrive is by definition one that worked. These are useful on the
     /// *recovering* push after a silence. If it reports forty minutes of
     /// consecutive failures, the app was alive and trying for those forty
-    /// minutes — so the silence was the path, not a kill. Nothing else the
+    /// minutes, so the silence was the path, not a kill. Nothing else the
     /// phone can send distinguishes those two.
     var consecutivePushFailures: Int
     var totalPushFailures: Int
@@ -59,7 +59,7 @@ struct PushDiagnostics: Sendable {
     var secondsOffline: Double
     /// The previous process's last keepalive journal lines and its last health
     /// stamp (`KeepAliveJournal`). Sent until a push gets through, then
-    /// dropped: one process's account of how the one before it ended, which
+    /// dropped. They are one process's account of how the one before it ended, which
     /// nothing else can give, since a suspended or killed app reports nothing.
     var previousTail: [String]?
     var previousAlive: String?
@@ -99,25 +99,25 @@ enum DeviceDiagnostics {
     static let launchedAt = Date()
 
     /// Count of memory warnings this launch, and the observer that maintains
-    /// it. Statics, so both reset when the process does — which is what makes
+    /// it. Statics, so both reset when the process does, which is what makes
     /// them comparable with `appUptime` on a death line.
     private static var memoryWarnings = 0
     private static var lowestAvailable = Double.greatestFiniteMagnitude
     private static var warningObserver: NSObjectProtocol?
 
-    /// Push outcomes, statics for the same reason as the warning count: they
+    /// Push outcomes, statics for the same reason as the warning count. They
     /// reset when the process does, which is what makes them comparable with
     /// `appUptime` on a death line.
     private static var consecutivePushFailures = 0
     private static var totalPushFailures = 0
     private static var lastPushSuccessAt: Date?
 
-    /// The previous process's journal tail, until a push carrying it lands.
+    /// The previous process's journal tail, until a push with it gets through.
     private static var previousRunPending = KeepAliveJournal.previousRun
 
     /// Record what happened to a push. Called after every attempt, so the next
     /// snapshot describes what has actually been happening rather than what the
-    /// app hopes is true.
+    /// app assumes.
     ///
     /// Deliberately not called for the goodbye push in `stop()`. Stopping on
     /// purpose is not a failure, and counting it as one would put a phantom
@@ -155,7 +155,7 @@ enum DeviceDiagnostics {
         }
 
         // Measured from the last success, or from launch if there has never
-        // been one — an app that has never reached the relay is offline for its
+        // been one. An app that has never reached the relay is offline for its
         // whole life, not for zero seconds.
         let offline: TimeInterval = consecutivePushFailures > 0
             ? Date().timeIntervalSince(lastPushSuccessAt ?? launchedAt)
@@ -207,18 +207,18 @@ enum DeviceDiagnostics {
         )
     }
 
-    /// Physical footprint in MB — the number iOS actually uses when deciding
-    /// what to reclaim. `phys_footprint`, not `resident_size`: the latter reads
+    /// Physical footprint in MB, the number iOS actually uses when deciding
+    /// what to reclaim. `phys_footprint`, not `resident_size`. The latter reads
     /// high and does not match what jetsam measures.
     ///
     /// Returns -1 rather than 0 on failure, so a broken read is distinguishable
     /// from an app using no memory.
     /// How much more the app may allocate before iOS terminates it.
     ///
-    /// This is the number the footprint alone cannot give you. Ammy sitting at
-    /// 19MB says nothing about whether it is about to be killed — jetsam decides
+    /// This is the number the footprint alone cannot give you. Ammy using
+    /// 19MB says nothing about whether it is about to be killed, because jetsam decides
     /// by system-wide pressure and priority band, not by how small the victim
-    /// is. If this figure collapses in the minutes before a death, the cause is
+    /// is. If this figure drops sharply in the minutes before a death, the cause is
     /// memory pressure from everything *else* running. If it stays comfortable,
     /// the app was killed for some other reason and we can stop guessing at
     /// memory.

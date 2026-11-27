@@ -28,7 +28,7 @@ enum LinkEventKind: String, Codable {
 
 /// One entry.
 ///
-/// `summary` is the short label of a `FailureNotice` — `PushOutcome.summary`,
+/// `summary` is the short label of a `FailureNotice`, either `PushOutcome.summary`,
 /// or one of the refusals caught before a request is made. Storing the phrase
 /// rather than a code keeps an old entry reading as it did when it happened.
 /// The popup and the notification show the same notice's `explanation`
@@ -50,9 +50,9 @@ struct LinkEvent: Codable, Identifiable {
 /// A short, persistent record of what has happened to the link.
 ///
 /// Persistent because of what it is for. The events worth reading are the ones
-/// nobody was present for — the session that dropped at 3am while the phone
-/// was in a pocket — and iOS may well kill the app before anyone opens it
-/// again. A log that only lived in memory would reliably lose exactly the
+/// nobody was present for, such as the session that dropped at 3am while the phone
+/// was in a pocket, and iOS may well kill the app before anyone opens it
+/// again. A log that was only in memory would reliably lose the
 /// entries it exists to keep.
 @MainActor
 final class EventLog: ObservableObject {
@@ -60,7 +60,7 @@ final class EventLog: ObservableObject {
     /// More than anyone scrolls, and still small enough that writing the whole
     /// thing on every append costs nothing worth measuring. Interruptions are
     /// far more frequent than failures, so this fills faster than an
-    /// errors-only log would — which is the trade for having one timeline.
+    /// errors-only log would, which is the trade for having one timeline.
     private static let limit = 100
     private static let key = "link_events"
 
@@ -91,7 +91,7 @@ final class EventLog: ObservableObject {
     }
 
     /// Written on every change rather than at some tidy exit point, because
-    /// there may not be one — see the note above about being killed.
+    /// there may not be one. See the note above about being killed.
     private func save() {
         guard let data = try? JSONEncoder().encode(entries) else { return }
         UserDefaults.standard.set(data, forKey: Self.key)

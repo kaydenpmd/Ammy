@@ -1,7 +1,7 @@
 name: Build unsigned IPA and simulator app
 
 on:
-  # No direct push trigger here — publish-source.yml is the only thing that
+  # No direct push trigger here, because publish-source.yml is the only thing that
   # calls this now, on every qualifying push to main, so there is exactly one
   # build (and one release) per push rather than this firing a second time on
   # top of it. See that file's own trigger and paths-ignore for what "every
@@ -9,8 +9,8 @@ on:
   #
   # Kept so a build can still be forced by hand independent of a release.
   workflow_dispatch:
-  # The one place the xcodebuild flags live, called rather than duplicated so
-  # a manually-forced build and a released one can't drift apart.
+  # The one place the xcodebuild flags are defined, called rather than duplicated so
+  # a manually-forced build and a released one can't be built differently.
   workflow_call:
     outputs:
       name:
@@ -33,28 +33,28 @@ jobs:
       build: ${{ steps.ver.outputs.build }}
 
     steps:
-      # fetch-depth: 0 is load-bearing. The default checkout is shallow, and the
-      # build number below is a commit count — against a shallow clone that
-      # counts 1, and every build would claim to be build 1.
+      # fetch-depth: 0 is required. The default checkout is shallow, and the
+      # build number below is a commit count. Against a shallow clone that
+      # counts 1, and every build would be build 1.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       # Build identity comes from CI, not from anyone remembering to bump a
-      # number: the count of commits reachable from HEAD climbs on its own, and
+      # number. The count of commits reachable from HEAD increases on its own, and
       # the short SHA ties an installed build back to a commit. MARKETING_VERSION
       # stays the single human-set value in project.yml and is read back out here
-      # so the two can't drift.
+      # so the two can't differ.
       #
       # This was github.run_number until 18 Sept 2026, and that broke the moment
       # publish-source.yml started calling this workflow. In a reusable workflow
       # the github context belongs to the *caller*, so run_number became the
-      # publish workflow's own counter — which starts at 1. The first tag
+      # publish workflow's own counter, which starts at 1. The first tag
       # release built as Ammy-1.0-b1, a number that had already been used and
-      # that sits 54 below the build actually on the phone.
+      # that is 54 below the build actually on the phone.
       #
-      # A commit count doesn't care which workflow is running, which is the
-      # property that was missing. The sequence jumps 55 -> 60 once, here, and
+      # A commit count is the same whichever workflow is running, which is the
+      # property that was missing. The sequence jumps from 55 to 60 once, here, and
       # is continuous after that.
       - name: Work out the version
         id: ver
@@ -113,16 +113,16 @@ jobs:
           if-no-files-found: error
 
       # The same file again, with GitHub's normal archiving. publish-source.yml
-      # downloads THIS one, unconditionally now — every call to this workflow
+      # downloads THIS one, unconditionally now, because every call to this workflow
       # is for a release.
       #
       # archive: false above is what makes a browser download the .ipa itself
-      # rather than a zip containing it — worth keeping, that is the artifact a
-      # human grabs. But it has a consequence that only shows up when another
-      # *job* downloads it: the upload is a bare file, so download-artifact
-      # treats the artifact as an archive and unpacks it — and an .ipa is a zip,
-      # so it extracts Payload/ and the .ipa ceases to exist. Paid for on
-      # 18 Sept 2026, two failed releases deep.
+      # rather than a zip containing it. Worth keeping, because that is the artifact a
+      # human downloads. But it has a consequence that only shows up when another
+      # *job* downloads it. The upload is a bare file, so download-artifact
+      # treats the artifact as an archive and unpacks it. An .ipa is a zip,
+      # so it extracts Payload/ and the .ipa ceases to exist. Found on
+      # 18 Sept 2026, after two failed releases.
       #
       # With default archiving the round trip is symmetric: upload wraps, download
       # unwraps, and the .ipa arrives intact. Costs ~4MB of artifact storage per
@@ -133,17 +133,17 @@ jobs:
           path: ${{ steps.ver.outputs.name }}.ipa
           if-no-files-found: error
 
-      # Appetize only takes iOS Simulator builds — a .app, never an .ipa, and
+      # Appetize only takes iOS Simulator builds, which means a .app, never an .ipa, and
       # it says so outright: "AppStore distribution device builds (.ipa) are
       # not currently supported." So this is a second build of the same source,
-      # not a repackaging of the first, and it lands in its own derived data
+      # not a repackaging of the first, and it uses its own derived data
       # directory so it cannot clobber the device products above.
       #
-      # Worth remembering what it is good for. The Simulator has no Music app
+      # The Simulator has no Music app
       # and no media library, so systemMusicPlayer reads nothing and the whole
       # of NowPlayingMonitor is inert there; KeepAlive has no real eviction
-      # pressure to survive either. What it *can* answer is layout on hardware
-      # nobody here owns — an iPad, or a large foldable screen.
+      # pressure to survive either. What it *can* show is layout on hardware
+      # nobody here owns, such as an iPad or a large foldable screen.
       - name: Build for simulator
         run: |
           xcodebuild \
@@ -159,7 +159,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             ONLY_ACTIVE_ARCH=NO
 
-      # The .app has to sit at the root of the archive — no Payload/ wrapper,
+      # The .app has to be at the root of the archive, with no Payload/ wrapper,
       # which is the .ipa convention and not this one. -y keeps symlinks as
       # symlinks so a bundle with embedded frameworks survives the round trip.
       - name: Package for Appetize
@@ -167,7 +167,7 @@ jobs:
           cd build-sim/Build/Products/Release-iphonesimulator
           zip -qry "$GITHUB_WORKSPACE/${{ steps.ver.outputs.name }}-simulator.zip" Ammy.app
 
-      # archive: false for the same reason as the .ipa above — the file is
+      # archive: false for the same reason as the .ipa above. The file is
       # already a zip, and Appetize wants that zip rather than one wrapped in
       # another.
       - uses: actions/upload-artifact@v7

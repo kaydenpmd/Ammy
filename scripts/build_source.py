@@ -34,7 +34,7 @@ def die(msg):
 
 
 # Lines that Markdown starts a block of its own with, so reflow() never joins
-# them onto the line above. A numbered item can break into a paragraph only
+# them onto the line above. A numbered item can interrupt a paragraph only
 # from 1, as in CommonMark, so a wrapped line that happens to begin "148. "
 # stays part of its sentence.
 _RULE = re.compile(r"([-*_=]\s*){3,}$")
@@ -131,7 +131,7 @@ def apply_app_metadata(app, app_cfg):
     app["iconURL"] = app_cfg.get("iconURL", app.get("iconURL", ""))
     app.setdefault("versions", [])
 
-    # Taken out of the config, taken out of the listing.
+    # A subtitle or category taken out of the config is taken out of the listing.
     for optional in ("subtitle", "category"):
         if app_cfg.get(optional):
             app[optional] = app_cfg[optional]

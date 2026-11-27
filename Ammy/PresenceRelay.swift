@@ -1,11 +1,11 @@
 import Foundation
 
-/// A failure as the person meets it.
+/// A failure as the person sees it.
 ///
 /// `summary` is the short label History lists it under. `explanation` is what
 /// the popup and the notification say: what probably went wrong, and what to
 /// check. Both used to be the one short label, and on 24 Sept 2026 the owner
-/// pointed out what that costs — "all i see is 'secure connection failed.'"
+/// pointed out what that costs: "all i see is 'secure connection failed.'"
 /// That was accurate, and no help to someone whose receiver had become
 /// unreachable behind a tunnel whose public edge still took the connection.
 struct FailureNotice: Equatable {
@@ -39,8 +39,8 @@ enum PushOutcome {
 
     /// Title of every failure the person is told about, popup and
     /// notification alike. It used to be "Ammy Stopped", which named the same
-    /// event less precisely: every one of these is the connection failing, and
-    /// "stopped" read like the app itself had died — which is a different
+    /// event less precisely. Every one of these is the connection failing, and
+    /// "stopped" read like the app itself had died, which is a different
     /// event, with its own notice ("Ammy isn't running").
     static let failureTitle = "Connection Failed"
 
@@ -61,12 +61,12 @@ enum PushOutcome {
             return "Wrong Path"
         case .refused(status: 404, fromRelay: false):
             return "Nothing at That Address"
-        // Only a 5xx carrying X-Ammy-Relay is known to be the receiver's own.
-        // Without it, the answer could come from something in front — Funnel
-        // answers 502 when the PC is up but nothing is listening — or from a
-        // receiver that simply doesn't send the header, which is any receiver
+        // Only a 5xx with X-Ammy-Relay is known to be the receiver's own.
+        // Without it, the answer could come from something in front, such as Funnel, which
+        // answers 502 when the PC is up but nothing is listening, or from a
+        // receiver that doesn't send the header, which is any receiver
         // but Issun. It can't say which, so it doesn't guess.
-        // "Receiver", not "Relay": the text a person reads stays
+        // "Receiver", not "Relay". The text a person reads stays
         // receiver-agnostic (CLAUDE.md, "What Ammy is").
         case .refused(status: let status, fromRelay: true) where (500..<600).contains(status):
             return "Receiver Error \(status)"
@@ -88,7 +88,7 @@ enum PushOutcome {
         case .unreachable(.networkConnectionLost):
             return "Connection Lost"
         // Was "Secure Connection Failed", which read like a certificate fault.
-        // It almost never is one: see the explanation below.
+        // It almost never is one. See the explanation below.
         case .unreachable(.secureConnectionFailed):
             return "Connection Cut Off"
         case .unreachable(.serverCertificateUntrusted),
@@ -107,7 +107,7 @@ enum PushOutcome {
     /// what to check. Shown under the popup's title and in the notification,
     /// each of which adds how to try again, since that differs between them.
     ///
-    /// "The receiver" throughout, never a product: Ammy posts to an address
+    /// "The receiver" throughout, never a product. Ammy posts to an address
     /// and doesn't know what answers it (CLAUDE.md, "What Ammy is").
     var explanation: String {
         switch self {
@@ -116,7 +116,7 @@ enum PushOutcome {
 
         // A 401 is also what a receiver with no key of its own set answers
         // (Issun refuses everything then), and an empty Key sends no header at
-        // all — so this names all three rather than blaming Ammy's copy.
+        // all, so this names all three rather than blaming Ammy's copy.
         case .refused(status: 401, fromRelay: _), .refused(status: 403, fromRelay: _):
             return "The receiver refused Ammy's key, or wanted one and didn't get it. Check that the Key here matches the one set on the receiver."
         case .refused(status: 404, fromRelay: true):
@@ -143,7 +143,7 @@ enum PushOutcome {
             return "Cellular data isn't available right now, for example because Data Roaming is off. Join Wi-Fi, or check Settings › Cellular."
         case .unreachable(.timedOut):
             return "The receiver didn't answer in time. The device it runs on may be off, asleep or offline."
-        // Also the last word after twenty minutes of retrying an address that
+        // Also the final error after twenty minutes of retrying an address that
         // was working, where a typo can't be the reason.
         case .unreachable(.cannotFindHost), .unreachable(.dnsLookupFailed):
             return "Ammy couldn't look up that address. If it has never worked, check the URL for typos. If it was working, the address may no longer be published, or this network may be having trouble."
@@ -152,9 +152,9 @@ enum PushOutcome {
         case .unreachable(.networkConnectionLost):
             return "The connection dropped partway through, which often happens when switching between Wi-Fi and cellular."
         // Measured 24 Sept 2026: with Funnel's route to the PC broken, Funnel's
-        // public edge accepted the connection and dropped it mid-handshake —
-        // five US cities saw exactly this — and iOS files that under
-        // secureConnectionFailed. So the likely story is an unreachable
+        // public edge accepted the connection and dropped it mid-handshake.
+        // Five US cities saw exactly this, and iOS files that under
+        // secureConnectionFailed. So the likely cause is an unreachable
         // receiver, not a certificate.
         case .unreachable(.secureConnectionFailed):
             return "The connection was cut off before it could be secured. That usually means the receiver can't be reached right now: the device it runs on may be offline, or whatever forwards to it may be down."
@@ -173,8 +173,8 @@ enum PushOutcome {
     }
 }
 
-/// Ships now-playing state to the desktop relay. Replaces the old Gateway
-/// client — the phone no longer talks to Discord at all.
+/// Sends now-playing state to the desktop relay. Replaces the old Gateway
+/// client. The phone no longer talks to Discord at all.
 actor PresenceRelay {
 
     /// Set by the relay on every response. Its presence is the only reliable
@@ -192,10 +192,10 @@ actor PresenceRelay {
 
     /// The address Ammy will actually send to, or nil if the text can't be one.
     ///
-    /// The scheme is the app's business, not the person's — there is exactly one
+    /// The scheme is the app's business, not the person's. There is exactly one
     /// valid answer, so requiring them to type it only creates a way to get it
     /// wrong. But *silently* rewriting what someone typed is its own problem, so
-    /// this is exposed rather than buried in the initialiser: the UI asks before
+    /// this is exposed rather than hidden in the initialiser. The UI asks before
     /// adding anything, and stores the result, so the change is visible once and
     /// never repeated.
     static func normalised(_ raw: String) -> URL? {
@@ -228,16 +228,16 @@ actor PresenceRelay {
         // Waiting for connectivity is the wrong trade for a heartbeat. While a
         // request waits, timeoutIntervalForRequest does not apply to it and the
         // only ceiling is timeoutIntervalForResource, which defaults to seven
-        // days — so a push aimed at a sleeping relay simply never returns, and
+        // days, so a push aimed at a sleeping relay never returns, and
         // everything that awaits one stops with it. Failing is the better
-        // outcome here: "Connection Failed" is a state this app is built to
+        // outcome here, because "Connection Failed" is a state this app is built to
         // show, and the next heartbeat is thirty seconds away regardless.
         config.waitsForConnectivity = false
 
         // A ceiling on the whole request, whatever the reason it is slow.
-        // GUESS: 20 — chosen to sit under the 30s heartbeat so requests can't
+        // GUESS: 20. Chosen to stay under the 30s heartbeat so requests can't
         // pile up on each other, while leaving room for the ~107 KB an artwork
-        // push carries. Not from documentation.
+        // push sends. Not from documentation.
         config.timeoutIntervalForResource = 20
 
         self.session = URLSession(configuration: config)
@@ -247,12 +247,12 @@ actor PresenceRelay {
     func push(track: Track?, playing: Bool, diag: PushDiagnostics? = nil) async -> PushOutcome {
         // The relay stamps this onto every uptime entry. Whether the app
         // survives backgrounding is decided by code in *this* build, so the
-        // build number is the axis worth attributing gaps to — without it the
+        // build number is the axis worth attributing gaps to. Without it the
         // log can't tell a regression from ordinary noise.
         var body: [String: Any] = [
             "playing": playing && track != nil,
             "app_version": Bundle.main.displayVersion,
-            // Who is sending, beside which build: a receiver can then show
+            // Who is sending, beside which build. A receiver can then show
             // "Ammy 1.0 (97)" rather than a bare number. A fact about this app,
             // not about any receiver, so it keeps Ammy receiver-agnostic.
             "app_name": Bundle.main.displayName,
@@ -262,17 +262,17 @@ actor PresenceRelay {
             // here and nowhere in the UI, by the owner's choice of that day:
             // "update ammy to send "Apple Music" for that field. also do not let
             // that be changed anywhere in ammy's ui". It names the player Ammy
-            // reads, never a receiver, so the rule against naming one holds.
+            // reads, never a receiver, so the rule against naming one is kept.
             "activity_name": "Apple Music",
 
             // Lets the receiver tell a late-arriving push from a newer one.
             // Each push is its own independent Task with no ordering guarantee
             // against the others, so the farewell from stop() (playing:
-            // false) can land before a now-playing push that was sent
+            // false) can arrive before a now-playing push that was sent
             // earlier and is still in flight, and a receiver that just
             // applied whatever arrived last would show a song Ammy had
             // stopped. Milliseconds since epoch rather than an incrementing
-            // counter: a counter resets to 0 on every relaunch, and the
+            // counter. A counter resets to 0 on every relaunch, and the
             // receiver would then reject every push from the new process as "older"
             // than whatever high number the last one reached. A wall clock
             // only needs the device clock not to run backwards, which a
@@ -280,16 +280,16 @@ actor PresenceRelay {
             "seq": Int(Date().timeIntervalSince1970 * 1000),
         ]
 
-        // The app cannot report its own death, so every push carries a snapshot
+        // The app cannot report its own death, so every push includes a snapshot
         // of its condition and the relay keeps the most recent one. When the
         // pushes stop, that snapshot is the only account of what was happening
-        // beforehand — see PushDiagnostics here and UptimeLog.NoteSilence in
+        // beforehand. See PushDiagnostics here and UptimeLog.NoteSilence in
         // Issun.
         if let diag {
             body["diag"] = diag.dictionary
         }
 
-        // Set only when this push actually carries the cover, so a failed
+        // Set only when this push actually includes the cover, so a failed
         // request doesn't mark it delivered.
         var artworkAttachedFor: String?
 
@@ -299,8 +299,8 @@ actor PresenceRelay {
             body["album"] = track.album
             body["duration"] = track.duration
             body["elapsed"] = track.elapsed
-            // Only present for a live station, whose duration is sent as 0:
-            // lets a receiver tell "live" from "length unknown" if it cares.
+            // Only present for a live station, whose duration is sent as 0.
+            // It lets a receiver tell "live" from "length unknown" if it cares.
             if track.live {
                 body["live"] = true
             }
@@ -327,13 +327,13 @@ actor PresenceRelay {
         var req = URLRequest(url: endpoint)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        // Absent rather than empty when unset: "no key configured" is a clearer
+        // Absent rather than empty when unset, because "no key configured" is a clearer
         // signal to a receiver than a header with nothing after it.
         if !key.isEmpty {
             req.setValue(key, forHTTPHeaderField: "X-Relay-Key")
         }
         // isValidJSONObject first, because data(withJSONObject:) doesn't throw
-        // on a NaN or infinite number: it raises an Objective-C exception that
+        // on a NaN or infinite number. It raises an Objective-C exception that
         // `try?` can't catch, and the app dies. Live stations used to reach it
         // that way (see NowPlayingMonitor.seconds). A body that can't be encoded
         // fails the push like any other, instead of ending the process.

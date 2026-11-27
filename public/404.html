@@ -10,23 +10,23 @@
 
   Without a 404.html, Cloudflare Pages answers an unmatched path with
   index.html and a 200. That is the right behaviour for a single-page app and
-  the wrong one here: on 18 Sept 2026 a request for /source.json was read as
+  the wrong one here. On 18 Sept 2026 a request for /source.json was read as
   "the source is deploying the landing page instead of the JSON", when in fact
   the file was live and the response was a cached fallback from before it
-  existed. The control test — comparing against a nonsense path — could not
+  existed. The control test, comparing against a nonsense path, could not
   tell the two apart, because a nonsense path returned the same 200 and the
   same 10798 bytes either way.
 
-  A real 404 makes that mistake impossible to make: a missing file now says it
+  A real 404 makes that mistake impossible to make, because a missing file now says it
   is missing. It also matters for the sideloaders, which would otherwise be
   handed HTML where they asked for JSON and report a parse error rather than a
   wrong address.
 
-  Deleting this file silently restores the trap.
+  Deleting this file silently restores the misleading 200.
 
   Styling is copied from store.css rather than shared, because a stylesheet
-  would be a second request on the one page most likely to be reached by
-  something already having a bad time.
+  would be a second request on the one page most likely to be reached after
+  something has already gone wrong.
 -->
 <style>
   /* The developer page's title, body text and View button from Apple's web
@@ -56,7 +56,7 @@
   <a class="get-button" href="/">[text]</a>
 </main>
 <script>
-  // textContent, not innerHTML: the path is whatever was typed.
+  // textContent, not innerHTML, because the path is whatever was typed.
   document.getElementById('path').textContent = location.pathname + location.search;
 </script>
 </body>

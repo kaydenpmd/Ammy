@@ -7,11 +7,11 @@
   chose otherwise (20 Nov 2026): the .ipa button first in the app page's
   header, in blue.
 
-  On a phone an app's page is laid out as the App Store app instead: the last
+  On a phone an app's page is laid out as the App Store app instead, in the last
   block of this file.
 */
 
-/* Pretendard stands in for SF Pro where the device has none: the owner's
+/* Pretendard stands in for SF Pro where the device has none. It is the owner's
    choice of stand-in, unmodified from the 1.3.9 release, under the SIL Open
    Font License (fonts/Pretendard-LICENSE.txt). A browser with SF Pro never
    fetches it. */
@@ -21,7 +21,7 @@
 }
 /* The same file for one character, the .ipa button's circled down arrow
    (U+E139), so a browser that has SF Pro still fetches Pretendard for it, and
-   holds the arrow back until the font has loaded rather than show a box. */
+   hides the arrow until the font has loaded rather than show a box. */
 @font-face {
   font-family: "Pretendard Std"; font-weight: 100 900; font-display: block;
   src: url(/fonts/PretendardStdVariable.woff2) format("woff2"); unicode-range: U+E139;
@@ -241,7 +241,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 /* ---- An app's page on a phone: the App Store app ---- */
 
 /*
-  apps.apple.com hands every iPhone to the App Store app, so on a phone (touch
+  apps.apple.com sends every iPhone to the App Store app, so on a phone (touch
   and under 600 px wide, never the user agent) an app's page copies that app's
   product page, not the website. Sizes are the app's points as CSS px, from
   design-research/apple/app-store-ios/NOTES.md (written 23 Nov 2026): exact in
@@ -258,7 +258,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
   height adds, under the line's top; the line heights and margins below are
   chosen to put each baseline where the app has it on an iPhone. Other
   engines round to the nearest pixel (WebKit on Windows) or in device pixels
-  (Chromium), so text at 11, 15, 16 and 22 px lands half a pixel off there.
+  (Chromium), so text at 11, 15, 16 and 22 px is half a pixel off there.
 
   Not copied, because the site has nothing for them: the round back and share
   buttons (the icon starts 20 px down, their distance above it), ratings,
@@ -267,7 +267,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 */
 @media (hover: none) and (pointer: coarse) and (max-width: 599.98px) {
 
-  /* Light is provisional: Apple publishes no exact light picture of the app,
+  /* Light is provisional. Apple publishes no exact light picture of the app,
      so each colour is the system's own named one with that colour's value
      (iOS 26 and later). The grey capsule's fill is the one whose dark value
      is the measured #1C1C1E. */
@@ -289,7 +289,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
        one device pixel, as the app does: 0.5 px at 2x, 0.33 at 3x. */
     --hairline: 0.33px;
   }
-  /* Where the browser knows the system's own colours (Safari), light uses
+  /* Where the browser supports the system's own colours (Safari), light uses
      them by name, so they follow the phone's settings. */
   @supports (color: -apple-system-secondary-label) {
     @media (prefers-color-scheme: light) {
@@ -435,7 +435,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
      sides: its first baseline 30.67 px under the rule, lines 20 apart. The
      app's rule follows a row of device names, 27.32 px under that row's
      baseline, which is the distance kept here from the text above. Measured
-     on one dark screenshot (iOS 26.4 or later): provisional. */
+     on one dark screenshot (iOS 26.4 or later), so provisional. */
   .product .shelf-desc { order: 1; position: relative; margin-top: 22.82px; padding-top: 15.17px; }
   .product .shelf-desc::before {
     content: ""; position: absolute; top: 0; left: 20px; right: 20px; border-top: var(--hairline) solid var(--as-hairline);
@@ -452,7 +452,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
      and the value at the right, a rule 18 px under each baseline but the
      last. A long value goes under its label, in lines 20 apart. Provisional. */
   .product .shelf-info { order: 2; margin-top: 42.68px; }
-  /* Straight after the ribbon, its heading sits where What's New's would. */
+  /* Straight after the ribbon, its heading is where What's New's would be. */
   .product .shelf-desc[hidden] + .shelf-new[hidden] + .shelf-info { margin-top: 11.19px; }
   .product .info { display: block; margin-top: 12.5px; padding: 0 20px; font: 400 15px/20px var(--font-family); }
   .product .info > div { position: relative; display: flex; justify-content: space-between; gap: 16px; padding: 14.5px 0 13.5px; }
@@ -492,7 +492,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
     clip-path: path(evenodd, "M24.76 0L37.24 0C44.37 0 47.93 0 51.15 1.06L51.77 1.21C55.96 2.74 59.26 6.04 60.79 10.23C62 14.07 62 17.63 62 24.76L62 37.24C62 44.37 62 47.93 60.94 51.15L60.79 51.77C59.26 55.96 55.96 59.26 51.77 60.79C47.93 62 44.37 62 37.24 62L24.76 62C17.63 62 14.07 62 10.85 60.94L10.23 60.79C6.04 59.26 2.74 55.96 1.21 51.77C0 47.93 0 44.37 0 37.24L0 24.76C0 17.63 0 14.07 1.06 10.85L1.21 10.23C2.74 6.04 6.04 2.74 10.23 1.21C14.07 0 17.63 0 24.76 0ZM24.24 1L37.76 1C44.45 1 47.8 1 50.82 2L51.4 2.14C55.33 3.57 58.43 6.67 59.86 10.6C61 14.2 61 17.55 61 24.24L61 37.76C61 44.45 61 47.8 60 50.82L59.86 51.4C58.43 55.33 55.33 58.43 51.4 59.86C47.8 61 44.45 61 37.76 61L24.24 61C17.55 61 14.2 61 11.18 60L10.6 59.86C6.67 58.43 3.57 55.33 2.14 51.4C1 47.8 1 44.45 1 37.76L1 24.24C1 17.55 1 14.2 2 11.18L2.14 10.6C3.57 6.67 6.67 3.57 10.6 2.14C14.2 1 17.55 1 24.24 1Z");
   }
   /* The text stops 10 short of the capsule, the gap the shelf leaves between
-     icon and text: Apple's truncated lines run to x 267 (IMG_4076), past
+     icon and text. Apple's truncated lines run to x 267 (IMG_4076), past
      where a 16 px gap would stop them. */
   .product .lockup .meta { gap: 0; margin-inline-end: 10px; }
   .product .lockup .name, .home .lockup .name {

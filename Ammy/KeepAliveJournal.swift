@@ -6,13 +6,13 @@ import Foundation
 /// The receiver only ever has the last snapshot before a silence. Everything
 /// after it (the retries, the hold running out, the suspension, an `.ended`
 /// that did or didn't come) happened where nothing could report it. On
-/// 4 Nov 2026 that was the whole story: the log knew the 18:50:06 failure and
+/// 4 Nov 2026 that was the whole story. The log had the 18:50:06 failure and
 /// nothing about the seconds after it.
 ///
 /// One line per event, appended from a background queue and synchronized after
 /// each line, so the file survives the process being suspended and then
 /// killed. A second, tiny file is overwritten on every 10 s health tick with
-/// the time and the engine's state: since a suspended process can't write, the
+/// the time and the engine's state. Since a suspended process can't write, the
 /// last value in it is when the process stopped running, to within one tick.
 enum KeepAliveJournal {
     private static let queue = DispatchQueue(label: "com.local.ammy.keepalive-journal", qos: .utility)

@@ -4,9 +4,9 @@ import SwiftUI
 import UIKit
 
 extension Bundle {
-    /// e.g. "1.0 (47)". The build number is the commit count CI built the IPA
+    /// For example, "1.0 (47)". The build number is the commit count CI built the IPA
     /// from, so this is the quickest way to tell whether the phone is actually
-    /// running the build you just pushed — the artifact is named to match.
+    /// running the build you just pushed. The artifact is named to match.
     var displayVersion: String {
         let short = infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         let build = infoDictionary?["CFBundleVersion"] as? String ?? "?"
@@ -42,7 +42,7 @@ struct AmmyApp: App {
 /// edge fades while the text overflows, and the leading edge fades only the
 /// copy that's leaving, so the line's start is never faded, at rest or while
 /// its repeat eases into place, as in Music. Text that fits never moves, and
-/// with Reduce Motion on nothing moves: it truncates, as Apple's players do.
+/// with Reduce Motion on nothing moves. It truncates, as Apple's players do.
 ///
 /// Position comes from the clock rather than from an animation, so a new
 /// `since` starts the line from rest, and nothing keeps running after it.
@@ -53,7 +53,7 @@ private struct MarqueeLine: View {
     let since: Date
     /// How far the longest line scrolling beside this one travels in a loop,
     /// as `Travel` reports it. Music's title and artist share one loop, as
-    /// long as the longer line needs: they set off together, the longer one
+    /// long as the longer line needs. They set off together, the longer one
     /// eases into its stop, and the shorter one, moving at the same pace,
     /// stops where it runs out. 0 for a line on its own.
     var loopTravel: CGFloat = 0
@@ -67,7 +67,7 @@ private struct MarqueeLine: View {
     // recording (CLAUDE.md, Open work item 10). Music's MarqueeView, in a
     // decompiled iOS 26.1, waits 3 s, scrolls at 30 pt/s, and sets
     // ease-in-ease-out as the timing function of each whole loop. The
-    // recording of iOS 27.2 on an SE agrees: fitted freely, two titles held
+    // recording of iOS 27.2 on an SE agrees. Fitted freely, two titles held
     // 3.01 and 3.02 s and scrolled at 30.0 pt/s, and each loop began 0 to
     // 25 ms after 3 s plus the distance at 30 pt/s, the moment Music takes to
     // start the next. Played through every frame, this puts the text within
@@ -152,7 +152,7 @@ private struct MarqueeLine: View {
     /// fixed in a margin short of where the title rests (its MarqueeView lays
     /// the text out at `fadeEdgeInsets.left`), so its repeat eases into place
     /// unfaded. This row has no margin, so the fade switches off when the
-    /// repeat is (gap + fade) / 2 from its place: the leaving copy is past the
+    /// repeat is (gap + fade) / 2 from its place. The leaving copy is past the
     /// edge by then and the repeat not yet under the fade, so only the gap is
     /// there and nothing on screen changes. Needs `gap` wider than `fade`.
     private func leadingFade(x: CGFloat, travel: CGFloat) -> CGFloat {
@@ -182,10 +182,10 @@ private struct MarqueeLine: View {
 
 /// What's playing, as the first thing on the screen.
 ///
-/// Shaped like the Apple Account row at the top of Settings — artwork, a bold
-/// line, a secondary line — because that is the pattern iOS already uses for
+/// Shaped like the Apple Account row at the top of Settings, with artwork, a bold
+/// line and a secondary line, because that is the pattern iOS already uses for
 /// the one thing a grouped list is about. A bigger card with a progress bar
-/// was considered and passed over on 23 Sept 2026: inside a settings-style
+/// was considered and passed over on 23 Sept 2026. Inside a settings-style
 /// list it reads like another app's UI, and Ammy sends playback rather than
 /// controlling it. It replaced the Status section's "Now Playing" row and
 /// keeps that row's rule: what the device says is playing right now, whether
@@ -208,7 +208,7 @@ private struct NowPlayingRow: View {
     @ObservedObject var monitor: NowPlayingMonitor
     @Environment(\.displayScale) private var displayScale
 
-    /// The Lock Screen's Now Playing artwork, which is a constant there too:
+    /// The Lock Screen's Now Playing artwork, which is a constant there too.
     /// Apple's player sets its frame to a literal 57 x 57 pt
     /// (-[MRULockscreenView layoutSubviews] in MediaControls.framework, as
     /// decompiled from iOS 17.6.1, with the same structure in 18.2 and 26.1),
@@ -226,7 +226,7 @@ private struct NowPlayingRow: View {
     /// written down here.
     private static let sectionCorner: CGFloat = 26
 
-    /// How far the artwork actually sits from its cell's leading and top
+    /// How far the artwork actually is from its cell's leading and top
     /// edges, for the corner. No API reports either, so both are measured: the
     /// side as the artwork's leading edge less the cell's, the top as half the
     /// cell's height beyond the artwork, which the row centres, because a
@@ -254,8 +254,8 @@ private struct NowPlayingRow: View {
     /// row. A List won't give a row the Lock Screen's numbers directly, so the
     /// row pads by the difference from these: 20 pt at the side and 15 at the
     /// top on the owner's SE on iOS 27.2, so -6 and -1. The side can't move
-    /// with that padding: the list puts the row at its own inset, however wide
-    /// the row is. The top can be misread: the two heights come from different
+    /// with that padding, because the list puts the row at its own inset, however wide
+    /// the row is. The top can be misread. The two heights come from different
     /// views at different moments, so while either is changing their
     /// difference is wrong, and a wrong value moves the padding. Build 139 read
     /// it at every change, but only while that build's temporary switch was
@@ -273,7 +273,7 @@ private struct NowPlayingRow: View {
     /// is the section's radius less the gap, Apple's own definition ("the
     /// container shape's corner radius minus the distance between corners",
     /// ConcentricRectangle's Edge.Corner.Style docs). With unequal gaps no
-    /// radius is exactly concentric, so this takes the one whose centre lands
+    /// radius is exactly concentric, so this takes the one whose centre is
     /// nearest the section corner's: the radius less the average of the two
     /// gaps. With the Lock Screen's 14 pt on both, 26 - 14 = 12 pt.
     ///
@@ -443,7 +443,7 @@ private struct NowPlayingRow: View {
     /// image to a view to shrink as it draws. The options are the session's
     /// own. Asked of this row's old path, Core Animation shrinks a 512 px cover
     /// to 114 px on an SE with its default linear filter, which samples a few
-    /// source pixels per output pixel — the grainy look. Whether the Lock
+    /// source pixels per output pixel. That causes the grainy look. Whether the Lock
     /// Screen does it this way is not documented; it's what Apple tells apps
     /// to do.
     private static func downsample(_ data: Data, toPixels pixels: CGFloat, scale: CGFloat) -> UIImage? {
@@ -466,7 +466,7 @@ private struct NowPlayingRow: View {
         VStack(alignment: .leading, spacing: 2) {
             // An explicit track gets Music's E after a space, in the title's
             // own colour, the way the Lock Screen's player shows it. Small
-            // symbol scale is what makes it sit like theirs.
+            // symbol scale is what makes it line up like theirs.
             //   Measured, the owner's Lock Screen and Control Center
             //   screenshots, 24 Sept 2026: their E is exactly cap height, top
             //   on the cap line and bottom on the baseline. Build 101's, at
@@ -489,7 +489,7 @@ private struct NowPlayingRow: View {
                 .imageScale(.small)
             // The same size as the title, lighter and secondary. Measured: the
             // Lock Screen draws both lines at 17 pt (cap height 12 pt on each)
-            // and Control Center both at about 14, the hierarchy carried by
+            // and Control Center both at about 14, the hierarchy shown by
             // weight and colour rather than size. Documented, HIG
             // "Typography": Headline is 17 pt Semibold and Body 17 pt Regular
             // at the default Dynamic Type size, the same pair.
@@ -565,7 +565,7 @@ private struct NowPlayingRow: View {
     }
 
     /// Which track the lines are showing, so both restart together on a new
-    /// one. `explicit` beside the key, as PresenceController compares it: a
+    /// one. `explicit` beside the key, as PresenceController compares it. A
     /// song's clean and explicit editions share a title, artist and album,
     /// but moving from one to the other adds or takes away the title's E,
     /// which changes its width and can change the loop both lines share.
@@ -582,7 +582,7 @@ private struct NowPlayingRow: View {
 
 /// Asks for Media & Apple Music access, at the top of the screen, for as long
 /// as Ammy doesn't have it. It replaced the Status section's "Media Access"
-/// row on 24 Sept 2026: a row reading "Not Granted" stated the problem one
+/// row on 24 Sept 2026. A row reading "Not Granted" stated the problem one
 /// section down, and offered no way to fix it. With access granted this isn't
 /// shown at all.
 ///
@@ -638,13 +638,13 @@ struct ContentView: View {
     @EnvironmentObject private var controller: PresenceController
     @Environment(\.scenePhase) private var scenePhase
     /// The person pressed Stop, so coming back to the app must not undo that.
-    /// Cleared by the next Start. Nothing else sets it — a session that ended
+    /// Cleared by the next Start. Nothing else sets it. A session that ended
     /// by failure is exactly the one reopening the app should restart.
     @State private var stoppedByUser = false
 
     /// Set to the address Ammy *would* use when the typed one has no scheme.
     /// Non-nil puts the confirmation in front of the person rather than editing
-    /// their text behind their back.
+    /// their text without telling them.
     @State private var schemeToConfirm: String?
 
     /// The QR code scanner is up, for an endpoint and key shown as a code.
@@ -654,10 +654,10 @@ struct ContentView: View {
     /// than fading. See the bar below for what the two IDs mean.
     @Namespace private var glass
 
-    /// What the window already reserves at the bottom edge — 34pt for a home
-    /// indicator, 0 on a home-button phone — and never the keyboard. Measured
+    /// What the window already reserves at the bottom edge, 34pt for a home
+    /// indicator or 0 on a home-button phone, and never the keyboard. Measured
     /// from outside the bottom bar, because the bar extends the safe area it
-    /// sits in and so cannot measure it from within itself. See the padding at
+    /// is in and so cannot measure it from within itself. See the padding at
     /// the foot of the bar.
     @State private var bottomSafeArea: CGFloat = 0
 
@@ -667,16 +667,16 @@ struct ContentView: View {
     @State private var bottomWithKeyboard: CGFloat = 0
 
     /// The on-screen keyboard (or a hardware keyboard's bar) is raising the
-    /// bottom of the safe area, so the bar sits on the keyboard's top edge,
+    /// bottom of the safe area, so the bar is on the keyboard's top edge,
     /// with no home-indicator zone beneath it to reach into.
     private var keyboardUp: Bool { bottomWithKeyboard > bottomSafeArea + 1 }
 
     private static let barLog = Logger(subsystem: "com.local.ammy", category: "bar")
 
-    /// The page is carrying the bar itself, from the moment it starts to give
+    /// The page is drawing the bar itself, from the moment it starts to give
     /// way to History until it is back and settled. A bar on the stack
-    /// outlives the pages under it, so it would sit over History; instead,
-    /// for the slides, the page carries an identical one that goes with it
+    /// outlives the pages under it, so it would be drawn over History; instead,
+    /// for the slides, the page draws an identical one that goes with it
     /// and under History, as the bar did when it was the Form's.
     @State private var barOnPage = false
 
@@ -685,13 +685,13 @@ struct ContentView: View {
     /// the page is given it again, in UIKit's safe area (`barRoom`), and the
     /// list keeps its own room below the last row on top of that, as it did
     /// when the bar was the Form's. Content margins (builds 150 to 156)
-    /// replaced that room instead of adding to it: History ended 16 pt above
+    /// replaced that room instead of adding to it. History ended 16 pt above
     /// the button, where the bar on the Form leaves 36 in the simulator.
     @State private var barHeight: CGFloat = 0
 
     /// What the page is told the bar takes (`BarRoom`): from what the window
     /// reserves at the bottom up to the bar's top edge, the keyboard included
-    /// while it's up, since the bar then rides on top of it. So the page's
+    /// while it's up, since the bar is then on top of it. So the page's
     /// safe area ends where the bar begins, with the keyboard up or down.
     private var barRoom: CGFloat {
         max(0, bottomWithKeyboard - bottomSafeArea) + barHeight
@@ -719,7 +719,7 @@ struct ContentView: View {
     private static let sideGap: CGFloat = 38
 
     /// The same with the keyboard up: the width the bar had until build 208,
-    /// 21 pt from each side, as a floating tab bar sits. The owner's choice,
+    /// 21 pt from each side, as a floating tab bar is placed. The owner's choice,
     /// 19 Nov 2026, after seeing the narrower buttons over the keyboard:
     /// "let's make em the previous wider width when the keyboard is up".
     private static let keyboardSideGap: CGFloat = 21
@@ -732,13 +732,13 @@ struct ContentView: View {
     /// build 208.
     private static let keyboardGap: CGFloat = 10
 
-    /// The fields have drifted from what is actually being sent, and there is a
+    /// The fields no longer match what is actually being sent, and there is a
     /// session for that to matter to. Both halves are the controller's to know
-    /// now; the view only decides that the bar cares about the pair.
+    /// now; the view only decides that the bar depends on the pair.
     private var isEdited: Bool { controller.isRunning && controller.configChanged }
 
-    /// A key is optional — Ammy will happily post to something that doesn't ask
-    /// for one — so only the address is required before starting.
+    /// A key is optional. Ammy will post to something that doesn't ask
+    /// for one, so only the address is required before starting.
     private var canAutoStart: Bool {
         !controller.endpoint.isEmpty
     }
@@ -753,7 +753,7 @@ struct ContentView: View {
                 // capsule over History, then the edge effect switching off.
                 // It's laid out inside the page's safe area, which ends at
                 // the bar's top (BarRoom, below), so it moves down by its
-                // own height to sit where the stack's bar is.
+                // own height to be where the stack's bar is.
                 .overlay(alignment: .bottom) {
                     if barOnPage { bar.offset(y: barHeight) }
                 }
@@ -770,29 +770,29 @@ struct ContentView: View {
                 }
                 // The bar's room, given to the page in UIKit's own safe area
                 // rather than SwiftUI's. The Form takes it from there as it
-                // takes the home indicator's, and iOS hears of it too:
+                // takes the home indicator's, and iOS receives it too.
                 // Picture in Picture rests 10 pt above the bottom safe area
                 // the page reports, so it floats above Start and Stop as it
                 // does above a tab bar. `.safeAreaPadding` (builds 158 to
                 // 201) gave the Form the same room inside SwiftUI only, and
-                // PiP sat over the bar (HISTORY.md, 18 Nov 2026).
+                // PiP covered the bar (HISTORY.md, 18 Nov 2026).
                 .overlay {
                     BarRoom(height: barRoom)
                         .frame(width: 0, height: 0)
                 }
         }
-        // safeAreaBar, not safeAreaInset. Both reserve the space — which
+        // safeAreaBar, not safeAreaInset. Both reserve the space, which
         // is what keeps the last row scrollable clear of the button
-        // instead of permanently buried, as an overlay would — but the bar
+        // instead of permanently covered, as an overlay would. But the bar
         // also applies the scroll edge effect, so content blurs out as it
         // passes underneath. That is the whole reason no background is set
-        // here: a hard fill would be doing badly what the system already
+        // here. A hard fill would be doing badly what the system already
         // does properly, and it is what made the first attempt look stuck
         // on rather than floating. On the stack, the space it reserves
         // doesn't reach the Form, so the page is given it again: BarRoom,
         // above.
         //
-        // Start/Stop lives here because it is the only control on this
+        // Start/Stop is here because it is the only control on this
         // screen anyone touches twice, and the only one that used to
         // scroll out of reach. The Form is what you set up once; this is
         // what you actually do.
@@ -801,8 +801,8 @@ struct ContentView: View {
         // Form wraps it in the view that collects the scroll edge effect, and
         // that view stops UIKit handing the Form the large title's insets as it
         // collapses. They arrive a render late instead, and each one moves the
-        // content, which collapses the title further, which asks for another:
-        // the title snaps shut as a scroll down begins and the content jumps
+        // content, which collapses the title further, which triggers another.
+        // The title snaps shut as a scroll down begins and the content jumps
         // ahead of the finger, 52 pt in one frame on iOS 26.5 and about 34 over
         // three on 27.0. On the stack, the edge effect is the same pixel for
         // pixel and UIKit updates the Form directly (CLAUDE.md, the large
@@ -818,10 +818,10 @@ struct ContentView: View {
         // inside the bar, or on the stack beneath it, is measuring the bar.
         // Out here it reports what the window reserves.
         //
-        // Two readings, because the keyboard counts too: while it is up, this
+        // Two readings, because the keyboard counts too. While it is up, this
         // one reads the keyboard's whole height (260 pt on an SE, 328 on a
         // 17e), and from build 77 to build 172 the bar's padding, edgeGap
-        // minus it, took the bar 66 pt down behind the keyboard: Start, or
+        // minus it, took the bar 66 pt down behind the keyboard. Start, or
         // Stop and Restart, vanished while the URL or Key was being edited.
         // So this one only says whether the keyboard is up; the background
         // below ignores the keyboard and gives the home indicator's inset
@@ -864,20 +864,20 @@ struct ContentView: View {
                 controller.appDidBecomeActive()
                 // Coming back from Settings with access newly granted: the
                 // monitor only asks again while it isn't running, so this
-                // costs nothing once access is in hand. The autostart below
+                // costs nothing once access is granted. The autostart below
                 // may ask at the same moment; it waits for this answer rather
                 // than seeing none.
                 Task { await controller.monitor.start() }
-                // A session that failed leaves the process alive but idle —
-                // iOS suspends it rather than killing it — so a cold-launch-only
+                // A session that failed leaves the process alive but idle.
+                // iOS suspends it rather than killing it, so a cold-launch-only
                 // autostart never ran again, and opening Ammy after (say) the PC
                 // slept for half an hour silently did nothing.
                 Task { await autoStartIfPossible() }
             } else if phase == .background {
                 // .background, not .inactive. Inactive also fires for Control
                 // Centre, a pulled-down notification shade and an incoming
-                // call banner — none of which means the alert has been
-                // abandoned, and converting on those would snatch it away
+                // call banner, none of which means the alert has been
+                // abandoned, and converting on those would take it away
                 // while the person was still going to read it.
                 controller.appDidEnterBackground()
             }
@@ -929,21 +929,21 @@ struct ContentView: View {
             }
 
             // The relay's /now-playing path stays out of the placeholder, for
-            // the reason the status row says Endpoint and not Relay: that
+            // the reason the status row says Endpoint and not Relay. That
             // path is one receiver's convention, not a rule of the app.
             //
             // Labels persist where placeholders vanish, so the rows' names
-            // sit above their fields and each placeholder carries only
+            // are above their fields and each placeholder shows only
             // whether its field must be filled in.
             // Label above a full-width field, rather than Mail's two-column
             // row. Both values here are long enough to overflow a shared
             // row, and LabeledContent's response to that is to stack them
-            // anyway — so the layout would silently change shape depending
+            // anyway, so the layout would silently change shape depending
             // on how long someone's address happened to be. Doing it on
             // purpose keeps it fixed, and gives the value the whole width.
             //
             // Both rows get the same treatment even though "Optional" would
-            // fit on one line: matching rows read as one thing, and the key
+            // fit on one line. Matching rows read as one thing, and the key
             // is as long as the URL in practice.
             //
             // The visible label is hidden from VoiceOver and applied to the
@@ -986,10 +986,10 @@ struct ContentView: View {
                 // "Endpoint", not "Relay": a relay forwards what it receives,
                 // and nothing here requires that. Ammy posts JSON to an
                 // address; whether that address passes it on, renders it, or
-                // files it away is none of the app's business.
+                // files it away doesn't matter to the app.
                 //
                 // A spinner rather than a word until the first push comes
-                // back, because until then there is no answer to show —
+                // back, because until then there is no answer to show,
                 // only the wait for one.
                 LabeledContent("Endpoint") {
                     if controller.resolving {
@@ -1007,8 +1007,8 @@ struct ContentView: View {
             Section {
                 NavigationLink("History") {
                     LinkHistoryView()
-                        // Late, and only a backstop: should the page's
-                        // transitions never arrive, the bar still steps aside.
+                        // Late, and only a fallback: should the page's
+                        // transitions never arrive, the bar still moves out of the way.
                         .onAppear { barOnPage = true }
                         .onDisappear { barOnPage = false }
                 }
@@ -1018,7 +1018,7 @@ struct ContentView: View {
         .navigationTitle("Ammy")
         .sheet(isPresented: $scanning) {
             CodeScannerSheet { code in
-                // Only what the code carries; a missing half keeps its field.
+                // Only what the code contains; a missing half keeps its field.
                 if let endpoint = code.endpoint { controller.endpoint = endpoint }
                 if let key = code.key { controller.key = key }
             }
@@ -1036,20 +1036,20 @@ struct ContentView: View {
             // the preferred action, and on iOS 26 the preferred action in an
             // alert renders as a filled button rather than plain blue text.
             // Without it the system emphasises the .cancel button instead,
-            // which is backwards here: declining the suggestion would be the
+            // which is backwards here. Declining the suggestion would be the
             // one that looks like the thing to press.
             //
-            // ButtonRole.confirm does NOT do this — it exists in iOS 26 but
+            // ButtonRole.confirm does NOT do this. It exists in iOS 26 but
             // does not produce the filled treatment.
             .keyboardShortcut(.defaultAction)
             // "Ignore", not "Cancel": in iOS, Cancel usually means discard
             // what you did, which here reads as though it might throw away
             // the address just typed. This only declines the suggestion.
             //
-            // The .cancel *role* stays regardless of the label — it sets the
+            // The .cancel *role* stays regardless of the label. It sets the
             // button's placement and weight, answers the Escape key on a
             // hardware keyboard, and marks this as the dismissive action for
-            // accessibility. (It does not add a swipe or tap-outside gesture:
+            // accessibility. (It does not add a swipe or tap-outside gesture, because
             // alerts are strictly modal. That is sheets.)
             Button("Ignore", role: .cancel) { schemeToConfirm = nil }
         } message: { resolved in
@@ -1072,20 +1072,20 @@ struct ContentView: View {
         // IDs are assigned by ROLE, not by button, and that is the whole
         // trick. glassEffectID is a separate identity from SwiftUI's
         // own, so the material follows the slot even when the view
-        // inside it is torn down and rebuilt — which is exactly the
+        // inside it is torn down and rebuilt, which is exactly the
         // limitation that made a plain style swap read as a hard cut.
         //
-        // "primary" is Start and Restart: pressing Stop while split
+        // "primary" is Start and Restart. Pressing Stop while split
         // therefore grows Restart out to full width and relabels it,
         // rather than replacing it. "secondary" is Stop alone, so it
-        // melts into the primary as that expands past it.
+        // merges into the primary as that expands past it.
         //
-        // The one transition this cannot also smooth is Start -> Stop,
+        // The one transition this cannot also smooth is Start to Stop,
         // since those are different roles occupying the same space. They
         // cross-fade in place, which is acceptable because the label is
         // changing anyway. Trying to give Start the same ID as Stop
         // would fix that one and break the split, which matters more.
-        // GUESS: 8 — the container's spacing is the *blend threshold*,
+        // GUESS: 8. The container's spacing is the *blend threshold*,
         // how close two glass surfaces must be before they merge into
         // one another. That governs behaviour mid-transition, so it
         // cannot be measured from a screenshot. Matched to the layout
@@ -1093,7 +1093,7 @@ struct ContentView: View {
         // that is convention, not evidence. Tune by watching the split.
         GlassEffectContainer(spacing: 8) {
             // Measured: Apple leaves 8pt between the Music/News tab bar
-            // and its detached search button — glass ends at x=566, next
+            // and its detached search button. Glass ends at x=566, next
             // glass begins at x=584 in a 2x screenshot.
             HStack(spacing: 8) {
                 if controller.isRunning {
@@ -1126,7 +1126,7 @@ struct ContentView: View {
                             .fontWeight(.medium)
                             // The glass morphs; the word does not. Label
                             // changes never interpolate, so this fades
-                            // the text while the pill flows underneath.
+                            // the text while the pill morphs underneath.
                             .contentTransition(.opacity)
                     }
                     .buttonStyle(.glassProminent)
@@ -1139,25 +1139,25 @@ struct ContentView: View {
         }
         // .animation(value:) rather than withAnimation, because one of
         // the triggers is a TextField binding writing straight to the
-        // controller — there is no call site here to wrap.
+        // controller, so there is no call site here to wrap.
         // 0.4s measured off Music's tab bar collapsing into its search
-        // field — 24 frames at 60fps. That transition is far larger than
+        // field, 24 frames at 60fps. That transition is far larger than
         // this one (five elements to two, with the widths changing
         // completely), so treat it as an upper bound rather than a
         // target; if this reads slow, shorten it.
         // Duration measured; bounce is not.
-        // GUESS: bounce 0.15 — the reference settles too smoothly to read
+        // GUESS: bounce 0.15. The reference settles too smoothly to read
         // overshoot off three-frame samples, so this is picked to be
-        // slightly springy without wobbling. Raise it for more rubber.
+        // slightly springy without wobbling. Raise it for more overshoot.
         .animation(.spring(duration: 0.4, bounce: 0.15), value: controller.isRunning)
         .animation(.spring(duration: 0.4, bounce: 0.15), value: isEdited)
         // The gap above the buttons is a constant. The gap below them
-        // targets `edgeGap` from the true screen edge on every device:
-        // this subtracts whatever `bottomSafeArea` already provides, so
+        // targets `edgeGap` from the true screen edge on every device.
+        // This subtracts whatever `bottomSafeArea` already provides, so
         // the two `bottomSafeArea` terms cancel and the total is pinned
         // at `edgeGap` whatever it reads.
         //
-        // With the keyboard up the bar sits on the keyboard's top edge, which
+        // With the keyboard up the bar is on the keyboard's top edge, which
         // has no reserved zone beneath it, so the gap is `keyboardGap` from
         // that edge on every phone, and the buttons take their wider span,
         // `keyboardSideGap` from each side. One button or two, the rules are
@@ -1194,10 +1194,10 @@ struct ContentView: View {
     }
 
     /// Ammy begins reporting whenever it comes to the front without a session
-    /// running — launched cold, or brought back after one ended in failure —
+    /// running, whether launched cold, or brought back after one ended in failure,
     /// by any means: the icon, the app switcher, or a Shortcuts `Open App`
     /// action. That is the entire relaunch mechanism, and it is deliberately
-    /// the whole of it: there is nothing to tell the app on the way in, so
+    /// the whole of it. There is nothing to tell the app on the way in, so
     /// there is no deep link to get wrong, no scheme to register, and no second
     /// code path that only runs when an automation fires. The one exception is
     /// a session the person stopped themselves.
@@ -1212,7 +1212,7 @@ struct ContentView: View {
     }
 }
 
-/// Hears UIKit say that the page it sits in has begun to disappear, as its
+/// Hears UIKit say that the page it is in has begun to disappear, as its
 /// slide away starts, and that it has appeared, once its slide back has
 /// settled; a swipe back that's called off never gets that far. SwiftUI's
 /// onAppear and onDisappear for the page above come later.
@@ -1248,12 +1248,12 @@ private struct PageTransitions: UIViewControllerRepresentable {
     }
 }
 
-/// Gives the page it sits in the bar's room as UIKit safe area, on the view
+/// Gives the page it is in the bar's room as UIKit safe area, on the view
 /// controller the navigation controller holds for the page. iOS rests Picture
 /// in Picture 10 pt above the bottom safe area an app's page reports to
 /// SpringBoard, and room that SwiftUI reserves by itself (safeAreaBar,
 /// safeAreaInset, safeAreaPadding) never reaches UIKit, so PiP covered the
-/// bar. Only the main page gets it: History has no bar.
+/// bar. Only the main page gets it, because History has no bar.
 private struct BarRoom: UIViewControllerRepresentable {
     var height: CGFloat
 

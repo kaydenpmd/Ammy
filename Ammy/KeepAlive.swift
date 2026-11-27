@@ -4,13 +4,13 @@ import Foundation
 /// A snapshot of the keepalive's health, sent to the relay on every push.
 ///
 /// This exists because the app cannot report its own death. The receiver only
-/// ever sees that pushes stopped, never why — so the last snapshot before the
+/// ever sees that pushes stopped, never why, so the last snapshot before the
 /// silence is the only evidence there will be. `UptimeLog.NoteSilence` in Issun
-/// prints it onto the "phone stopped checking in" line for exactly that reason.
+/// prints it onto the "phone stopped checking in" line for that reason.
 ///
-/// `running` is what this class *believes*; `engineRunning` is what
+/// `running` is this class's own flag; `engineRunning` is what
 /// `AVAudioEngine` actually reports. When those two disagree the keepalive is
-/// dead and the app is living on borrowed background time.
+/// dead and the app's background time is about to end.
 struct KeepAliveDiagnostics: Sendable {
     var running = false
     var engineRunning = false
@@ -23,7 +23,7 @@ struct KeepAliveDiagnostics: Sendable {
     /// Which step of `resume()` failed last, its error code, and when. Unlike
     /// `lastError`, which the next success clears, these stay, so a push after
     /// a recovery still says what the last failure was. Before Nov 2026 only
-    /// the error's description was sent: 4 Nov's carried its code because
+    /// the error's description was sent. 4 Nov's had its code because
     /// AVFAudio's description happens to include it, and "Session activation
     /// failed" never did, so eleven setActive failures can't say which refusal
     /// they were.
@@ -87,12 +87,12 @@ struct KeepAliveDiagnostics: Sendable {
     }
 }
 
-/// iOS suspends foreground apps after ~30 seconds. The standard (if grubby)
+/// iOS suspends foreground apps after about 30 seconds. The standard (if grubby)
 /// workaround is to claim the `audio` background mode and play silence.
-/// `.mixWithOthers` is essential — without it this fights Apple Music for the
+/// `.mixWithOthers` is essential. Without it this competes with Apple Music for the
 /// audio session and stops your actual playback.
 ///
-/// This is exactly the sort of thing App Review rejects. Fine for sideloading.
+/// This is the sort of thing App Review rejects. Fine for sideloading.
 ///
 /// The silence has to *keep* playing. Anything that stops the engine ends the
 /// app's justification for background time, and iOS suspends and then kills it
@@ -101,7 +101,7 @@ struct KeepAliveDiagnostics: Sendable {
 ///
 /// Four things stop the engine, and all four are handled below:
 ///
-///   1. An interruption — a call, an alarm, Siri.
+///   1. An interruption, such as a call, an alarm or Siri.
 ///   2. A media services reset, after which every audio object is invalid.
 ///   3. **A configuration change.** `AVAudioEngine` stops itself whenever the
 ///      audio route changes: AirPods connecting, headphones going in, CarPlay,
@@ -109,27 +109,27 @@ struct KeepAliveDiagnostics: Sendable {
 ///      and was unhandled until Sept 2026, which is the likeliest explanation
 ///      for the app dying within the hour during a normal day while surviving
 ///      fourteen hours untouched overnight.
-///   4. A `resume()` that simply fails — the session refuses to activate, or
+///   4. A `resume()` that fails. The session refuses to activate, or
 ///      the engine refuses to start.
 ///
 /// The design rule here: **never conclude that the keepalive is off.** Nothing
 /// in this class gives up. `running` means "we want silence playing"; a failure
 /// leaves it true and tries again. Before Sept 2026 a failed `resume()` at
 /// startup returned early with `running` still false, so the observers were
-/// never installed and nothing ever retried — the app then ran with no
+/// never installed and nothing ever retried. The app then ran with no
 /// keepalive at all and nothing anywhere said so.
 ///
 /// **Every retry here needs a running process**, and a backgrounded app whose
 /// silence has stopped is suspended within seconds. On 4 Nov 2026 an
 /// interruption stopped the engine, the push's own `verify()` found it,
 /// `setActive` succeeded, `engine.start()` refused ('what'), and that one try
-/// was the last: iOS suspended Ammy before the 10 s timer or the next push
+/// was the last. iOS suspended Ammy before the 10 s timer or the next push
 /// could run, and nothing ran it again. 17 Sept had the same shape with a
 /// refused `setActive`. Since Nov 2026 a refused `engine.start()` makes the
 /// next try build a fresh engine, and `KeepAliveJournal` writes down what
 /// happens after the last push that got through, so the next launch can say.
 /// Holding a background task through the retries was built and lab-tested on
-/// 11 Nov 2026 and not shipped: reopening one after iOS's deadline, or an
+/// 11 Nov 2026 and not shipped. Reopening one after iOS's deadline, or an
 /// audio call blocking the main thread past it, gets the app killed outright
 /// rather than suspended (CLAUDE.md, "The keepalive hold, parked").
 final class KeepAlive {
@@ -150,11 +150,11 @@ final class KeepAlive {
     /// Set when `engine.start()` refused with the session up. The graph it
     /// refused with was built before whatever stopped it, so the next try
     /// builds a new one, as a configuration change already does. A fresh
-    /// engine is the cure usually reported for 'what' after an interruption.
+    /// engine is the fix usually reported for 'what' after an interruption.
     private var freshGraphNext = false
 
     /// How often to confirm the engine is still running. The relay's heartbeat
-    /// is 30s, so this is deliberately tighter: a stopped engine should be
+    /// is 30s, so this is deliberately tighter. A stopped engine should be
     /// caught and restarted well inside one push interval.
     private let verifyInterval: TimeInterval = 10
 
@@ -190,8 +190,8 @@ final class KeepAlive {
     }
 
     /// Current health. Reads live state from the engine rather than trusting
-    /// anything cached — the whole point is to catch the case where this class
-    /// thinks it is running and the engine disagrees.
+    /// anything cached. The whole point is to catch the case where this class
+    /// has `running` set and the engine is stopped.
     var diagnostics: KeepAliveDiagnostics {
         refreshDiagnostics()
         return diag
@@ -227,12 +227,12 @@ final class KeepAlive {
     /// seconds, so the next tick or push never came, and three of the four
     /// were gone by the time the silence warning had Ammy opened again. The
     /// `.began` handler is the one moment the process is sure to be running.
-    /// Restarting during an interruption usually works: in the same journals,
-    /// a `verify()` that happened to run 0–5 s after `.began` played again
+    /// Restarting during an interruption usually works. In the same journals,
+    /// a `verify()` that happened to run 0 to 5 s after `.began` played again
     /// 12 times out of 14, and the two refusals ('!int') played again at the
     /// `.ended` a second later.
     ///
-    /// No background task: these are the same tries `verify()` makes, made
+    /// No background task. These are the same tries `verify()` makes, made
     /// sooner. Holding one was parked for the ways it gets the app killed
     /// (CLAUDE.md, "The keepalive hold, parked").
     private func restartAfterBegan() {
@@ -261,11 +261,11 @@ final class KeepAlive {
         if freshGraphNext { rebuild() } else { resume() }
     }
 
-    /// Bring session and engine back up. Idempotent, so it serves as the
+    /// Bring session and engine back up. Idempotent, so it is the
     /// initial start, the interruption recovery, and the self-heal.
     @discardableResult
     private func resume() -> Bool {
-        // Already healthy — don't schedule a second looping buffer onto a node
+        // Already healthy. Don't schedule a second looping buffer onto a node
         // that is already playing one.
         if engine.isRunning && node.isPlaying {
             recovered()
@@ -279,7 +279,7 @@ final class KeepAlive {
         // that stops after one of these lines says which call never returned
         // (or which call iOS suspended the app in). 13 Nov 2026 07:04 ended
         // "verify: engine stopped" with no outcome and no tick after it, and
-        // couldn't say. Only for the first few tries of a run: a long outage
+        // couldn't say. Only for the first few tries of a run. A long outage
         // tries every few seconds and would push the rest out of the 400 lines.
         let traceSteps = diag.downSince != nil && diag.failRun < 3
         func step(_ text: String) { if traceSteps { KeepAliveJournal.note(text) } }
@@ -337,13 +337,13 @@ final class KeepAlive {
         return true
     }
 
-    /// The silence is playing: the run of failures is over.
+    /// The silence is playing, so the run of failures is over.
     private func recovered() {
         diag.failRun = 0
         diag.downSince = nil
     }
 
-    /// Record a failure and leave `running` alone: never conclude the keepalive
+    /// Record a failure and leave `running` alone. Never conclude the keepalive
     /// is off. The next try comes from the 10 s timer, the next push or an
     /// `.ended`; the relay sees `resume_failures` climbing and `last_error`
     /// explaining why.
@@ -358,7 +358,7 @@ final class KeepAlive {
             let ns = error as NSError
             diag.failCode = ns.code
             // The old wording with the code added, so Issun's "resume failed:"
-            // lines read as they always have and carry the code with no change
+            // lines read as they always have and include the code with no change
             // on Issun's side.
             diag.lastError = "\(stage): \(ns.localizedDescription) [\(ns.code)\(Self.fourCC(ns.code))]"
         } else {
@@ -413,16 +413,16 @@ final class KeepAlive {
             if type == .began {
                 // Counted, and since Nov 2026 acted on at once (see
                 // `restartAfterBegan`). Worth counting because `.ended` is NOT
-                // guaranteed to arrive — if the interruption finishes while the
+                // guaranteed to arrive. If the interruption finishes while the
                 // app is suspended iOS may never send it. A began count that
-                // outruns the ended count is that happening, and is why
+                // exceeds the ended count is that happening, and is why
                 // recovery can no longer depend on `.ended` alone.
                 self.diag.interruptionsBegan += 1
                 self.diag.lastBeganAt = Date()
                 if let reason = note.userInfo?[AVAudioSessionInterruptionReasonKey] as? UInt {
                     self.diag.lastInterruptionReason = Int(reason)
                 }
-                // Read by name: the constant is deprecated, but iOS documents it
+                // Read by name. The constant is deprecated, but iOS documents it
                 // as the mark on a late "you were suspended" notice.
                 let onResume = (note.userInfo?["AVAudioSessionInterruptionWasSuspendedKey"] as? Bool) == true
                 if onResume { self.diag.interruptionsOnResume += 1 }
@@ -433,7 +433,7 @@ final class KeepAlive {
                 return
             }
 
-            // Deliberately ignoring `shouldResume`: that hint is about whether
+            // Deliberately ignoring `shouldResume`. That hint is about whether
             // *media* should resume. This is a keepalive, and it always should.
             self.diag.interruptionsEnded += 1
             self.diag.lastEndedAt = Date()
@@ -459,9 +459,9 @@ final class KeepAlive {
 
         // The gap that mattered. AVAudioEngine posts this and stops itself when
         // the route changes; there is no paired "ended" event, so without this
-        // observer the silence simply never comes back. `object: nil` because
+        // observer the silence never comes back. `object: nil` because
         // `rebuild()` replaces the engine instance and an observer bound to the
-        // old one would go deaf after the first recovery.
+        // old one would receive nothing after the first recovery.
         observers.append(nc.addObserver(
             forName: .AVAudioEngineConfigurationChange,
             object: nil, queue: .main
@@ -472,7 +472,7 @@ final class KeepAlive {
             self.rebuild()
         })
 
-        // Not acted on — the configuration change above is what actually stops
+        // Not acted on, because the configuration change above is what actually stops
         // the engine. Counted so the log can show whether deaths line up with
         // headphones and Bluetooth coming and going.
         observers.append(nc.addObserver(
@@ -494,7 +494,7 @@ final class KeepAlive {
     /// Each tick also stamps the time and the engine's state on disk. A
     /// suspended or killed process writes nothing, so the last stamp says when
     /// it stopped running, to within one tick. Stamped before the check, since
-    /// Nov 2026: a check whose restart never returns used to take that tick's
+    /// Nov 2026. A check whose restart never returns used to take that tick's
     /// stamp with it, so the stamp read 10 s early.
     private func startHealthTimer() {
         healthTimer?.invalidate()

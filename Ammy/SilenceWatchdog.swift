@@ -5,15 +5,15 @@ import UserNotifications
 ///
 /// A dead app cannot notify you that it died. A living one can leave a note
 /// that goes off if it stops. So this schedules a notification 15 minutes out
-/// and pushes the deadline back on every successful relay push: while Ammy is
+/// and pushes the deadline back on every successful relay push. While Ammy is
 /// alive the notification never arrives, and if iOS kills the app the pending
 /// request stays in the notification daemon and fires on schedule. That is why
-/// it survives force quit, eviction and reboot — it no longer depends on this
+/// it survives force quit, eviction and reboot. It no longer depends on this
 /// process existing. Don't replace it with something that tries to detect
 /// death directly; there is nothing left running to do the detecting.
 ///
-/// The premise only holds if a notification can be scheduled at all, and that
-/// requires authorization. Requesting it is not optional: `add(_:)` on an
+/// The premise is only true if a notification can be scheduled at all, and that
+/// requires authorization. Requesting it is not optional, because `add(_:)` on an
 /// unauthorized center succeeds silently and delivers nothing, which looks
 /// exactly like a working watchdog that never needed to fire.
 @MainActor
@@ -23,7 +23,7 @@ final class SilenceWatchdog {
     /// request instead of stacking hundreds of them.
     private static let requestID = "ammy.silence"
 
-    /// Same discipline for the failure note: a second failure replaces the
+    /// Same discipline for the failure note. A second failure replaces the
     /// first rather than adding a second banner.
     private static let failureID = "ammy.failure"
 
@@ -34,21 +34,21 @@ final class SilenceWatchdog {
     private let center = UNUserNotificationCenter.current()
     private var authorized = false
 
-    /// Ask once. Safe to call on every start — iOS only prompts the first time
+    /// Ask once. Safe to call on every start, because iOS only prompts the first time
     /// and returns the existing answer afterwards.
     func requestAuthorizationIfNeeded() async {
         authorized = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
     }
 
     /// Push the deadline back. Call after every successful push, including
-    /// "nothing playing" ones — this measures whether the app is alive, not
+    /// "nothing playing" ones. This measures whether the app is alive, not
     /// whether music is playing.
     func postpone() {
         guard authorized else { return }
 
-        // Short on purpose: a notification is scanned, not read. And "isn't
+        // Short on purpose, because a notification is scanned, not read. And "isn't
         // running" states the current fact without asserting a history the
-        // watchdog cannot know — after a reboot the app never started at all,
+        // watchdog cannot know. After a reboot the app never started at all,
         // so "stopped" would be wrong. Resist adding a guess at the cause;
         // force quit, a reboot and a dead battery all look identical from here.
         let content = UNMutableNotificationContent()
@@ -67,15 +67,15 @@ final class SilenceWatchdog {
 
     /// Report that the session ended on its own, right now.
     ///
-    /// The inverse of the watchdog above, and it lives here because this type
+    /// The inverse of the watchdog above, and it is here because this type
     /// owns the authorization both depend on. The watchdog has to schedule
-    /// ahead because nothing will be alive to speak; this fires from inside the
+    /// ahead because nothing will be alive to send a notification; this fires from inside the
     /// failure itself, while the app is still running, so it can deliver
     /// immediately with a nil trigger.
     ///
     /// The same explanation the popup would have shown, so the banner and the
-    /// screen can never tell two different stories about the same failure.
-    /// Only the last sentence differs: opening Ammy is what retries from
+    /// screen can never say two different things about the same failure.
+    /// Only the last sentence differs. Opening Ammy is what retries from
     /// here, because coming to the front restarts a session that failed.
     func reportFailure(_ notice: FailureNotice) {
         guard authorized else { return }
@@ -93,7 +93,7 @@ final class SilenceWatchdog {
 
     /// Stopping on purpose is not a failure, so clear the note.
     ///
-    /// Delivered as well as pending: once a notification has fired it sits in
+    /// Delivered as well as pending, because once a notification has fired it stays in
     /// Notification Center until something removes it, and removePending alone
     /// leaves it there saying Ammy isn't running long after it is.
     func cancel() {
@@ -105,11 +105,11 @@ final class SilenceWatchdog {
     ///
     /// Opening Ammy answers the question either notification was asking,
     /// whether or not it was the notification that brought you here. A banner
-    /// still sitting in Notification Center while you are looking at the app
+    /// still in Notification Center while you are looking at the app
     /// is exactly the stale, contradictory state these are meant to prevent.
     ///
     /// Only *delivered* notices are cleared. The watchdog's pending request is
-    /// the live dead-man's switch and must stay armed — only postpone() and
+    /// the live dead-man's switch and must stay armed. Only postpone() and
     /// cancel() have any business touching that.
     func clearDelivered() {
         center.removeDeliveredNotifications(

@@ -9,10 +9,10 @@ private let log = Logger(subsystem: "com.local.ammy", category: "scan")
 /// The code is plain JSON, `{"endpoint": "...", "key": "..."}`, the two
 /// values under the names a receiver shows them by. Issun draws it on its
 /// setup window's Connect your source page (`PairingCode` in Issun), and any
-/// other receiver can draw the same. It isn't a link: a link would name an app
+/// other receiver can draw the same. It isn't a link. A link would name an app
 /// to open, and the Camera app would offer to open a URL with the key in it.
 ///
-/// Either value may be missing (Issun's owner, 12 Nov 2026): a code with only
+/// Either value may be missing (Issun's owner, 12 Nov 2026). A code with only
 /// the key, or only the endpoint, fills in that field and leaves the other as
 /// it was.
 struct EndpointCode: Decodable, Equatable {
@@ -20,7 +20,7 @@ struct EndpointCode: Decodable, Equatable {
     let key: String?
 
     /// Nil for any code that isn't one of these, so scanning a menu's QR
-    /// code by mistake changes nothing: it needs at least one of the two, and
+    /// code by mistake changes nothing. It needs at least one of the two, and
     /// an endpoint must be an https URL with a host, the rule
     /// `PresenceRelay.normalised` applies to a typed one.
     static func parse(_ text: String) -> EndpointCode? {
@@ -49,7 +49,7 @@ struct CodeScannerSheet: View {
     let onFound: (EndpointCode) -> Void
     @Environment(\.dismiss) private var dismiss
 
-    /// The scanner works on this device: VisionKit needs an A12 or later and
+    /// The scanner works on this device. VisionKit needs an A12 or later and
     /// a camera. The row that opens this is hidden where it's false.
     static var isSupported: Bool { DataScannerViewController.isSupported }
 

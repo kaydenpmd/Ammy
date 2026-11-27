@@ -12,7 +12,7 @@ final class PresenceController: ObservableObject {
         ?? ""
     @Published private(set) var linkStatus = "Disconnected"
 
-    /// True from starting until the first push comes back — the window where
+    /// True from starting until the first push comes back, the window where
     /// the link's real state isn't known yet.
     ///
     /// Worth a flag of its own rather than another `linkStatus` string.
@@ -25,22 +25,22 @@ final class PresenceController: ObservableObject {
 
     /// Whether a session exists right now. The view reads this rather than
     /// keeping its own copy, because the session can now end without the view
-    /// asking — a failed push tears it down, and a button holding its own
-    /// belief would go on offering to stop something already gone.
+    /// asking. A failed push tears it down, and a button keeping its own
+    /// copy would go on offering to stop something already gone.
     @Published private(set) var isRunning = false
 
     /// A terminal failure waiting to be shown as a popup, or nil.
     ///
     /// Only set while someone is actually looking. If the app leaves the
-    /// screen with one still here it becomes a notification instead — see
+    /// screen with one still here it becomes a notification instead. See
     /// appDidEnterBackground().
     @Published var pendingFailure: FailureNotice?
 
     /// Which session a push belongs to. start() and stop() both bump it, so a
-    /// request still in the air when a session ends can tell that it has been
-    /// orphaned and keep its hands off the UI.
+    /// request still in flight when a session ends can tell that it has been
+    /// orphaned and return without updating the UI.
     ///
-    /// Cancelling the task wouldn't be enough on its own: by the time stop()
+    /// Cancelling the task wouldn't be enough on its own. By the time stop()
     /// runs it is already past its last cancellation point, suspended on the
     /// network. This is checked at the moment of writing instead, which is the
     /// only moment that matters.
@@ -64,7 +64,7 @@ final class PresenceController: ObservableObject {
     /// would make a two-second blip look like half a minute of downtime.
     private func nextDelay() -> TimeInterval {
         guard failureRun > 0 else { return 30 }
-        // 2, 5, 10, 20, then 30 forever — quick enough to catch a handover,
+        // 2, 5, 10, 20, then 30 forever. Quick enough to catch a handover,
         // slow enough that a genuinely dead relay isn't hammered for the whole
         // retry window.
         let ladder: [TimeInterval] = [2, 5, 10, 20]
@@ -73,15 +73,15 @@ final class PresenceController: ObservableObject {
 
     /// How long an established session keeps trying before it gives up.
     ///
-    /// GUESS: 20 minutes. Chosen from ammy-uptime.log rather than invented —
-    /// every interruption that healed on its own was back inside 15m30s, and
+    /// GUESS: 20 minutes. Chosen from ammy-uptime.log rather than invented.
+    /// Every interruption that healed on its own was back inside 15m30s, and
     /// this clears the longest of them with margin. Nothing documents it.
     private static let retryWindow: TimeInterval = 20 * 60
 
     /// What to do about a push that failed.
     ///
     /// Never connected: the address or the key is wrong, so say so now. Was
-    /// connected: hold the session open, keep trying, and stay quiet — the
+    /// connected: hold the session open, keep trying, and stay quiet. The
     /// person does not need telling about a wi-fi handover. Only when the
     /// window runs out does it become news.
     private func handleFailure(_ outcome: PushOutcome) {
@@ -100,22 +100,22 @@ final class PresenceController: ObservableObject {
             return teardown(reason: outcome.notice)
         }
 
-        // Same treatment as the first connect: a wait in progress is a
-        // spinner, not a word. The string is still set — if the spinner ever
+        // Same treatment as the first connect. A wait in progress is a
+        // spinner, not a word. The string is still set. If the spinner ever
         // stopped covering it, the row should fall back to something true
         // rather than to whatever it happened to be showing beforehand.
         linkStatus = "Reconnecting"
         resolving = true
 
         // The app is alive and working, which is the only thing the watchdog
-        // claims to measure — its notice says "Ammy isn't running", and firing
-        // that mid-reconnect would be simply untrue. Postponing on liveness
+        // claims to measure. Its notice says "Ammy isn't running", and firing
+        // that mid-reconnect would be untrue. Postponing on liveness
         // rather than on success also stops it colliding with the give-up
         // notice at the end of the window.
         watchdog.postpone()
     }
 
-    /// A push landed.
+    /// A push succeeded.
     private func handleSuccess() {
         if failureRun > 0, everConnected {
             events.record(.recovered, summary: "Reconnected")
@@ -132,11 +132,11 @@ final class PresenceController: ObservableObject {
     /// Record a failure and put it in front of someone, without putting it on
     /// the row.
     ///
-    /// The row reports *state* — Disconnected, Connecting, Connected,
-    /// Reconnecting — and nothing else. A reason is not a state: it describes
-    /// one moment in the past, while the row describes now, and parking one in
-    /// the other leaves the screen asserting something that stopped being true
-    /// the instant it appeared. Reasons live in the alert, the notification
+    /// The row reports *state* and nothing else: Disconnected, Connecting, Connected,
+    /// Reconnecting. A reason is not a state. It describes
+    /// one moment in the past, while the row describes now, and putting one in
+    /// the other leaves the screen showing something that stopped being true
+    /// the instant it appeared. Reasons appear in the alert, the notification
     /// and the history, all three of which are timestamped or dismissible.
     private func fail(_ reason: FailureNotice) {
         linkStatus = "Disconnected"
@@ -146,8 +146,8 @@ final class PresenceController: ObservableObject {
 
     /// Put a terminal failure in front of the person.
     ///
-    /// A first push that never landed and a reconnect that ran out of road are
-    /// the same news — the link is down and will not come back by itself — so
+    /// A first push that never succeeded and a reconnect that ran out of time are
+    /// the same news. The link is down and will not come back by itself, so
     /// they get the same treatment. The only thing that varies is where it can
     /// be seen: a popup if anyone is looking, a notification if not.
     ///
@@ -169,7 +169,7 @@ final class PresenceController: ObservableObject {
     /// Set by opening `ammy://notify`, which is what a Shortcut uses when it
     /// is going to switch away from Ammy immediately. Being frontmost at the
     /// instant of failure is then not the same as being *looked at*, and no
-    /// amount of guessing from scene phase can tell the difference — so the
+    /// amount of guessing from scene phase can tell the difference, so the
     /// launch says so outright instead. One-shot: it describes the attempt it
     /// was opened for, and nothing after.
     private var notifyRegardless = false
@@ -189,13 +189,13 @@ final class PresenceController: ObservableObject {
     ///
     /// If the app leaves the screen with one still up, convert it. This is the
     /// case where Ammy is launched by a Shortcut, fails while technically
-    /// frontmost, and is switched away from a frame later — the alert would
-    /// have been drawn to an empty room and then thrown away with the
+    /// frontmost, and is switched away from a frame later. The alert would
+    /// have been drawn with nobody looking and then thrown away with the
     /// screenful it was on.
     func appDidEnterBackground() {
-        // The notify flag's job ends here: from now on nobody can see a popup,
+        // The notify flag's job ends here. From now on nobody can see a popup,
         // so announce() sends a notification anyway. Left set, it outlived the
-        // launch it was for — when no connection attempt followed the open —
+        // launch it was for, when no connection attempt followed the open,
         // and turned a later failure the person was watching into a
         // notification instead of the popup.
         notifyRegardless = false
@@ -213,7 +213,7 @@ final class PresenceController: ObservableObject {
 
     /// Whether the fields have drifted from what is being sent.
     ///
-    /// Deliberately says nothing about whether anything is running — the view
+    /// Deliberately says nothing about whether anything is running. The view
     /// owns that, and combining the two here would mean two sources of truth for
     /// the same fact.
     var configChanged: Bool {
@@ -231,11 +231,11 @@ final class PresenceController: ObservableObject {
     private var bag = Set<AnyCancellable>()
     private var heartbeat: Task<Void, Never>?
 
-    /// Whether this session has ever had a push land.
+    /// Whether this session has ever had a push succeed.
     ///
-    /// The whole distinction the retry logic turns on. A first push that fails
-    /// means the configuration is wrong — a bad key, a bad address, nothing
-    /// listening — and retrying a wrong answer just produces it again, so that
+    /// The whole distinction the retry logic depends on. A first push that fails
+    /// means the configuration is wrong: a bad key, a bad address, nothing
+    /// listening. Retrying a wrong answer just produces it again, so that
     /// fails loudly and at once. A push that fails *after* one succeeded means
     /// the configuration is known good and something transient happened to the
     /// path, which is worth waiting out rather than announcing.
@@ -245,7 +245,7 @@ final class PresenceController: ObservableObject {
     private var failureRun = 0
 
     /// When to give up on an interrupted session. Set on the first failure
-    /// after a good push, cleared whenever one lands.
+    /// after a good push, cleared whenever one succeeds.
     private var retryUntil: Date?
     private var correction: Task<Void, Never>?
 
@@ -253,7 +253,7 @@ final class PresenceController: ObservableObject {
         // Nested ObservableObjects don't bubble. Without this, a view watching
         // the controller never hears that the monitor changed, and the rows
         // reading it refresh only by luck, when something else on the
-        // controller happens to publish. That luck ran out the moment Now
+        // controller happens to publish. That stopped working the moment Now
         // Playing stopped depending on a push.
         monitor.objectWillChange
             .sink { [weak self] in self?.objectWillChange.send() }
@@ -265,7 +265,7 @@ final class PresenceController: ObservableObject {
 
         monitor.$track
             .combineLatest(monitor.$isPlaying)
-            // `explicit` beside the key, not in it: the clean and explicit
+            // `explicit` beside the key, not in it. The clean and explicit
             // editions of a song share a title, artist and album, so moving
             // from one to the other would otherwise wait for the next
             // heartbeat to say so. The key stays what the cover is cached by.
@@ -288,7 +288,7 @@ final class PresenceController: ObservableObject {
     /// failure notice, or the access prompt at the top of the screen.
     func start() async {
         // One at a time. start() awaits twice before it sets isRunning, and
-        // coming to the front now autostarts as well as launching does — so
+        // coming to the front now autostarts as well as launching does, so
         // without this, a launch could start two sessions at once, each with
         // its own heartbeat loop pushing forever.
         guard !starting, !isRunning else { return }
@@ -297,7 +297,7 @@ final class PresenceController: ObservableObject {
 
         // Distinguish "you typed http" from "that isn't an address at all".
         // iOS blocks plain HTTP at the network layer anyway, so without this the
-        // failure surfaces as an unreachable endpoint — which is the same
+        // failure appears as an unreachable endpoint, which is the same
         // message a dead receiver produces, and exactly the ambiguity worth
         // avoiding.
         let trimmed = endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -318,7 +318,7 @@ final class PresenceController: ObservableObject {
         }
 
         // Store and display what will actually be used, not what was typed. If a
-        // scheme was added, the field visibly changes to match — the person is
+        // scheme was added, the field visibly changes to match. The person is
         // never left believing Ammy is sending somewhere it isn't.
         endpoint = resolved.absoluteString
         UserDefaults.standard.set(endpoint, forKey: "relay_endpoint")
@@ -345,9 +345,9 @@ final class PresenceController: ObservableObject {
             // already says so and offers the fix; a failure notice on top of
             // it would say the same thing twice.
             //
-            // But the keepalive started above has to stop: with no session
+            // But the keepalive started above has to stop. With no session
             // there is nothing to tear it down later, and it went on playing
-            // silence — keeping the app alive in the background — forever.
+            // silence, keeping the app alive in the background, forever.
             keepAlive.stop()
             self.relay = nil
             return
@@ -374,8 +374,8 @@ final class PresenceController: ObservableObject {
         // Clear the presence on the way out, but don't make stopping wait for
         // it. Stopping is a local decision and should take effect the moment
         // it's asked for; awaiting this meant that whenever the relay was
-        // unreachable — the one time you most want to stop — both buttons sat
-        // dead for as long as the request took. A relay that can't be reached
+        // unreachable, the one time you most want to stop, both buttons did
+        // nothing for as long as the request took. A relay that can't be reached
         // has nothing to clear anyway.
         if let relay {
             Task { await relay.push(track: nil, playing: false) }
@@ -387,11 +387,11 @@ final class PresenceController: ObservableObject {
     /// End the session, leaving `status` behind on the row.
     ///
     /// `stop()` is this plus a farewell to the relay. A failed push gets the
-    /// teardown without the farewell: there is nothing on the other end to
-    /// tell, and trying would only start another doomed request.
+    /// teardown without the farewell. There is nothing on the other end to
+    /// tell, and trying would only start another request that fails.
     ///
-    /// Bumping `session` here is what silences anything else still in the air.
-    /// Cancelling the watchdog is right either way — it exists to notice an
+    /// Bumping `session` here is what silences anything else still in flight.
+    /// Cancelling the watchdog is right either way. It exists to notice an
     /// app that died while it was supposed to be reporting, and after this
     /// nothing is supposed to be reporting.
     private func teardown(reason: FailureNotice? = nil) {
@@ -401,13 +401,13 @@ final class PresenceController: ObservableObject {
         keepAlive.stop()
         watchdog.cancel()
 
-        // Ordered after cancel() on purpose: cancel() clears the watchdog's
+        // Ordered after cancel() on purpose, because cancel() clears the watchdog's
         // note, and this leaves a better one in its place. Without it a session
-        // that dies in the background is completely silent — the teardown
+        // that dies in the background is completely silent. The teardown
         // clears the dead-man's switch that used to be the only thing that
-        // would eventually speak up.
+        // would eventually send a notification.
         // A reason present at all is what makes this a failure rather than a
-        // deliberate stop — which is why it replaced the separate flag that
+        // deliberate stop, which is why it replaced the separate flag that
         // used to say so.
         if let reason {
             events.record(.failed, summary: reason.summary)
@@ -426,8 +426,8 @@ final class PresenceController: ObservableObject {
     }
 
     /// Push immediately, then again shortly after. currentPlaybackTime is
-    /// unreliable for a second or two following a track change — it can still
-    /// report the previous song's position — so the first push may carry a bad
+    /// unreliable for a second or two following a track change. It can still
+    /// report the previous song's position, so the first push may include a bad
     /// elapsed value and the follow-up corrects the progress bar.
     private func handleChange() {
         sendNow()
@@ -459,7 +459,7 @@ final class PresenceController: ObservableObject {
                 await MainActor.run {
                     guard self.session == gen else { return }
                     DeviceDiagnostics.recordPush(ok: outcome.delivered)
-                    // A "nothing playing" push counts as much as any other:
+                    // A "nothing playing" push counts as much as any other, because
                     // what is being measured is whether the link works, not
                     // whether music is on.
                     outcome.delivered ? self.handleSuccess()

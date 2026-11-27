@@ -1,8 +1,8 @@
 name: Publish to AltStore source
 
-# Every push to main that can change the app is a release: this builds an
+# Every push to main that can change the app is a release. This builds an
 # IPA, publishes it as a real GitHub Release, and updates public/source.json
-# (and so what SideStore/AltStore offer) to match — automatically, no tagging
+# (and so what SideStore/AltStore offer) to match, automatically, with no tagging
 # step. This replaced a manual "bump MARKETING_VERSION, git tag -a v1.1 -m ...,
 # push the tag" flow on 18 Sept 2026, because the whole point was to get a
 # build onto the phone by pushing, not by remembering a second step.
@@ -10,14 +10,14 @@ name: Publish to AltStore source
 # MARKETING_VERSION in project.yml is still the only version number a human
 # sets. Bump it there and push, and that push publishes under the new number;
 # leave it alone and every push publishes another build of the same version,
-# distinguished by build number — a commit count — alone. build_source.py
+# distinguished only by build number, which is a commit count. build_source.py
 # already replaces the previous entry for a given version rather than piling
 # up one per build, so source.json only ever offers the newest build of "1.0";
 # the GitHub Release for every build before it still exists, just not linked
 # from there.
 #
 # The release's own tag (v<marketing>-b<build>) exists purely so GitHub has
-# somewhere to hang the asset. Nothing reads it back — the version numbers
+# somewhere to attach the asset. Nothing reads it back. The version numbers
 # that matter come from project.yml and the build job's commit count, not
 # from parsing this string.
 
@@ -28,7 +28,7 @@ on:
     # changes. Moved here from build-ipa.yml on 18 Sept 2026 along with the
     # trigger itself. The build number is a commit count, so skipped commits
     # still advance it and published builds skip numbers, which is harmless.
-    # public/** matters doubly now: without this, the "Commit and
+    # public/** matters doubly now. Without this, the "Commit and
     # push" step below, which touches only public/source.json, would trigger
     # another run of this very workflow.
     paths-ignore:
@@ -36,7 +36,7 @@ on:
       - 'public/**'
       - 'scripts/**'
       - 'source.config.json'
-  # Kept so a release can still be forced by hand — e.g. to republish after
+  # Kept so a release can still be forced by hand, for example to republish after
   # editing source.config.json, which paths-ignore deliberately excludes from
   # triggering one on its own.
   workflow_dispatch:
@@ -59,17 +59,17 @@ jobs:
         with:
           fetch-depth: 0   # so the commit message below is readable
 
-      # GitHub Releases need a tag, but there's no human-authored one anymore
-      # — synthesize a unique one from numbers the build job already computed.
+      # GitHub Releases need a tag, but there's no human-authored one anymore.
+      # Synthesize a unique one from numbers the build job already computed.
       - name: Work out the release tag
         id: tag
         run: |
           echo "tag=v${{ needs.build.outputs.marketing }}-b${{ needs.build.outputs.build }}" >> "$GITHUB_OUTPUT"
 
       # The "-release" artifact, not the plain one. build-ipa.yml uploads the
-      # .ipa twice: the plain artifact uses archive: false so that a browser
+      # .ipa twice. The plain artifact uses archive: false so that a browser
       # download is the .ipa itself, and that same flag makes download-artifact
-      # unpack it here — an .ipa is a zip, so what lands is Payload/ and no .ipa
+      # unpack it here. An .ipa is a zip, so what arrives is Payload/ and no .ipa
       # at all. The -release copy uses default archiving and survives the trip.
       # See the comment beside both uploads in build-ipa.yml.
       - name: Download the .ipa built above
@@ -87,7 +87,7 @@ jobs:
         run: |
           # Deliberately not `set -e` here. The first version of this step was
           # `find dist -name '*.ipa' | head -n1` under `set -euo pipefail`, which
-          # fails two ways: `head` closing the pipe early hands `find` a SIGPIPE,
+          # fails two ways: `head` closing the pipe early sends `find` a SIGPIPE,
           # so pipefail reports failure even when the file WAS found; and if
           # dist/ is missing, `find` exits non-zero and -e kills the step before
           # the diagnostic below ever prints. It failed silently for one of those
@@ -120,7 +120,7 @@ jobs:
           echo "path=$FOUND" >> "$GITHUB_OUTPUT"
           echo "Using $FOUND ($(stat -c%s "$FOUND") bytes)"
 
-      # No tag to read an annotation from anymore — the commit that triggered
+      # No tag to read an annotation from anymore. The commit that triggered
       # this build already says what changed, so use that. HEAD is already the
       # pushed commit; fetch-depth: 0 up top isn't needed for this specifically
       # but is cheap and was already there for the version-number history.
@@ -134,7 +134,7 @@ jobs:
           git log -1 --format='%B' HEAD \
             | grep -viE '^(Co-Authored-By|Claude-Session|Signed-off-by): ' \
             > changelog.txt || true
-          # Not [ -s ]: git log always ends the message with a newline, so a
+          # Not [ -s ], because git log always ends the message with a newline, so a
           # message of nothing but trailers leaves a file that isn't empty yet
           # says nothing. Only a non-blank character counts as notes.
           if ! grep -q '[^[:space:]]' changelog.txt; then
@@ -144,7 +144,7 @@ jobs:
           cat changelog.txt
 
       # The Release is what actually hosts the .ipa. source.json only points at it,
-      # so this has to succeed before the source is updated — a source entry whose
+      # so this has to succeed before the source is updated. A source entry whose
       # downloadURL 404s is worse than no entry at all.
       - name: Create the GitHub Release
         uses: softprops/action-gh-release@v3
@@ -155,10 +155,10 @@ jobs:
           files: ${{ steps.ipa.outputs.path }}
           fail_on_unmatched_files: true
 
-      # public/source.json lives on main where it accumulates one entry per
+      # public/source.json is on main where it accumulates one entry per
       # version. It has to be edited against main's current tip, not whatever
-      # commit was checked out when this job started: the build above takes a
-      # minute or two, and another push landing in that window would mean
+      # commit was checked out when this job started. The build above takes a
+      # minute or two, and another push arriving in that window would mean
       # writing this update on top of a copy that's already stale, silently
       # dropping whatever that other push published.
       - name: Fetch the latest main before touching source.json
@@ -181,7 +181,7 @@ jobs:
             --download-url "$DOWNLOAD_URL" \
             --changelog-file changelog.txt
 
-      # Committing to main is what deploys: Cloudflare Pages watches this branch
+      # Committing to main is what deploys. Cloudflare Pages watches this branch
       # and redeploys public/ on every push. public/** is in this workflow's own
       # paths-ignore, so this doesn't trigger another run of itself.
       - name: Commit and push

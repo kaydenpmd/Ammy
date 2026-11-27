@@ -37,7 +37,7 @@
     return e;
   }
 
-  // An app's page lives at /app/<slug>, the last part of its bundle ID.
+  // An app's page is at /app/<slug>, the last part of its bundle ID.
   function slugOf(app) {
     var id = String(app.bundleIdentifier || app.name || '');
     return id.split('.').pop().toLowerCase().replace(/[^a-z0-9-]+/g, '-');
@@ -71,7 +71,7 @@
       var img = el('img');
       img.src = url; img.alt = ''; img.width = size; img.height = size;
       // Drawn with the page's first frame when it's already loaded, so a page
-      // sliding in on a phone brings its icons with it.
+      // sliding in on a phone shows its icons from the start.
       img.decoding = 'sync';
       box.appendChild(img);
     }
@@ -81,7 +81,7 @@
   // ".ipa" with a circled down arrow before it, the label of every button
   // that downloads an app (the owner, 26 Nov 2026). The arrow is a character
   // of Pretendard, the font the site serves: U+E139 (store.css sets it in that
-  // font). Not an SF Symbol: Apple licenses those for apps on its own
+  // font). Not an SF Symbol, because Apple licenses those for apps on its own
   // platforms only.
   function ipaLabel() {
     var label = el('span');
@@ -144,7 +144,7 @@
   }
 
   // source.json, fetched fresh each time and kept for the session, so the
-  // next page can draw itself from it at once: a page that slides in on a
+  // next page can draw itself from it at once. A page that slides in on a
   // phone has to have its content in its first frame.
   var CACHE = 'store.source';
   function loadSource() {

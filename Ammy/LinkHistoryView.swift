@@ -3,11 +3,11 @@ import SwiftUI
 /// What has happened to the link, newest first.
 ///
 /// One timeline rather than two screens. A disconnect that healed and a
-/// session that ended are the same question — what happened to my connection,
-/// and when — and the answer reads better interleaved than split in half,
+/// session that ended are the same question, namely what happened to my connection,
+/// and when. The answer reads better interleaved than split in half,
 /// because the useful thing is usually whether one lines up with the other.
 /// Interruptions are much the more frequent, so the filter exists to stop them
-/// burying the events that actually needed a person.
+/// hiding the events that actually needed a person.
 struct LinkHistoryView: View {
     @EnvironmentObject private var controller: PresenceController
     @State private var failuresOnly = false
@@ -32,19 +32,19 @@ struct LinkHistoryView: View {
                         }
                     } header: {
                         // The filter is the section's header, not its first row.
-                        // As a row with a clear background it owned the section's
-                        // rounded top: the visible card then began at the second
+                        // As a row with a clear background it had the section's
+                        // rounded top. The visible card then began at the second
                         // row, with square corners and a separator line along its
                         // top, under a gap the invisible row took up. The owner
-                        // called it weird on 24 Sept 2026. A header sits above
+                        // called it weird on 24 Sept 2026. A header is above
                         // the card, so the card rounds its own corners, and the
                         // cell's corner mask, which flattened the picker when it
                         // was a zero-inset row, doesn't reach a header.
                         //
                         // Zero horizontal insets give it the card's full width.
-                        // Only the horizontal ones: zeroing all four (build 109)
+                        // Only the horizontal ones. Zeroing all four (build 109)
                         // also removed the system's gap between a header and its
-                        // card, and the switch sat on the card's top edge. The
+                        // card, and the picker was on the card's top edge. The
                         // per-edge form, iOS 26, leaves the system's own vertical
                         // spacing in place. The HIG's segmented-control page
                         // gives no placement for iOS.
@@ -92,7 +92,7 @@ private struct LinkEventRow: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.summary)
-                // Absolute rather than relative: "2 hours ago" reads well for
+                // Absolute rather than relative. "2 hours ago" reads well for
                 // the newest entry and badly for every other one, and the
                 // question here is usually whether something lines up with
                 // something else that happened.

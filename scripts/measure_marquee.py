@@ -46,7 +46,7 @@ def decode(video, top, bottom):
         ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width",
          "-of", "csv=p=0", video], capture_output=True, text=True, check=True).stdout.split()[0])
     rows = bottom - top
-    # Grey before cropping: crop on 4:2:0 video rounds an odd height and an odd
+    # Grey before cropping, because crop on 4:2:0 video rounds an odd height and an odd
     # top down to even, which breaks the reshape or silently reads a row higher.
     run = subprocess.run(
         ["ffmpeg", "-v", "info", "-nostats", "-i", video, "-map", "0:v:0", "-fps_mode", "passthrough",
@@ -90,25 +90,25 @@ def track(frames, times, x0, x1):
     anchor, since = 0, 0.0  # the frame measured against, and how far the line has moved since it
     for i in range(1, len(profile)):
         # Screen recordings drop frames, and a burst of them mid-scroll can
-        # move the line further than 12 px: look where the last frame's speed
-        # would have carried it too.
+        # move the line further than 12 px. Look where the last frame's speed
+        # would have moved it too.
         gap, last = times[i] - times[i - 1], (times[i - 1] - times[i - 2]) if i > 1 else 0.0
         ahead = int(round(moved[-1] * gap / last)) if last > 0 and misfit[-1] <= CHANGE else 0
         step, bad = match(profile[i - 1], profile[i], sorted({*range(-12, 13), *range(ahead - 12, ahead + 13)}))
         reach = 12 * max(1, int(round(gap / frame))) if frame > 0 else 12
         if bad > CHANGE and reach > 12:
             # A scroll leaves rest already moving, so a gap there has no speed
-            # to go on: try everywhere 12 px a frame could have taken it. Once
+            # to go on. Try everywhere 12 px a frame could have taken it. Once
             # the line has a speed, it can't have reversed or gone much past
-            # where that speed would carry it, and a match out there is a new
+            # where that speed would move it, and a match out there is a new
             # title repeating the old one: the same song again, or one that
-            # begins the same way. Its first moving frame gives no speed yet:
+            # begins the same way. Its first moving frame gives no speed yet, because
             # the line moved for only part of it.
             lo, hi = sorted((0, 2 * ahead)) if ahead and abs(moved[-2]) >= REST_PX else (-reach, reach)
             step, bad = match(profile[i - 1], profile[i], range(max(-reach, lo - 12), min(reach, hi + 12) + 1))
         if bad <= CHANGE and anchor < i - 1:
             # Measured against an earlier frame, not added up from one frame
-            # to the next: each match is off by a few hundredths of a pixel,
+            # to the next, because each match is off by a few hundredths of a pixel,
             # one way or the other with the fraction of a pixel moved, and
             # over the hundreds of frames in a scroll that adds up to a point.
             near = int(round(since + step))
@@ -252,7 +252,7 @@ def main():
     # frames far apart, or none, until something does; but not simply to the
     # frame after a gap, or one still frame before a gap (a recording's
     # first, or a repeated one) would rest while the line moved. Text changes
-    # split titles, and a rest can start on one: that frame is the new text's
+    # split titles, and a rest can start on one. That frame is the new text's
     # first.
     rests, i = [], 0
     while i < len(times):
@@ -273,14 +273,14 @@ def main():
                 print(f"\nthe scroll from {began(a1):.3f} s is left out: the text changed at "
                       f"{times[cut[0]]:.3f} s, before it came to rest")
             continue
-        distance = position[b1] - position[a1]  # to the rest's end: the eased stop creeps on below REST_PX
+        distance = position[b1] - position[a1]  # to the rest's end, because the eased stop keeps moving below REST_PX
         if distance < 1:
             continue
         scrolls += 1
         window = slice(max(a0, a1 - 30), min(b1, b0 + 30) + 1)
         t, x = times[window], position[window] - position[a1]
         # Fitted from the last still frame and from when the line set off,
-        # keeping the better: a gap before the scroll leaves the first far
+        # keeping the better, because a gap before the scroll leaves the first far
         # out, and the fit has more than one near-best answer.
         params, rms, named = min((fit(t, x, distance, guess, times[b0] - guess) for guess in sorted({times[a1], began(a1)})),
                                  key=lambda r: r[1])
@@ -319,7 +319,7 @@ def main():
     for c in sorted(changes):
         later = [k for k in moving if rests[k][0] >= c and not any(c < d <= rests[k][0] for d in changes)]
         if later and position[rests[later[0]][0]] - position[c] >= 1:
-            # It moved before it had rested REST_TIME in view: a gap hid the
+            # It moved before it had rested REST_TIME in view. A gap hid the
             # rest it began with, or all but the end of it, and the next rest
             # found is a loop later.
             print(f"text changed at {times[c]:.3f} s and moved before resting {REST_TIME:g} s, "

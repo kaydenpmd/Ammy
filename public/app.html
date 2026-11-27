@@ -18,7 +18,7 @@
   under 600 px) it's the product page of the App Store app, which is what an
   iPhone shows in place of that website
   (design-research/apple/app-store-ios/NOTES.md). The class "product" on
-  <html> is what the phone layout hangs on; a page with no app drops it.
+  <html> is what the phone layout depends on; a page with no app drops it.
 -->
 </head>
 <body>
@@ -154,7 +154,7 @@
 
       // The ribbon holds only cells whose value is text. The app's Category
       // and Developer cells show one of Apple's glyphs as their value, which
-      // this site has no right to carry, and its other cells (ratings, age
+      // this site has no right to use, and its other cells (ratings, age
       // rating, chart, language) are things the source doesn't say.
       var size = S.megabyteParts(v.size);
       if (size) cell(T.size, size[0], size[1]);

@@ -78,7 +78,7 @@ def wave(cx, cy, r, w, phi, n=160):
     return pts
 
 # The cover is one of Albums' tiles, a little larger (300 on Albums' 274), with
-# its corner in proportion. The waves are centred on the cover, so they read as
+# its corner in proportion. The waves are centred on the cover, so they appear to be
 # leaving it, and thick enough to stay two waves at 40 px (2.9 px each there).
 COVER, WAVE, FIRST_GAP, GAP, SPREAD = 300, 74, 92, 50, 38
 R1 = COVER / 2 + FIRST_GAP + WAVE / 2

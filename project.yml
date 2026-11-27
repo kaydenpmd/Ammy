@@ -37,14 +37,14 @@ targets:
             CFBundleURLSchemes:
               - ammy
         # The base key is the iPhone's; the ~ipad idiom suffix gives iPad its
-        # own. So the phone stays locked to portrait and the tablet still turns
-        # — enabling one does not cost the other.
+        # own. So the phone stays locked to portrait and the tablet still turns.
+        # Enabling one does not change the other.
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         # All four, because iPad apps get Split View and Slide Over by default
-        # and both need every orientation. Not a build requirement — it is an
-        # App Store submission check, and Ammy is sideloaded — but an iPad app
-        # that refuses to turn is its own punishment.
+        # and both need every orientation. Not a build requirement. It is an
+        # App Store submission check, and Ammy is sideloaded. But an iPad app
+        # that doesn't turn is awkward to use.
         "UISupportedInterfaceOrientations~ipad":
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationPortraitUpsideDown
@@ -52,7 +52,7 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         # Deliberately says nothing about what the endpoint does with it. This
         # string is the iOS permission prompt and also appears in the source
-        # listing's appPermissions, so it has to hold for any receiver.
+        # listing's appPermissions, so it has to be true for any receiver.
         NSAppleMusicUsageDescription: >-
           Reads what you're currently playing so it can be sent to the endpoint
           you choose.
@@ -68,7 +68,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.local.ammy
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # The only version number a human sets. The build number beside it is
-        # a commit count, passed in by build-ipa.yml — the "1" here is just a
+        # a commit count, passed in by build-ipa.yml, and the "1" here is just a
         # placeholder for local builds.
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
@@ -77,6 +77,6 @@ targets:
         # the layout could be looked at on a screen nobody here owns.
         TARGETED_DEVICE_FAMILY: "1,2"
         # This is the Swift *language mode*, not a compiler version.
-        # Valid values are 4.0 / 4.2 / 5.0 / 6.0 — "5.9" is rejected.
+        # Valid values are 4.0 / 4.2 / 5.0 / 6.0, and "5.9" is rejected.
         SWIFT_VERSION: "5.0"
         GENERATE_INFOPLIST_FILE: NO
