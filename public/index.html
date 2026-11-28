@@ -28,6 +28,9 @@
 <body>
 <main class="page">
 
+  <!-- The title as the App Store app shows it once the page has scrolled, on a
+       phone only. -->
+  <p class="inline-title" id="inlineTitle" aria-hidden="true"></p>
   <h1 class="large-title" id="name"></h1>
 
   <!-- SideStore first, deliberately. AltStore's AltServer needs iTunes and
@@ -64,7 +67,11 @@
     var apps = src.apps || [];
     if (!apps.length) throw new Error('no apps listed in source.json');
     document.title = T.title;
-    $('name').textContent = T.title;
+    $('name').textContent = $('inlineTitle').textContent = T.title;
+    // Scrolled under where the app's bar would be, the title goes inline.
+    if (window.IntersectionObserver) new IntersectionObserver(function (seen) {
+      document.documentElement.classList.toggle('scrolled', !seen[0].isIntersecting);
+    }, { rootMargin: '-44px 0px 0px 0px' }).observe($('name'));
     apps.forEach(function (app) { $('apps').appendChild(S.lockup(app, false)); });
     $('appsShelf').hidden = false;
     S.frame(src, '');

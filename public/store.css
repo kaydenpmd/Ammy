@@ -456,7 +456,7 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
 .message .get-button { position: absolute; top: 100%; left: 50%; margin-top: 16px; transform: translateX(-50%); }
 
 /* Used by the phone layout below; nothing to see elsewhere. */
-.chevron-app { display: none; }
+.chevron-app, .inline-title { display: none; }
 
 /* ---- An app's page on a phone: the App Store app ---- */
 
@@ -769,6 +769,19 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
     font: 700 34px/41px var(--font-family); letter-spacing: 0;
   }
   @media (min-width: 400px) { .home .large-title { padding-left: 20px; padding-right: 20px; } }
+
+  /* Scrolled, the developer page shows its title inline, centred, with its
+     baseline 48 pt down the screen, 28 under the top of the bar below the
+     status bar, which is where the page's top is here (spec 7.0). It shows
+     once the large title has gone under that 44 px bar. Not measured, so
+     plain: the size and weight are iOS's usual inline title's, 17 semibold,
+     which the captures don't settle; the bar is the page's colour, with no
+     material or fade; the title appears at once. */
+  .home.scrolled .inline-title {
+    display: block; position: fixed; top: 0; left: 0; right: 0; z-index: 1; height: 44px; padding: 11px 16px 0;
+    background: var(--as-page); color: var(--as-label); text-align: center;
+    font: 600 17px/22px var(--font-family); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
 
   /* The buttons: the app page's capsules (32 px tall, 16 bold, the label's
      baseline 21.5 down), one under another 8 px apart across the page, as
