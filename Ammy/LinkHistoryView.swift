@@ -76,6 +76,12 @@ struct LinkHistoryView: View {
 private struct LinkEventRow: View {
     let entry: LinkEvent
 
+    /// The symbol's column grows with Dynamic Type as the symbol does. At a
+    /// fixed 18 pt, the symbol spilled onto the text at the larger sizes.
+    /// GUESS: 18 at the default size, the fixed width it had before. It isn't
+    /// measured against the three symbols.
+    @ScaledMetric(relativeTo: .body) private var symbolWidth: CGFloat = 18
+
     private var tint: Color {
         switch entry.kind {
         case .failed:      return .red
@@ -88,7 +94,9 @@ private struct LinkEventRow: View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: entry.kind.symbol)
                 .foregroundStyle(tint)
-                .frame(width: 18)
+                .frame(width: symbolWidth)
+                // The row's label says the kind in words instead.
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.summary)
@@ -102,5 +110,14 @@ private struct LinkEventRow: View {
             }
         }
         .padding(.vertical, 2)
+        // One VoiceOver stop per entry, starting with its kind. On screen,
+        // only the symbol and its colour tell a failure from an interruption
+        // with the same summary, such as Timed Out. The Now Playing row uses
+        // the same pair of modifiers.
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel { label in
+            Text(entry.kind.label)
+            label
+        }
     }
 }
