@@ -28,12 +28,12 @@
 }
 /* A Windows PC with Apple's SF Pro installed: its variable font, loaded as a
    web font so Edge applies the optical size, as Apple's own web SF Pro does
-   (13 to 17 px text was drawn 13 to 15% narrower by name). WebKit on Windows
-   refuses the first name at some weights and takes the second. Other devices
-   have neither and fall through to the next font. */
+   (13 to 17 px text was drawn 13 to 15% narrower by name). Edge finds it only
+   by its PostScript name, the second; WebKit by the first. Other devices have
+   neither and use the next font in the list. */
 @font-face {
   font-family: "SF Pro"; font-weight: 1 1000;
-  src: local("SFPro-Regular"), local("SF Pro");
+  src: local("SF Pro"), local("SFPro-Regular");
 }
 
 :root {
