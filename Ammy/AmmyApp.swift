@@ -1205,9 +1205,16 @@ struct ContentView: View {
     /// Deliberately does not prompt. Something launching Ammy unattended must
     /// not meet a modal it cannot answer, and by the time autostart matters the
     /// stored address has already been resolved by an interactive start.
+    ///
+    /// It sends only what the last Start saved. The URL and Key fields hold
+    /// whatever is typed so far, and a trip through Control Center or another
+    /// app while someone typed used to start a session with half an address.
+    /// With the Use HTTPS? alert up, it started one before the alert was
+    /// answered.
     @MainActor
     private func autoStartIfPossible() async {
-        guard !stoppedByUser, !controller.isRunning, canAutoStart else { return }
+        guard !stoppedByUser, !controller.isRunning, canAutoStart,
+              !controller.hasUnsavedEdits else { return }
         await controller.start()
     }
 }

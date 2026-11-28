@@ -220,6 +220,17 @@ final class PresenceController: ObservableObject {
         endpoint != activeEndpoint || key != activeKey
     }
 
+    /// What the last start saved, or what was saved before this launch.
+    private var savedEndpoint = ""
+    private var savedKey = ""
+
+    /// Whether the fields differ from what the last start saved. Autostart
+    /// waits for Start while they do, so an address or key half typed when
+    /// the app left the screen is never sent.
+    var hasUnsavedEdits: Bool {
+        endpoint != savedEndpoint || key != savedKey
+    }
+
     let monitor = NowPlayingMonitor()
 
     /// Every failure that reached the status row, kept for the history screen.
@@ -250,6 +261,9 @@ final class PresenceController: ObservableObject {
     private var correction: Task<Void, Never>?
 
     init() {
+        savedEndpoint = endpoint
+        savedKey = key
+
         // Nested ObservableObjects don't bubble. Without this, a view watching
         // the controller never hears that the monitor changed, and the rows
         // reading it refresh only by luck, when something else on the
@@ -323,6 +337,8 @@ final class PresenceController: ObservableObject {
         endpoint = resolved.absoluteString
         UserDefaults.standard.set(endpoint, forKey: "relay_endpoint")
         UserDefaults.standard.set(key, forKey: "relay_key")
+        savedEndpoint = endpoint
+        savedKey = key
 
         // Snapshot what this session is actually using. Taken after the scheme
         // has been resolved, so an endpoint typed without https compares equal
