@@ -7,6 +7,14 @@
 <link rel="icon" href="/source-icon.jpg">
 <link rel="apple-touch-icon" href="/source-icon.jpg">
 <link rel="stylesheet" href="/store.css">
+<!-- These two lines block rendering until the page is drawn, so a page
+     that slides in on a phone has its content. A script in the head blocks
+     rendering, so store.js's pagereveal listener is in place before the
+     push or pop starts. In Chromium the expect link also blocks it until
+     the parser inserts #drawn, an empty div after the drawing script at the
+     end of body. WebKit already waits for that script. -->
+<link rel="expect" href="#drawn" blocking="render">
+<script src="/store.js"></script>
 <!--
   The source's page, laid out as a developer's page on Apple's web App Store:
   its title as the large title, then every app in source.json as a lockup
@@ -43,7 +51,6 @@
   <p class="missing" id="error" hidden></p>
 
 </main>
-<script src="/store.js"></script>
 <script>
 (function () {
   var S = Store, T = S.TEXT;
@@ -81,5 +88,6 @@
   else S.loadSource().then(show).catch(failed);
 })();
 </script>
+<div id="drawn"></div>
 </body>
 </html>

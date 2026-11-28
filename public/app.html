@@ -7,6 +7,10 @@
 <link rel="icon" href="/source-icon.jpg">
 <link rel="apple-touch-icon" href="/source-icon.jpg">
 <link rel="stylesheet" href="/store.css">
+<!-- These two lines block rendering until the page is drawn, as on the
+     source's page, where index.html says why. -->
+<link rel="expect" href="#drawn" blocking="render">
+<script src="/store.js"></script>
 <!--
   One app's page. It's served at /app/<slug> (_redirects), the slug being the
   last part of the app's bundle ID; /app?id=<slug> works too. Sections appear
@@ -83,7 +87,6 @@
   </div>
 
 </main>
-<script src="/store.js"></script>
 <script>
 (function () {
   var S = Store, T = S.TEXT;
@@ -199,5 +202,6 @@
   else S.loadSource().then(function (src) { show(src, false); }, function (e) { missing(T.unavailable, T.couldNotLoad(e.message)); });
 })();
 </script>
+<div id="drawn"></div>
 </body>
 </html>
