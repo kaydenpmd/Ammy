@@ -192,6 +192,12 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
    page on screen selected. */
 .navigation-items { padding: 35px 26px 3px; overflow-y: auto; font: 400 17px/22px var(--font-family); }
 @media (min-width: 484px) { .navigation-items { padding: 9px 25px; font: 400 15px/20px var(--font-family); } }
+/* Shut under the top bar, the list is out of reach of Tab and screen
+   readers, once the bar has finished closing. */
+@media (max-width: 483.98px) {
+  .navigation-items { visibility: hidden; transition: visibility 0s .56s; }
+  .navigation.is-expanded .navigation-items { visibility: visible; transition-delay: 0s; }
+}
 .navigation-item { margin-bottom: 2px; padding: 4px; border-radius: 6px; }
 .navigation-item:last-child { margin-bottom: 1px; }
 @media (min-width: 484px) { .navigation-item { height: 32px; } }
