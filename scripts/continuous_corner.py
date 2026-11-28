@@ -9,9 +9,11 @@ this script writes those paths, so they can be made again if a size changes:
 The curve is the reverse-engineered form published as
 UIBezierPath+IOS7RoundedRect (not an Apple source), the same one the design
 library's measuring scripts fitted to the owner's captures
-(design-research/apple/app-store-ios/measure/owner-dark/shapes.py). The radii
-are the fitted ones from that spec: 30.65 on the 118 pt icon, 16.2 on the
-62 pt one.
+(design-research/apple/app-store-ios/measure/owner-dark/shapes.py). The
+phone's radii are the fitted ones from that spec: 30.65 on the 118 pt icon,
+16.2 on the 62 pt one. The website layout's icons take 0.26 of their width,
+the corner measured on Fineliner's 85 px icon on Apple's website
+(design-research/audits/kaydens-source-site-2026-11-27, finding 3).
 """
 
 # One corner, in units of the radius: (distance from the corner along the edge
@@ -45,7 +47,7 @@ def continuous(size, radius, inset=0.0):
 
 
 if __name__ == "__main__":
-    for size, radius in ((118, 30.65), (62, 16.2)):
+    for size, radius in ((118, 30.65), (62, 16.2), (194, 50.44), (128, 33.28), (85, 22.1), (64, 16.64)):
         outer = continuous(size, radius)
         inner = continuous(size, radius, 1)
         print("/* %d px icon, radius %s */" % (size, radius))
