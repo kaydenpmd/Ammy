@@ -172,7 +172,11 @@
         $('newTitle').textContent = T.whatsNew;
         $('notes').textContent = v.localizedDescription;
         $('version').textContent = T.version(v.version, v.buildVersion);
-        if (v.date) { $('date').textContent = S.formatDate(v.date); $('date').dateTime = v.date; }
+        if (v.date) {
+          var when = S.releaseDates(v.date);
+          $('date').append(S.el('span', 'web', when.web), S.el('span', 'app', when.app));
+          $('date').dateTime = v.date;
+        }
         $('newShelf').hidden = false;
       }
 

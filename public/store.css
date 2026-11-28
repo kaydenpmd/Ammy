@@ -285,6 +285,7 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
 @media (min-width: 1580px) { .whats-new .notes { width: 50%; } }
 .whats-new .metadata { display: flex; flex-direction: column; flex-grow: 1; gap: 4px; margin: 0 0 8px 8px; text-align: end; color: var(--systemSecondary); }
 .whats-new time { white-space: nowrap; }
+.whats-new time .app { display: none; }
 
 /* The description. */
 .description { margin: 0 var(--bodyGutter); font: 400 13px/18px var(--font-family); white-space: break-spaces; overflow-wrap: anywhere; }
@@ -496,6 +497,8 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
     text-align: start; color: var(--as-secondary);
   }
   .product .whats-new .notes { flex: none; width: auto; }
+  .product .whats-new time .web { display: none; }
+  .product .whats-new time .app { display: inline; }
 
   /* The description, as the app has it under a hairline 20 px in from both
      sides: its first baseline 30.67 px under the rule, lines 20 apart. The

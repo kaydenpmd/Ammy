@@ -61,8 +61,18 @@
     return c ? c.charAt(0).toUpperCase() + c.slice(1) : '';
   }
 
-  function formatDate(iso) {
-    return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  // A release's date in the two forms Apple writes it. The website: "Oct 21"
+  // in the current year, "12/03/2025" before it. The App Store app: its age,
+  // "4h ago" or "1d ago". The app's forms under an hour and for a week or
+  // more aren't captured, so those keep the full date.
+  function releaseDates(iso) {
+    var d = new Date(iso), now = new Date(), hours = (now - d) / 3600000;
+    var web = d.toLocaleDateString(undefined, d.getFullYear() === now.getFullYear()
+      ? { month: 'short', day: 'numeric' } : { year: 'numeric', month: '2-digit', day: '2-digit' });
+    var app = hours >= 1 && hours < 24 ? Math.floor(hours) + 'h ago'
+      : hours >= 24 && hours < 168 ? Math.floor(hours / 24) + 'd ago'
+      : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    return { web: web, app: app };
   }
 
   function icon(url, size) {
@@ -186,7 +196,7 @@
 
   window.Store = {
     SOURCE_URL: SOURCE_URL, TEXT: TEXT, el: el, slugOf: slugOf, appURL: appURL,
-    megabytes: megabytes, megabyteParts: megabyteParts, categoryName: categoryName, formatDate: formatDate,
+    megabytes: megabytes, megabyteParts: megabyteParts, categoryName: categoryName, releaseDates: releaseDates,
     icon: icon, lockup: lockup, ipaLabel: ipaLabel, sourceLinks: sourceLinks, copySourceURL: copySourceURL,
     loadSource: loadSource, cachedSource: cachedSource
   };
