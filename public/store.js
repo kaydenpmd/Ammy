@@ -31,7 +31,8 @@
     unavailable: 'Source unavailable'               // the tab's title when source.json doesn't load
   };
 
-  // Nothing shows until the page is drawn (store.css). frame() draws last.
+  // Nothing shows until the page is drawn (store.css). frame() draws last,
+  // and start() always ends in it.
   document.documentElement.classList.add('drawing');
 
   function el(tag, cls, text) {
@@ -79,10 +80,13 @@
     return { web: web, app: app };
   }
 
-  function icon(url, size) {
+  // `lazy` waits until the icon is laid out, so a phone, which hides the
+  // frame, doesn't fetch the frame's icons.
+  function icon(url, size, lazy) {
     var box = el('div', 'icon');
     if (url) {
       var img = el('img');
+      if (lazy) img.loading = 'lazy';
       img.src = url; img.alt = ''; img.width = size; img.height = size;
       // Drawn with the page's first frame when it's already loaded, so a page
       // sliding in on a phone shows its icons from the start.
@@ -142,7 +146,7 @@
   }
 
   // The frame of Apple's website round the page's <main>: the sidebar, a top
-  // bar with a menu under 484 px, and the footer. It holds only what the site
+  // bar with a menu under 484 px, and the footer. It shows only what the site
   // has: the source's name where Apple's wordmark is, the site's pages as the
   // sidebar's items, and the source's address in the footer. `here` is the
   // page's own item, '' for the source's page or an app's slug. `src` may be
@@ -169,12 +173,12 @@
       a.href = href;
       if (current) a.setAttribute('aria-current', 'page');
       var slot = el('span', 'navigation-item-icon');
-      slot.appendChild(icon(iconURL, 18));
+      slot.appendChild(icon(iconURL, 18, true));
       a.append(slot, el('span', 'navigation-item-label', label));
       li.appendChild(a);
       items.appendChild(li);
     }
-    item(TEXT.title, '/', '/source-icon.jpg', here === '');
+    item(TEXT.title, '/', src && src.iconURL || '/source-icon.jpg', here === '');
     ((src && src.apps) || []).forEach(function (a) { item(a.name, appURL(a), a.iconURL, here === slugOf(a)); });
     nav.append(header, items);
     var footer = el('footer', 'footer');
@@ -243,6 +247,26 @@
     try { var text = sessionStorage.getItem(CACHE); return text ? JSON.parse(text) : null; } catch (e) { return null; }
   }
 
+  // Draws a page from source.json, and it always ends drawn, in its frame.
+  // The session's copy draws at once, so a page that slides in on a phone has
+  // its content in its first frame, and the copy is refreshed for next time.
+  // Without a copy, the network's draws. draw(src, saved) draws the page's
+  // content and returns its item in the frame (frame()'s `here`), or false,
+  // having drawn nothing, to wait for the network's copy. When source.json
+  // doesn't load, or drawing from it fails, failed() draws in its place and
+  // returns the item.
+  function start(draw, failed) {
+    function log(e) { console.error('Could not draw the page from source.json:', e); }
+    var saved = cachedSource(), here = false;
+    if (saved) try { here = draw(saved, true); } catch (e) { log(e); }
+    if (here !== false) {
+      frame(saved, here);
+      loadSource().catch(function (e) { console.warn('Could not refresh the saved source.json:', e); });
+    } else {
+      loadSource().then(function (src) { frame(src, draw(src, false)); }).catch(function (e) { log(e); frame(null, failed()); });
+    }
+  }
+
   // Which way a page moves on a phone (store.css, the view transition): one
   // reached by following a link on the site slides in over the page before
   // (iOS's push); any other arrival, as by going back, slides that page off
@@ -262,9 +286,9 @@
   });
 
   window.Store = {
-    SOURCE_URL: SOURCE_URL, TEXT: TEXT, el: el, slugOf: slugOf, appURL: appURL,
+    TEXT: TEXT, el: el, slugOf: slugOf, appURL: appURL,
     megabytes: megabytes, megabyteParts: megabyteParts, categoryName: categoryName, releaseDates: releaseDates,
-    icon: icon, lockup: lockup, ipaLabel: ipaLabel, sourceLinks: sourceLinks, copySourceURL: copySourceURL, frame: frame, message: message,
-    loadSource: loadSource, cachedSource: cachedSource
+    icon: icon, lockup: lockup, ipaLabel: ipaLabel, sourceLinks: sourceLinks, copySourceURL: copySourceURL, message: message,
+    start: start
   };
 })();

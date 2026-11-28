@@ -63,7 +63,8 @@
   S.sourceLinks($('side'), $('alt'));
   $('copy').addEventListener('click', function () { S.copySourceURL($('copy')); });
 
-  function show(src) {
+  // The page's item in the frame is '' (Store.start, in store.js).
+  S.start(function (src) {
     var apps = src.apps || [];
     if (!apps.length) throw new Error('no apps listed in source.json');
     document.title = T.title;
@@ -74,23 +75,12 @@
     }, { rootMargin: '-44px 0px 0px 0px' }).observe($('name'));
     apps.forEach(function (app) { $('apps').appendChild(S.lockup(app, false)); });
     $('appsShelf').hidden = false;
-    S.frame(src, '');
-  }
-  function failed(e) {
-    console.error('Could not load source.json:', e.message);
+    return '';
+  }, function () {
     document.title = T.unavailable;
     S.message(T.error, false);
-    S.frame(null, '');
-  }
-
-  // At once from this session's copy of source.json when there is one, so
-  // the page has its content when it slides in on a phone, and the copy
-  // refreshed for next time; otherwise from the network.
-  var saved = S.cachedSource();
-  var drawn = false;
-  if (saved) try { show(saved); drawn = true; } catch (e) {}
-  if (drawn) S.loadSource().catch(function () {});
-  else S.loadSource().then(show).catch(failed);
+    return '';
+  });
 })();
 </script>
 <div id="drawn"></div>

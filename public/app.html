@@ -89,15 +89,13 @@
   var m = location.pathname.match(/^\/app\/([^\/]+)/);
   var slug = decodeURIComponent(m ? m[1] : (new URLSearchParams(location.search).get('id') || '')).toLowerCase();
 
-  // A row of Information. A hash (the SHA-256) is too long for one line: it's
+  // A row of Information. A value too long for one line (the SHA-256) is
   // marked "long", and on a phone goes under its label.
-  function info(label, value, hash) {
+  function info(label, value, long) {
     if (!value) return;
-    var item = S.el('div', hash ? 'long' : null);
+    var item = S.el('div', long ? 'long' : null);
     item.appendChild(S.el('dt', null, label));
-    var dd = S.el('dd');
-    if (hash) dd.appendChild(S.el('code', null, value)); else dd.textContent = value;
-    item.appendChild(dd);
+    item.appendChild(S.el('dd', null, value));
     $('info').appendChild(item);
   }
 
@@ -110,20 +108,19 @@
     $('cells').appendChild(item);
   }
 
-  function missing(title, text, src) {
-    document.title = title;
-    S.message(text, true);
-    S.frame(src, null);
-  }
-
-  // Draws the page from source.json. Returns false, having drawn nothing,
-  // when the app isn't in this session's saved copy, which may be older than
-  // the app.
+  // Draws the page from source.json and returns its item in the frame, the
+  // app's slug (Store.start, in store.js). Returns false, having drawn
+  // nothing, when the app isn't in this session's saved copy, which may be
+  // older than the app.
   function show(src, saved) {
       var apps = src.apps || [];
       var app = apps.filter(function (a) { return S.slugOf(a) === slug; })[0];
       if (!app && saved) return false;
-      if (!app) { missing(T.notFound, T.pageNotFound, src); return true; }
+      if (!app) {
+        document.title = T.notFound;
+        S.message(T.pageNotFound, true);
+        return null;
+      }
 
       document.title = app.name + (src.name ? ' — ' + src.name : '');
       $('name').textContent = app.name;
@@ -184,18 +181,13 @@
         others.forEach(function (a) { $('more').appendChild(S.lockup(a, true)); });
         $('moreShelf').hidden = false;
       }
-      S.frame(src, slug);
-      return true;
+      return slug;
   }
 
-  // At once from this session's copy of source.json when there is one, so
-  // the page has its content when it slides in on a phone, and the copy
-  // refreshed for next time; otherwise from the network.
-  var saved = S.cachedSource();
-  if (saved && show(saved, true)) S.loadSource().catch(function () {});
-  else S.loadSource().then(function (src) { show(src, false); }, function (e) {
-    console.error('Could not load source.json:', e.message);
-    missing(T.unavailable, T.error, null);
+  S.start(show, function () {
+    document.title = T.unavailable;
+    S.message(T.error, true);
+    return null;
   });
 })();
 </script>

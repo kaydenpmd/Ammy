@@ -119,12 +119,12 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
   Apple's website puts every page in a frame (store.js builds it round
   <main>): from 484 px a sidebar down the left, a third of the window up to
   260 px; under that, a 44 px top bar whose menu opens the same list over the
-  page; and a footer band under the page. Apple's holds the store's wordmark,
-  search, sections and categories, its languages and legal links. This one
-  holds what the site has: the source's name in the wordmark's place, the
-  site's pages as the sidebar's items, and the source's address in the
-  footer. Sizes, colours, the menu's motion and breakpoints are Apple's
-  stylesheet's (2646.1.0-external).
+  page; and a footer band under the page. Apple's shows the store's
+  wordmark, search, sections and categories, its languages and legal links.
+  This one shows only what the site has: the source's name in the
+  wordmark's place, the site's pages as the sidebar's items, and the
+  source's address in the footer. Sizes, colours, the menu's motion and
+  breakpoints are Apple's stylesheet's (2646.1.0-external).
 */
 .app-container {
   display: grid; grid-template-areas: "header" "main"; grid-template-columns: minmax(0, 1fr); grid-template-rows: 44px auto;
@@ -154,8 +154,8 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
    before it, in a row of three. */
 .navigation-header { display: flex; flex: none; flex-direction: column; margin: 8px 0 0 8px; }
 .wordmark {
-  display: flex; align-items: center; box-sizing: content-box; height: 22px; padding: 19px 25px 14px; opacity: .9;
-  font: 600 22px/26px var(--font-family); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  box-sizing: content-box; height: 22px; padding: 19px 25px 14px; opacity: .9;
+  font: 600 22px/22px var(--font-family); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 @media (max-width: 483.98px) {
   .navigation-header { display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; margin: 0 11px 0 12px; }
@@ -357,8 +357,7 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
 .hero-content { display: flex; gap: 1em; margin: 0 var(--bodyGutter); max-width: 840px; }
 @media (min-width: 1000px) { .hero-content { gap: 1.5em; } }
 @media (min-width: 1260px) { .hero-content { gap: 2em; } }
-.hero-icon { position: relative; z-index: 2; display: flex; align-items: center; flex-shrink: 0; width: 128px; }
-@media (min-width: 1000px) { .hero-icon { width: 194px; } }
+.hero-icon { position: relative; z-index: 2; display: flex; align-items: center; flex-shrink: 0; }
 /* No border or shadow: Apple draws those only round an icon that isn't
    marked without-border, and an iOS app's is. */
 .hero-icon .icon {
@@ -402,10 +401,9 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
   .hero { height: auto; min-height: 200px; }
   .hero-content { display: grid; grid-template-columns: 128px minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr auto; gap: 0 1em; }
   .hero-icon { grid-area: 1 / 1 / 5 / 2; }
-  .hero-text { display: contents; }
-  .hero h1, .hero .subtitle, .hero .button-row { position: relative; z-index: 2; }
+  .hero-text { grid-area: 1 / 1 / -1 / -1; display: grid; grid-template: subgrid / subgrid; }
   .hero h1 { grid-area: 2 / 2; }
-  .hero .subtitle { grid-area: 3 / 2; mix-blend-mode: normal; }
+  .hero .subtitle { grid-area: 3 / 2; }
   .hero .button-row { grid-area: 5 / 1 / 6 / 3; }
 }
 /* Share's capsule, the only button the web page has in this place. */
@@ -422,7 +420,7 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
 /* The ribbon of badges under the band. Apple spreads three badges or fewer
    evenly across the page from 484 px and starts a row of 144 px columns at
    the margin under that. A badge: its label in capitals, the value in a
-   25 px line 4 px under it, then the caption, the two in systemGray3. Its
+   25 px line 8 px under it, then the caption, the two in systemGray3. Its
    label is 13 px under the ribbon's top, which is 13 px under the band. */
 .ribbon { margin-top: 13px; padding: 13px 0 16px; }
 .ribbon-cells { display: flex; justify-content: space-evenly; margin: 0 var(--bodyGutter); }
@@ -439,7 +437,6 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
 @media (min-width: 1580px) { .whats-new .notes { width: 50%; } }
 .whats-new .metadata { display: flex; flex-direction: column; flex-grow: 1; gap: 4px; margin: 0 0 8px 8px; text-align: end; color: var(--systemSecondary); }
 .whats-new time { white-space: nowrap; }
-.whats-new time .app { display: none; }
 
 /* The description. */
 .description { margin: 0 var(--bodyGutter); font: 400 13px/18px var(--font-family); white-space: break-spaces; overflow-wrap: anywhere; }
@@ -450,7 +447,6 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
 @media (min-width: 1000px) { .info { grid-template-columns: repeat(3, 1fr); column-gap: 20px; } }
 .info dt { color: var(--systemSecondary); margin-bottom: 4px; }
 .info dd { overflow-wrap: anywhere; }
-.info code { font: inherit; word-break: break-all; }
 
 /* A page with nothing to show, as Apple's Not found and error pages are: one
    line in the middle of the page above the footer, in the secondary colour.
@@ -462,7 +458,7 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
 .message .get-button { position: absolute; top: 100%; left: 50%; margin-top: 16px; transform: translateX(-50%); }
 
 /* Used by the phone layout below; nothing to see elsewhere. */
-.chevron-app, .inline-title { display: none; }
+.chevron-app, .inline-title, .whats-new time .app { display: none; }
 
 /* ---- An app's page on a phone: the App Store app ---- */
 
@@ -475,8 +471,8 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
   (written 23 Nov 2026): exact in dark, from the owner's iPhone SE on iOS 27.0
   or 27.0.1 and other people's iOS 27 screenshots; provisional where a line
   says so. Every page on a phone takes the app's colours, a page with nothing
-  to show included; the source's own page has a phone layout of its own, the
-  last block of this file.
+  to show included; the source's own page has a phone layout of its own,
+  further down this block.
 
   Text is placed by its baseline. Every font in the stack has SF Pro's ascent
   and descent (1950 and 494 of 2048), and Safari on iOS rounds both up to
@@ -547,20 +543,14 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
   .app-container { display: block; }
   .navigation, .footer { display: none; }
   body { background: var(--as-page); color: var(--as-label); }
-  .page { padding-bottom: 32px; }
 
   /* A page with nothing to show: its line in the middle of the screen, and
-     the capsule under it as the app's capsules are, its label 16 bold with
-     its baseline 21.5 px down. */
-  .missing .page { min-height: 100vh; min-height: 100dvh; padding-bottom: 0; }
+     under it the capsule of the source page's buttons, below. */
+  .missing .page { min-height: 100vh; min-height: 100dvh; }
   .message { padding: 0 20px; }
   .message p { color: var(--as-secondary); }
-  .message .get-button {
-    display: flex; align-items: center; height: 32px; padding: 0 16px 1px; border-radius: 16px;
-    font: 700 16px/19px var(--font-family); color: var(--as-blue); background: var(--as-capsule);
-  }
 
-  .product .page { display: flex; flex-direction: column; max-width: none; }
+  .product .page { display: flex; flex-direction: column; max-width: none; padding-bottom: 32px; }
 
   /* The header: a 118 px icon 20 px in, the text column 16 px after it
      (x 154), the name's baseline 21 px under the icon's top, the subtitle's
@@ -637,7 +627,7 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
   .product .ribbon-cells::-webkit-scrollbar { display: none; }
   .product .cell {
     position: relative; display: block; flex: none; box-sizing: border-box; width: auto; min-width: 105px; padding: 13.5px 8px 12.5px;
-    text-align: center; white-space: nowrap;
+    white-space: nowrap; color: var(--as-ribbon-value);
   }
   .product .cell:first-child { padding-left: 0; }
   .product .cell::after {
@@ -646,8 +636,8 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
   }
   .product .cell:last-child::after { content: none; }
   .product .cell dt { margin: 0; font: 600 11px/13px var(--font-family); text-transform: uppercase; color: var(--as-ribbon-label); }
-  .product .cell .value { height: auto; margin: 9px 0 0; font: 600 22px/26px ui-rounded, var(--font-family); color: var(--as-ribbon-value); }
-  .product .cell .sub { margin-top: 4.5px; font: 400 13px/15px var(--font-family); color: var(--as-ribbon-value); }
+  .product .cell .value { height: auto; margin: 9px 0 0; font: 600 22px/26px ui-rounded, var(--font-family); }
+  .product .cell .sub { margin-top: 4.5px; font: 400 13px/15px var(--font-family); }
 
   /* Sections, in the app's order: What's New, the description, Information,
      More by. Headings are 22 bold, 20 px in. */
@@ -748,21 +738,19 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
     display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 74px; height: 32px; margin: 0 0 0 auto;
     padding: 0 0 1px; border-radius: 16px; font: 700 16px/19px var(--font-family); color: var(--as-blue); background: var(--as-capsule);
   }
-}
 
-/* ---- The source's page on a phone ---- */
+  /* ---- The source's page on a phone ---- */
 
-/*
-  On a phone the source's page (index.html, the class "home" on <html>) is
-  built from the App Store app's developer page, measured on the owner's
-  iPhone SE on 26 Nov 2026 (design-research/apple/app-store-ios/NOTES.md, 7.0),
-  and cut down to what the owner asked for that day: "kayden's apps /
-  buttons / pile of apps". Left out: the back button, Latest Release, shelf
-  headings, the tab bar, and the source's address under the buttons (Copy
-  still copies it). Colours and the lockup's look are the app page's, above.
-*/
-@media (hover: none) and (pointer: coarse) and (max-width: 599.98px), (hover: none) and (pointer: coarse) and (max-height: 599.98px) {
-  .home .page { max-width: none; }
+  /*
+    On a phone the source's page (index.html, the class "home" on <html>) is
+    built from the App Store app's developer page, measured on the owner's
+    iPhone SE on 26 Nov 2026 (design-research/apple/app-store-ios/NOTES.md,
+    7.0), and cut down to what the owner asked for that day: "kayden's apps /
+    buttons / pile of apps". Left out: the back button, Latest Release, shelf
+    headings, the tab bar, and the source's address. Colours and the lockup's
+    look are the app page's, above.
+  */
+  .home .page { max-width: none; padding-bottom: 32px; }
 
   /* The title: the developer page's large title, 34 bold, lines 41 apart,
      its baseline 46 under the top, the distance the App Store puts it under
@@ -796,7 +784,7 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
      its large title (29.96, #9). */
   .home .large-title + .shelf { padding: 0; margin-top: 21.5px; }
   .home .source-buttons { display: flex; flex-direction: column; gap: 8px; margin: 0 20px; }
-  .home .source-buttons .get-button {
+  .home .source-buttons .get-button, .message .get-button {
     display: flex; align-items: center; justify-content: center; box-sizing: border-box; height: 32px;
     padding: 0 16px 1px; border-radius: 16px; font: 700 16px/19px var(--font-family);
     color: var(--as-blue); background: var(--as-capsule);
@@ -817,6 +805,10 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
   }
   .home .lockup .meta { flex: 1; gap: 0; margin-inline-end: 84px; }  /* the capsule's 74 and the 10 before it */
   .home .lockup .get-button { position: absolute; top: 15px; right: 0; margin: 0; }
+
+  /* The push and pop between pages, the last section of this file, run on a
+     phone only, and not under reduced motion. */
+  @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
 }
 
 /* ---- Moving between pages on a phone: iOS's push and pop ---- */
@@ -832,12 +824,8 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
   each sampled at 60 points. Not measured, so left out: any dimming of the
   page beneath, a shadow on the top page, and the highlight on a tapped row.
   Safari's own swipe back keeps Safari's motion, and a reduced-motion setting
-  turns it all off.
+  turns it all off. The phone block above opts the pages in.
 */
-@media (hover: none) and (pointer: coarse) and (max-width: 599.98px) and (prefers-reduced-motion: no-preference),
-  (hover: none) and (pointer: coarse) and (max-height: 599.98px) and (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
-}
 ::view-transition-group(root) { animation: none; }
 ::view-transition-old(root), ::view-transition-new(root) {
   mix-blend-mode: normal; animation-fill-mode: both;

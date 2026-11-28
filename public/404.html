@@ -39,16 +39,12 @@
 <main class="page"></main>
 <script>
 (function () {
+  // The line is the same whether source.json loads or not; source.json only
+  // fills the frame (Store.start, in store.js).
   var S = Store;
   S.message(S.TEXT.pageNotFound, true);
-  // The frame lists the site's pages, from this session's copy of
-  // source.json when there is one, otherwise from the network.
-  var saved = S.cachedSource();
-  if (saved) S.frame(saved, null);
-  else S.loadSource().then(function (src) { S.frame(src, null); }, function (e) {
-    console.error('Could not load source.json:', e.message);
-    S.frame(null, null);
-  });
+  function none() { return null; }
+  S.start(none, none);
 })();
 </script>
 <div id="drawn"></div>

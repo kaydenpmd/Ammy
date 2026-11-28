@@ -47,7 +47,8 @@ def continuous(size, radius, inset=0.0):
 
 
 if __name__ == "__main__":
-    for size, radius in ((118, 30.65), (62, 16.2), (194, 50.44), (128, 33.28), (85, 22.1), (64, 16.64)):
+    sizes = [(118, 30.65), (62, 16.2)] + [(s, round(0.26 * s, 2)) for s in (194, 128, 85, 64, 20, 18)]
+    for size, radius in sizes:
         outer = continuous(size, radius)
         inner = continuous(size, radius, 1)
         print("/* %d px icon, radius %s */" % (size, radius))
