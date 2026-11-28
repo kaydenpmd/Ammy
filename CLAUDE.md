@@ -272,6 +272,7 @@ As of 16 Nov 2026. Ammy 184 is on the owner's phone (installed 14 Nov 2026); Iss
 - the uploaded-JPEG artwork path
 - the site's phone layout of an app's page in light, with its colours taken from the system by name (dark was checked on the owner's iPhone, 26 Nov 2026), and the text as retuned for iOS's rounding (`ff64b81`, predicted right by the WebKit check, not yet photographed)
 - the site's fixes of 28 Nov 2026 on a phone (branch `site-visual-fixes`, not pushed): a phone turned sideways, Not found and error pages in the app's colours, the release's age in What's New
+- the review fixes of 27 Nov 2026 (HISTORY.md, that date), such as the key's move to the Keychain and the question before Clear
 
 ## Scanning a receiver's QR code
 
