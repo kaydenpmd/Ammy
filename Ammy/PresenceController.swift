@@ -380,7 +380,11 @@ final class PresenceController: ObservableObject {
                 let delay = await MainActor.run { self.nextDelay() }
                 try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
                 guard !Task.isCancelled else { return }
-                await MainActor.run { self.sendNow() }
+                // Waits for the push, so the next delay counts its outcome.
+                // A failure in a healthy session then gets the ladder's 2 s,
+                // not what was left of a 30 s wait chosen before the push
+                // failed, and only one heartbeat push is in flight at a time.
+                await self.send()
             }
         }
 
@@ -461,7 +465,15 @@ final class PresenceController: ObservableObject {
         }
     }
 
+    /// A push that nothing waits for: the one at a change, and the
+    /// correction after it.
     private func sendNow() {
+        Task { await self.send() }
+    }
+
+    /// One push, and what its outcome means for the session. The heartbeat
+    /// awaits it, so the heartbeat's next delay counts this push's outcome.
+    private func send() async {
         guard let relay else { return }
         let gen = session
 
@@ -474,32 +486,16 @@ final class PresenceController: ObservableObject {
         let diag = DeviceDiagnostics.snapshot(keepAlive: keepAlive.diagnostics)
 
         monitor.refresh()
-        guard var track = monitor.track, monitor.isPlaying else {
-            Task {
-                let outcome = await relay.push(track: nil, playing: false, diag: diag)
-                await MainActor.run {
-                    guard self.session == gen else { return }
-                    DeviceDiagnostics.recordPush(ok: outcome.delivered)
-                    // A "nothing playing" push counts as much as any other, because
-                    // what is being measured is whether the link works, not
-                    // whether music is on.
-                    outcome.delivered ? self.handleSuccess()
-                                      : self.handleFailure(outcome)
-                }
-            }
-            return
-        }
-
+        var track = monitor.isPlaying ? monitor.track : nil
         // Freshest possible position, taken at the moment of sending.
-        track.elapsed = monitor.liveElapsed
-        Task {
-            let outcome = await relay.push(track: track, playing: true, diag: diag)
-            await MainActor.run {
-                guard self.session == gen else { return }
-                DeviceDiagnostics.recordPush(ok: outcome.delivered)
-                outcome.delivered ? self.handleSuccess()
-                                  : self.handleFailure(outcome)
-            }
-        }
+        track?.elapsed = monitor.liveElapsed
+        let outcome = await relay.push(track: track, playing: track != nil, diag: diag)
+
+        guard session == gen else { return }
+        DeviceDiagnostics.recordPush(ok: outcome.delivered)
+        // A "nothing playing" push counts as much as any other, because
+        // what is being measured is whether the link works, not
+        // whether music is on.
+        outcome.delivered ? handleSuccess() : handleFailure(outcome)
     }
 }
