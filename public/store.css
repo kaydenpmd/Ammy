@@ -93,7 +93,8 @@
 
 * { box-sizing: border-box; }
 /* Apple's pages arrive drawn, so these show nothing until store.js has drawn
-   the page from source.json (Store.frame), not a "Loading…" page first. */
+   the page from source.json (frame(), the last step of start()), not a
+   "Loading…" page first. */
 .drawing body { visibility: hidden; }
 html { -webkit-text-size-adjust: 100%; }
 body {
