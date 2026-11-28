@@ -346,7 +346,6 @@ final class PresenceController: ObservableObject {
         activeEndpoint = endpoint
         activeKey = key
 
-        self.relay = relay
         keepAlive.start()
 
         // Before anything can be scheduled. An unauthorized center accepts
@@ -365,10 +364,16 @@ final class PresenceController: ObservableObject {
             // there is nothing to tear it down later, and it went on playing
             // silence, keeping the app alive in the background, forever.
             keepAlive.stop()
-            self.relay = nil
             return
         }
 
+        // The session gets its relay only now, after both waits. A track
+        // change during them still reaches sendNow(). With the relay set
+        // before them, that push went out under the previous session's
+        // number, and if it failed, its teardown ended this session before
+        // start() marked it running. The screen then showed Stop and a
+        // spinner while nothing was sent.
+        self.relay = relay
         heartbeat = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self else { return }
