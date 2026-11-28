@@ -1214,7 +1214,7 @@ struct ContentView: View {
     @MainActor
     private func autoStartIfPossible() async {
         guard !stoppedByUser, !controller.isRunning, canAutoStart,
-              !controller.hasUnsavedEdits else { return }
+              !controller.configChanged else { return }
         await controller.start()
     }
 }

@@ -5,8 +5,7 @@ import UIKit
 @MainActor
 final class PresenceController: ObservableObject {
     @Published var endpoint = UserDefaults.standard.string(forKey: "relay_endpoint") ?? ""
-    /// From the Keychain. The first launch that keeps it there moves the copy
-    /// that older builds left in UserDefaults (ReceiverKey).
+    /// ReceiverKey keeps it in the Keychain.
     @Published var key = ReceiverKey.load()
     @Published private(set) var linkStatus = "Disconnected"
 
@@ -44,11 +43,13 @@ final class PresenceController: ObservableObject {
     /// only moment that matters.
     private var session = 0
 
-    /// What the *running* session is actually sending to, as opposed to what is
-    /// currently typed into the fields. Empty while stopped.
+    /// What the last start saved, which is what a running session is sending
+    /// to, as opposed to what is currently typed into the fields. It's set at
+    /// launch from what was saved before and kept after a session ends,
+    /// because autostart sends only this.
     ///
     /// The difference between these and `endpoint`/`key` is the whole definition
-    /// of "you edited this while it was running". Comparing against the live
+    /// of "you edited this since the last start". Comparing against the live
     /// config rather than setting a flag on edit matters: type a character and
     /// delete it again and there is nothing left over, because the strings match
     /// once more.
@@ -209,24 +210,14 @@ final class PresenceController: ObservableObject {
         watchdog.clearDelivered()
     }
 
-    /// Whether the fields have drifted from what is being sent.
+    /// Whether the fields have drifted from what the last start saved, which
+    /// is what a running session sends.
     ///
     /// Deliberately says nothing about whether anything is running. The view
     /// owns that, and combining the two here would mean two sources of truth for
     /// the same fact.
     var configChanged: Bool {
         endpoint != activeEndpoint || key != activeKey
-    }
-
-    /// What the last start saved, or what was saved before this launch.
-    private var savedEndpoint = ""
-    private var savedKey = ""
-
-    /// Whether the fields differ from what the last start saved. Autostart
-    /// waits for Start while they do, so an address or key half typed when
-    /// the app left the screen is never sent.
-    var hasUnsavedEdits: Bool {
-        endpoint != savedEndpoint || key != savedKey
     }
 
     let monitor = NowPlayingMonitor()
@@ -259,8 +250,8 @@ final class PresenceController: ObservableObject {
     private var correction: Task<Void, Never>?
 
     init() {
-        savedEndpoint = endpoint
-        savedKey = key
+        activeEndpoint = endpoint
+        activeKey = key
 
         // Nested ObservableObjects don't bubble. Without this, a view watching
         // the controller never hears that the monitor changed, and the rows
@@ -336,9 +327,7 @@ final class PresenceController: ObservableObject {
         UserDefaults.standard.set(endpoint, forKey: "relay_endpoint")
         // The key is saved only when it changed. A Keychain read that failed
         // at launch leaves the field empty, and saving that would erase the key.
-        if key != savedKey { ReceiverKey.save(key) }
-        savedEndpoint = endpoint
-        savedKey = key
+        if key != activeKey { ReceiverKey.save(key) }
 
         // Snapshot what this session is actually using. Taken after the scheme
         // has been resolved, so an endpoint typed without https compares equal
@@ -446,8 +435,6 @@ final class PresenceController: ObservableObject {
         isRunning = false
         linkStatus = "Disconnected"
         resolving = false
-        activeEndpoint = ""
-        activeKey = ""
     }
 
     /// Push immediately, then again shortly after. currentPlaybackTime is
@@ -466,13 +453,14 @@ final class PresenceController: ObservableObject {
     }
 
     /// A push that nothing waits for: the one at a change, and the
-    /// correction after it.
+    /// correction after it. Each runs in a task of its own, because
+    /// handleChange() cancels the correction at the next change, and a push
+    /// cancelled in flight would come back as a failure of the same session.
     private func sendNow() {
         Task { await self.send() }
     }
 
-    /// One push, and what its outcome means for the session. The heartbeat
-    /// awaits it, so the heartbeat's next delay counts this push's outcome.
+    /// One push, and what its outcome means for the session.
     private func send() async {
         guard let relay else { return }
         let gen = session

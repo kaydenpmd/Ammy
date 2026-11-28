@@ -5,9 +5,9 @@ import Security
 private let log = Logger(subsystem: "com.local.ammy", category: "key")
 
 /// Keeps the Key field's value between launches, in the Keychain, as a
-/// generic password that only this phone can read, once it has been unlocked
-/// after starting up. Nobody can read it from a backup, and it doesn't move to
-/// a new phone.
+/// generic password that only this phone can decrypt, once it has been
+/// unlocked after starting up. A backup doesn't reveal it, and a new phone
+/// restored from one doesn't get it.
 ///
 /// Builds before this one kept the key in UserDefaults, under `relay_key`, or
 /// under `relay_secret` before the rename. `load()` moves that copy into the
@@ -16,6 +16,10 @@ private let log = Logger(subsystem: "com.local.ammy", category: "key")
 /// instead, so a copy there is never older than the Keychain's, and the next
 /// launch moves it again.
 enum ReceiverKey {
+
+    /// The UserDefaults names older builds kept the key under.
+    private static let defaultsName = "relay_key"
+    private static let oldDefaultsName = "relay_secret"
 
     /// Names the Keychain item.
     private static var item: [String: Any] {
@@ -29,7 +33,7 @@ enum ReceiverKey {
     /// The saved key, or "" when there is none.
     static func load() -> String {
         let defaults = UserDefaults.standard
-        if let old = defaults.string(forKey: "relay_key") ?? defaults.string(forKey: "relay_secret") {
+        if let old = defaults.string(forKey: defaultsName) ?? defaults.string(forKey: oldDefaultsName) {
             log.notice("moving the key from UserDefaults to the Keychain (\(old.count, privacy: .public) characters)")
             save(old)
             return old
@@ -75,11 +79,11 @@ enum ReceiverKey {
         guard status == errSecSuccess else {
             let why = describe(status)
             log.error("couldn't save the key in the Keychain, so UserDefaults keeps it: \(why, privacy: .public)")
-            UserDefaults.standard.set(key, forKey: "relay_key")
+            UserDefaults.standard.set(key, forKey: defaultsName)
             return
         }
-        UserDefaults.standard.removeObject(forKey: "relay_key")
-        UserDefaults.standard.removeObject(forKey: "relay_secret")
+        UserDefaults.standard.removeObject(forKey: defaultsName)
+        UserDefaults.standard.removeObject(forKey: oldDefaultsName)
         if key.isEmpty {
             log.notice("removed the key from the Keychain")
         } else {
