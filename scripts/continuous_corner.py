@@ -47,12 +47,14 @@ def continuous(size, radius, inset=0.0):
 
 
 if __name__ == "__main__":
+    # The phone's icons (118, 62) also get the 1 px ring the App Store app
+    # draws inside an icon's edge. Apple's website draws none round its icons.
     sizes = [(118, 30.65), (62, 16.2)] + [(s, round(0.26 * s, 2)) for s in (194, 128, 85, 64, 20, 18)]
     for size, radius in sizes:
         outer = continuous(size, radius)
-        inner = continuous(size, radius, 1)
         print("/* %d px icon, radius %s */" % (size, radius))
         print('clip-path: path("%s");' % outer)
-        print("/* its ring: the same shape less the one moved in by 1 px */")
-        print('clip-path: path(evenodd, "%s%s");' % (outer, inner))
+        if size in (118, 62):
+            print("/* its ring: the same shape less the one moved in by 1 px */")
+            print('clip-path: path(evenodd, "%s%s");' % (outer, continuous(size, radius, 1)))
         print()
