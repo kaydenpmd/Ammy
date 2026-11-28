@@ -94,14 +94,14 @@
   var m = location.pathname.match(/^\/app\/([^\/]+)/);
   var slug = decodeURIComponent(m ? m[1] : (new URLSearchParams(location.search).get('id') || '')).toLowerCase();
 
-  // A row of Information. A value too long for one line (the SHA-256) is
+  // A row of Information. A hash (the SHA-256) is too long for one line: it's
   // marked "long", and on a phone goes under its label.
-  function info(label, value, mono) {
+  function info(label, value, hash) {
     if (!value) return;
-    var item = S.el('div', mono ? 'long' : null);
+    var item = S.el('div', hash ? 'long' : null);
     item.appendChild(S.el('dt', null, label));
     var dd = S.el('dd');
-    if (mono) dd.appendChild(S.el('code', null, value)); else dd.textContent = value;
+    if (hash) dd.appendChild(S.el('code', null, value)); else dd.textContent = value;
     item.appendChild(dd);
     $('info').appendChild(item);
   }

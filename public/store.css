@@ -52,7 +52,6 @@
   --button-alpha: 1;
   --bodyGutter: 25px;
   --font-family: -apple-system, BlinkMacSystemFont, "SF Pro", "Pretendard Std", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -112,7 +111,8 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
 @media (min-width: 1000px) { .large-title + .shelf { padding-top: 16px; } }
 .shelf-title-row { display: flex; margin: 0 var(--bodyGutter) 13px; }
 .shelf-title { display: flex; align-items: center; gap: 6px; font: 700 17px/22px var(--font-family); }
-.chevron { display: block; width: 7px; height: 12px; fill: var(--systemGray2); }
+/* The chevron's box is Apple's .chevron-container, 6 px over it and 4 under. */
+.chevron { display: block; width: 7px; height: 12px; margin-block: 6px 4px; fill: var(--systemGray2); }
 .shelf-body { margin: 0 var(--bodyGutter); }
 
 /* The View button (.get-button.gray): the key colour at 6%, 8% in dark. */
@@ -187,8 +187,10 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
   clip-path: path(evenodd, "M25.44 0L38.56 0C45.89 0 49.55 0 52.85 1.09L53.49 1.25C57.8 2.81 61.19 6.2 62.75 10.51C64 14.45 64 18.11 64 25.44L64 38.56C64 45.89 64 49.55 62.91 52.85L62.75 53.49C61.19 57.8 57.8 61.19 53.49 62.75C49.55 64 45.89 64 38.56 64L25.44 64C18.11 64 14.45 64 11.15 62.91L10.51 62.75C6.2 61.19 2.81 57.8 1.25 53.49C0 49.55 0 45.89 0 38.56L0 25.44C0 18.11 0 14.45 1.09 11.15L1.25 10.51C2.81 6.2 6.2 2.81 10.51 1.25C14.45 0 18.11 0 25.44 0ZM24.91 1L39.09 1C45.98 1 49.42 1 52.52 2.02L53.12 2.17C57.17 3.64 60.36 6.83 61.83 10.88C63 14.58 63 18.02 63 24.91L63 39.09C63 45.98 63 49.42 61.98 52.52L61.83 53.12C60.36 57.17 57.17 60.36 53.12 61.83C49.42 63 45.98 63 39.09 63L24.91 63C18.02 63 14.58 63 11.48 61.98L10.88 61.83C6.83 60.36 3.64 57.17 2.17 53.12C1 49.42 1 45.98 1 39.09L1 24.91C1 18.02 1 14.58 2.02 11.48L2.17 10.88C3.64 6.83 6.83 3.64 10.88 2.17C14.58 1 18.02 1 24.91 1Z");
 }
 .lockups.small .meta { flex: 1; margin-inline-end: 16px; }
-.lockups.small .name { font-weight: 600; }
-.lockups.small .get-button { margin: 0 0 0 auto; align-self: center; flex: none; }
+/* A small lockup's name takes two lines before its ellipsis, and its button
+   ends 16 px before the lockup does. */
+.lockups.small .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; font-weight: 600; }
+.lockups.small .get-button { margin: 0 16px 0 auto; align-self: center; flex: none; }
 
 /* The source's address under its buttons, in body text. */
 .source-buttons { margin: 0 var(--bodyGutter); }
@@ -247,6 +249,11 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
 .hero .subtitle { color: #f6f6f699; mix-blend-mode: plus-lighter; font: 400 13px/16px var(--font-family); margin-bottom: 4px; text-wrap: pretty; }
 @media (min-width: 1000px) { .hero .subtitle { font: 700 17px/22px var(--font-family); margin-bottom: 8px; } }
 .hero .button-row { margin-top: 10px; }
+@media (min-width: 1580px) {
+  .hero h1 { margin-bottom: 6px; }
+  .hero .subtitle { margin-bottom: 10px; }
+  .hero .button-row { margin-bottom: 14px; }
+}
 /* Share's capsule, the only button the web page has in this place. */
 .hero-button {
   display: flex; align-items: center; height: 27px; padding: 0 16px; border-radius: 27px;
@@ -288,7 +295,7 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
 @media (min-width: 1000px) { .info { grid-template-columns: repeat(3, 1fr); column-gap: 20px; } }
 .info dt { color: var(--systemSecondary); margin-bottom: 4px; }
 .info dd { overflow-wrap: anywhere; }
-.info code { font: 400 13px/16px var(--mono); word-break: break-all; }
+.info code { font: inherit; word-break: break-all; }
 
 /* A page that isn't there. */
 .missing { margin: 0 var(--bodyGutter); font: 400 13px/18px var(--font-family); color: var(--systemSecondary); }
@@ -522,7 +529,6 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
   .product .info dd { text-align: end; }
   .product .info > .long { display: block; }
   .product .info > .long dd { text-align: start; }
-  .product .info code { font: inherit; }
 
   /* More by: the app's shelf of lockups. The heading's baseline is 60.98 px
      under Information's last line (iOS 26's distance to the next heading),
@@ -560,7 +566,7 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
   }
   .product .lockup .subtitle, .home .lockup .subtitle { margin-top: 3px; font: 400 13px/17px var(--font-family); color: var(--as-secondary); }
   .product .lockup .get-button, .home .lockup .get-button {
-    display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 74px; height: 32px;
+    display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 74px; height: 32px; margin: 0 0 0 auto;
     padding: 0 0 1px; border-radius: 16px; font: 700 16px/19px var(--font-family); color: var(--as-blue); background: var(--as-capsule);
   }
 }
