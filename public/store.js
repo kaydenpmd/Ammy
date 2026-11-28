@@ -127,19 +127,25 @@
     if (altA) altA.href = 'altstore://source?url=' + SOURCE_URL;
   }
 
+  // Copy reads Copied for 1.4 s once the address is on the clipboard. A copy
+  // that fails leaves Copy and logs the reason. One timer for the label, so
+  // an earlier tap's timer can't cut a later Copied short.
+  var copyReset;
   function copySourceURL(button) {
-    var done = function () {
-      button.textContent = TEXT.copied;
-      setTimeout(function () { button.textContent = TEXT.copy; }, 1400);
-    };
+    function result(copied, why) {
+      clearTimeout(copyReset);
+      button.textContent = copied ? TEXT.copied : TEXT.copy;
+      if (copied) copyReset = setTimeout(function () { button.textContent = TEXT.copy; }, 1400);
+      else console.warn('Copy failed:', why);
+    }
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(SOURCE_URL).then(done, done);
+      navigator.clipboard.writeText(SOURCE_URL).then(function () { result(true); }, function (e) { result(false, e); });
     } else {
-      var t = document.createElement('textarea');
+      var t = document.createElement('textarea'), ok = false;
       t.value = SOURCE_URL;
       document.body.appendChild(t); t.select();
-      try { document.execCommand('copy'); } catch (e) {}
-      document.body.removeChild(t); done();
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(t); result(ok, 'execCommand');
     }
   }
 
