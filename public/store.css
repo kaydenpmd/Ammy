@@ -385,6 +385,20 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
   .hero .subtitle { margin-bottom: 10px; }
   .hero .button-row { margin-bottom: 14px; }
 }
+/* Under 484 px Apple's header has one row of buttons, its Share. The site's
+   three don't fit beside the icon, so they run across the band under it, as
+   they run across a phone's page under the icon (the owner's arrangement on
+   a phone), and the band grows to hold them where they wrap. */
+@media (max-width: 483.98px) {
+  .hero { height: auto; min-height: 200px; }
+  .hero-content { display: grid; grid-template-columns: 128px minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr auto; gap: 0 1em; }
+  .hero-icon { grid-area: 1 / 1 / 5 / 2; }
+  .hero-text { display: contents; }
+  .hero h1, .hero .subtitle, .hero .button-row { position: relative; z-index: 2; }
+  .hero h1 { grid-area: 2 / 2; }
+  .hero .subtitle { grid-area: 3 / 2; mix-blend-mode: normal; }
+  .hero .button-row { grid-area: 5 / 1 / 6 / 3; }
+}
 /* Share's capsule, the only button the web page has in this place. */
 .hero-button {
   display: flex; align-items: center; height: 27px; padding: 0 16px; border-radius: 27px;
