@@ -115,7 +115,7 @@
     $('cells').appendChild(item);
   }
 
-  function missing(title, text) {
+  function missing(title, text, src) {
     document.title = title;
     document.documentElement.classList.remove('product');
     $('hero').hidden = true;
@@ -124,6 +124,7 @@
     $('missingText').textContent = text;
     $('toSource').textContent = T.toSource;
     $('missing').hidden = false;
+    S.frame(src, null);
   }
 
   // Draws the page from source.json. Returns false, having drawn nothing,
@@ -133,7 +134,7 @@
       var apps = src.apps || [];
       var app = apps.filter(function (a) { return S.slugOf(a) === slug; })[0];
       if (!app && saved) return false;
-      if (!app) { missing(T.notFound, T.notPublished); return true; }
+      if (!app) { missing(T.notFound, T.notPublished, src); return true; }
 
       document.title = app.name + (src.name ? ' — ' + src.name : '');
       $('name').textContent = app.name;
@@ -194,6 +195,7 @@
         others.forEach(function (a) { $('more').appendChild(S.lockup(a, true)); });
         $('moreShelf').hidden = false;
       }
+      S.frame(src, slug);
       return true;
   }
 
@@ -202,7 +204,7 @@
   // refreshed for next time; otherwise from the network.
   var saved = S.cachedSource();
   if (saved && show(saved, true)) S.loadSource().catch(function () {});
-  else S.loadSource().then(function (src) { show(src, false); }, function (e) { missing(T.unavailable, T.couldNotLoad(e.message)); });
+  else S.loadSource().then(function (src) { show(src, false); }, function (e) { missing(T.unavailable, T.couldNotLoad(e.message), null); });
 })();
 </script>
 <div id="drawn"></div>

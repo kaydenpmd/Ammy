@@ -22,6 +22,7 @@
     requires: function (v) { return 'Requires iOS ' + v + ' or later.'; },
     sha256: 'SHA-256',
     ipa: '.ipa',
+    menu: 'Menu',                                   // the narrow window's menu button, to a screen reader
     moreBy: function (who) { return 'More by ' + who; },   // sample
     notFound: 'Not found',
     notPublished: 'Nothing is published at this address.',
@@ -137,6 +138,50 @@
     if (altA) altA.href = 'altstore://source?url=' + SOURCE_URL;
   }
 
+  // The frame of Apple's website round the page's <main>: the sidebar, a top
+  // bar with a menu under 484 px, and the footer. It holds only what the site
+  // has: the source's name where Apple's wordmark is, the site's pages as the
+  // sidebar's items, and the source's address in the footer. `here` is the
+  // page's own item, '' for the source's page or an app's slug. `src` may be
+  // null, when source.json didn't load.
+  function frame(src, here) {
+    var main = document.querySelector('main');
+    var app = el('div', 'app-container');
+    var nav = el('nav', 'navigation');
+    var header = el('div', 'navigation-header');
+    var menu = el('button', 'menuicon');
+    menu.type = 'button';
+    menu.setAttribute('aria-label', TEXT.menu);
+    menu.setAttribute('aria-expanded', 'false');
+    menu.innerHTML = '<span class="menuicon-bread menuicon-bread-top"><span class="menuicon-bread-crust menuicon-bread-crust-top"></span></span>' +
+      '<span class="menuicon-bread menuicon-bread-bottom"><span class="menuicon-bread-crust menuicon-bread-crust-bottom"></span></span>';
+    menu.addEventListener('click', function () {
+      menu.setAttribute('aria-expanded', String(nav.classList.toggle('is-expanded')));
+    });
+    header.append(menu, el('span', 'wordmark', src && src.name || ''));
+    var items = el('ul', 'navigation-items');
+    function item(label, href, iconURL, current) {
+      var li = el('li', current ? 'navigation-item selected' : 'navigation-item');
+      var a = el('a');
+      a.href = href;
+      if (current) a.setAttribute('aria-current', 'page');
+      var slot = el('span', 'navigation-item-icon');
+      slot.appendChild(icon(iconURL, 18));
+      a.append(slot, el('span', 'navigation-item-label', label));
+      li.appendChild(a);
+      items.appendChild(li);
+    }
+    item(TEXT.title, '/', '/source-icon.jpg', here === '');
+    ((src && src.apps) || []).forEach(function (a) { item(a.name, appURL(a), a.iconURL, here === slugOf(a)); });
+    nav.append(header, items);
+    var footer = el('footer', 'footer');
+    footer.appendChild(el('p', null, SOURCE_URL));
+    var column = el('div', 'main-column');
+    main.parentNode.insertBefore(app, main);
+    column.append(main, footer);
+    app.append(nav, column);
+  }
+
   // The label says Copied only once the address is on the clipboard. It has
   // one timer, so an earlier tap's timer can't cut a later Copied short.
   var copyReset;
@@ -197,7 +242,7 @@
   window.Store = {
     SOURCE_URL: SOURCE_URL, TEXT: TEXT, el: el, slugOf: slugOf, appURL: appURL,
     megabytes: megabytes, megabyteParts: megabyteParts, categoryName: categoryName, releaseDates: releaseDates,
-    icon: icon, lockup: lockup, ipaLabel: ipaLabel, sourceLinks: sourceLinks, copySourceURL: copySourceURL,
+    icon: icon, lockup: lockup, ipaLabel: ipaLabel, sourceLinks: sourceLinks, copySourceURL: copySourceURL, frame: frame,
     loadSource: loadSource, cachedSource: cachedSource
   };
 })();

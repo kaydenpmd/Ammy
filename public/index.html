@@ -42,7 +42,6 @@
       <a class="get-button" id="alt" href="#">Add to AltStore</a>
       <button class="get-button" id="copy" type="button">Copy</button>
     </div>
-    <p class="source-url" id="url"></p>
   </section>
 
   <section class="shelf" id="appsShelf" hidden>
@@ -60,7 +59,6 @@
   $('side').textContent = T.addSideStore;
   $('alt').textContent = T.addAltStore;
   $('copy').textContent = T.copy;
-  $('url').textContent = S.SOURCE_URL;
   S.sourceLinks($('side'), $('alt'));
   $('copy').addEventListener('click', function () { S.copySourceURL($('copy')); });
 
@@ -71,12 +69,14 @@
     $('name').textContent = T.title;
     apps.forEach(function (app) { $('apps').appendChild(S.lockup(app, false)); });
     $('appsShelf').hidden = false;
+    S.frame(src, '');
   }
   function failed(e) {
     document.title = T.unavailable;
     $('name').textContent = T.unavailable;
     $('error').textContent = T.couldNotLoad(e.message);
     $('error').hidden = false;
+    S.frame(null, '');
   }
 
   // At once from this session's copy of source.json when there is one, so

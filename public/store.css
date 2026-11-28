@@ -2,13 +2,14 @@
   The source's pages, laid out as Apple's App Store on the web (apps.apple.com,
   version 2646.1.0-external): index.html as a developer page, app.html as an
   app page. Every size, colour and breakpoint comes from that site's own CSS,
-  measured on 20 Nov 2026 (design-research/apple/app-store-web/NOTES.md).
-  Left out: the store's own navigation, search and footer. Where the owner
+  measured on 20 Nov 2026 (design-research/apple/app-store-web/NOTES.md),
+  with the site's frame and the wider layouts from captures of 27 Nov 2026
+  (design-research/audits/kaydens-source-site-2026-11-27). Where the owner
   chose otherwise (20 Nov 2026): the .ipa button first in the app page's
   header, in blue.
 
-  On a phone an app's page is laid out as the App Store app instead, in the last
-  block of this file.
+  On a phone the pages are laid out as the App Store app instead, in the last
+  blocks of this file.
 */
 
 /* Pretendard stands in for SF Pro where the device has none. It is the owner's
@@ -46,6 +47,11 @@
   --systemGray4: #d1d1d6;
   --systemQuaternary-vibrant: #e8e8e8;
   --badge: #48484a;                 /* the ribbon's values: systemGray3-onDark */
+  --navSidebarBG: #3c3c4308;
+  --navSidebarSelectedState: #3c3c431a;
+  --labelDivider: #00000026;
+  --mobileNavigationBG: #fff;
+  --footerBg: #f2f2f2;
   --keyColor: #007aff;
   --keyColor-rgb: 0, 122, 255;
   --systemPrimary-onDark: #ffffffd9;
@@ -65,6 +71,11 @@
     --systemGray4: #3a3a3c;
     --systemQuaternary-vibrant: #232323;
     --badge: #c7c7cc;               /* systemGray3-onLight */
+    --navSidebarBG: #ebebf508;
+    --navSidebarSelectedState: #ebebf51a;
+    --labelDivider: #ffffff1a;
+    --mobileNavigationBG: #2e2e2e;
+    --footerBg: #323232;
     --button-alpha: 1.33;
   }
 }
@@ -97,7 +108,124 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 :focus-visible { outline: 4px solid rgba(var(--keyColor-rgb), .6); outline-offset: 1px; }
 a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColor-rgb), .6); outline: none; }
 
-.page { max-width: 1680px; margin: 0 auto; padding-bottom: 32px; }
+.page { flex-grow: 1; width: 100%; max-width: 1680px; margin: 0 auto; }
+
+/* ---- The frame: Apple's sidebar, top bar and footer ---- */
+
+/*
+  Apple's website puts every page in a frame (store.js builds it round
+  <main>): from 484 px a sidebar down the left, a third of the window up to
+  260 px; under that, a 44 px top bar whose menu opens the same list over the
+  page; and a footer band under the page. Apple's holds the store's wordmark,
+  search, sections and categories, its languages and legal links. This one
+  holds what the site has: the source's name in the wordmark's place, the
+  site's pages as the sidebar's items, and the source's address in the
+  footer. Sizes, colours, the menu's motion and breakpoints are Apple's
+  stylesheet's (2646.1.0-external).
+*/
+.app-container {
+  display: grid; grid-template-areas: "header" "main"; grid-template-columns: minmax(0, 1fr); grid-template-rows: 44px auto;
+  min-height: 100vh; min-height: 100dvh;
+}
+@media (min-width: 484px) {
+  .app-container { grid-template-areas: "header main"; grid-template-columns: min(260px, 33.88vw) minmax(0, 1fr); grid-template-rows: auto; }
+}
+@media (min-width: 767.32px) { .app-container { grid-template-columns: 260px minmax(0, 1fr); } }
+.main-column { grid-area: main; display: flex; flex-direction: column; min-width: 0; }
+
+.navigation { grid-area: header; display: flex; flex-direction: column; width: 100%; z-index: 9901; }
+@media (max-width: 483.98px) {
+  .navigation {
+    position: fixed; top: 0; left: 0; height: 44px; overflow: hidden;
+    background-color: var(--mobileNavigationBG); box-shadow: 0 1px 2px #0000001a;
+    transition: height .56s cubic-bezier(.52, .16, .24, 1);
+  }
+  .navigation.is-expanded { height: 100%; }
+}
+@media (min-width: 484px) {
+  .navigation { background-color: var(--navSidebarBG); border-inline-end: 1px solid var(--labelDivider); }
+}
+@media (min-width: 1000px) { .navigation { position: sticky; top: 0; align-self: start; height: 100vh; } }
+
+/* The header: the wordmark's place, and under 484 px the menu button
+   before it, in a row of three. */
+.navigation-header { display: flex; flex: none; flex-direction: column; margin: 8px 0 0 8px; }
+.wordmark {
+  display: flex; align-items: center; box-sizing: content-box; height: 22px; padding: 19px 25px 14px; opacity: .9;
+  font: 600 22px/26px var(--font-family); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+@media (max-width: 483.98px) {
+  .navigation-header { display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; margin: 0 11px 0 12px; }
+  .wordmark { justify-self: center; padding: 0; overflow: visible; }
+}
+
+/* The menu button, Apple's two bars that turn into a cross. */
+.menuicon { position: relative; justify-self: start; width: 44px; height: 44px; }
+@media (min-width: 484px) { .menuicon { display: none; } }
+.menuicon-bread {
+  position: absolute; top: 12px; left: 13px; width: 20px; height: 20px; pointer-events: none;
+  transition: transform .1806s cubic-bezier(.04, .04, .12, .96);
+}
+.menuicon-bread-crust {
+  position: absolute; display: block; width: 20px; height: 2px; border-radius: 1px; background: var(--keyColor);
+  transition: transform .1596s cubic-bezier(.52, .16, .52, .84) .1008s;
+}
+.menuicon-bread-crust-top { top: 9px; transform: translateY(-4px); }
+.menuicon-bread-crust-bottom { bottom: 9px; transform: translateY(4px); }
+[aria-expanded=true] .menuicon-bread {
+  top: 11px; left: 10px; width: 24px; height: 24px;
+  transition: transform .3192s cubic-bezier(.04, .04, .12, .96) .1008s;
+}
+[aria-expanded=true] .menuicon-bread-top { transform: rotate(-45deg); }
+[aria-expanded=true] .menuicon-bread-bottom { transform: rotate(45deg); }
+[aria-expanded=true] .menuicon-bread-crust { width: 24px; transform: translateY(0); transition: transform .1806s cubic-bezier(.04, .04, .12, .96); }
+[aria-expanded=true] .menuicon-bread-crust-top { top: 11px; }
+[aria-expanded=true] .menuicon-bread-crust-bottom { bottom: 11px; }
+@media (prefers-reduced-motion: reduce) {
+  .navigation, .menuicon-bread, .menuicon-bread-crust, [aria-expanded=true] .menuicon-bread, [aria-expanded=true] .menuicon-bread-crust { transition: none; }
+}
+
+/* The items: each page with its icon in the place of Apple's glyphs, the
+   page on screen selected. */
+.navigation-items { padding: 35px 26px 3px; overflow-y: auto; font: 400 17px/22px var(--font-family); }
+@media (min-width: 484px) { .navigation-items { padding: 9px 25px; font: 400 15px/20px var(--font-family); } }
+.navigation-item { margin-bottom: 2px; padding: 4px; border-radius: 6px; }
+.navigation-item:last-child { margin-bottom: 1px; }
+@media (min-width: 484px) { .navigation-item { height: 32px; } }
+.navigation-item.selected { background-color: var(--navSidebarSelectedState); font: 700 17px/22px var(--font-family); }
+@media (min-width: 484px) { .navigation-item.selected { font: 500 15px/20px var(--font-family); } }
+.navigation-item a {
+  display: flex; align-items: center; gap: 8px; box-sizing: content-box; height: 100%;
+  margin: -3px; padding: 3px; border-radius: inherit;
+}
+.navigation-item-icon { display: flex; flex: 0 0 32px; align-items: center; justify-content: center; height: 32px; }
+.navigation-item .icon {
+  width: 20px; height: 20px;
+  clip-path: path("M7.95 0L12.05 0C14.34 0 15.48 0 16.52 0.34L16.72 0.39C18.06 0.88 19.12 1.94 19.61 3.28C20 4.52 20 5.66 20 7.95L20 12.05C20 14.34 20 15.48 19.66 16.52L19.61 16.72C19.12 18.06 18.06 19.12 16.72 19.61C15.48 20 14.34 20 12.05 20L7.95 20C5.66 20 4.52 20 3.48 19.66L3.28 19.61C1.94 19.12 0.88 18.06 0.39 16.72C0 15.48 0 14.34 0 12.05L0 7.95C0 5.66 0 4.52 0.34 3.48L0.39 3.28C0.88 1.94 1.94 0.88 3.28 0.39C4.52 0 5.66 0 7.95 0Z");
+}
+.navigation-item .icon::after {
+  clip-path: path(evenodd, "M7.95 0L12.05 0C14.34 0 15.48 0 16.52 0.34L16.72 0.39C18.06 0.88 19.12 1.94 19.61 3.28C20 4.52 20 5.66 20 7.95L20 12.05C20 14.34 20 15.48 19.66 16.52L19.61 16.72C19.12 18.06 18.06 19.12 16.72 19.61C15.48 20 14.34 20 12.05 20L7.95 20C5.66 20 4.52 20 3.48 19.66L3.28 19.61C1.94 19.12 0.88 18.06 0.39 16.72C0 15.48 0 14.34 0 12.05L0 7.95C0 5.66 0 4.52 0.34 3.48L0.39 3.28C0.88 1.94 1.94 0.88 3.28 0.39C4.52 0 5.66 0 7.95 0ZM7.42 1L12.58 1C14.43 1 15.35 1 16.19 1.28L16.35 1.31C17.43 1.71 18.29 2.57 18.69 3.65C19 4.65 19 5.57 19 7.42L19 12.58C19 14.43 19 15.35 18.72 16.19L18.69 16.35C18.29 17.43 17.43 18.29 16.35 18.69C15.35 19 14.43 19 12.58 19L7.42 19C5.57 19 4.65 19 3.81 18.72L3.65 18.69C2.57 18.29 1.71 17.43 1.31 16.35C1 15.35 1 14.43 1 12.58L1 7.42C1 5.57 1 4.65 1.28 3.81L1.31 3.65C1.71 2.57 2.57 1.71 3.65 1.31C4.65 1 5.57 1 7.42 1Z");
+}
+@media (min-width: 484px) {
+  .navigation-item-icon { flex-basis: 24px; height: 24px; }
+  .navigation-item .icon {
+    width: 18px; height: 18px;
+    clip-path: path("M7.15 0L10.85 0C12.91 0 13.94 0 14.86 0.31L15.04 0.35C16.26 0.79 17.21 1.74 17.65 2.96C18 4.06 18 5.09 18 7.15L18 10.85C18 12.91 18 13.94 17.69 14.86L17.65 15.04C17.21 16.26 16.26 17.21 15.04 17.65C13.94 18 12.91 18 10.85 18L7.15 18C5.09 18 4.06 18 3.14 17.69L2.96 17.65C1.74 17.21 0.79 16.26 0.35 15.04C0 13.94 0 12.91 0 10.85L0 7.15C0 5.09 0 4.06 0.31 3.14L0.35 2.96C0.79 1.74 1.74 0.79 2.96 0.35C4.06 0 5.09 0 7.15 0Z");
+  }
+  .navigation-item .icon::after {
+    clip-path: path(evenodd, "M7.15 0L10.85 0C12.91 0 13.94 0 14.86 0.31L15.04 0.35C16.26 0.79 17.21 1.74 17.65 2.96C18 4.06 18 5.09 18 7.15L18 10.85C18 12.91 18 13.94 17.69 14.86L17.65 15.04C17.21 16.26 16.26 17.21 15.04 17.65C13.94 18 12.91 18 10.85 18L7.15 18C5.09 18 4.06 18 3.14 17.69L2.96 17.65C1.74 17.21 0.79 16.26 0.35 15.04C0 13.94 0 12.91 0 10.85L0 7.15C0 5.09 0 4.06 0.31 3.14L0.35 2.96C0.79 1.74 1.74 0.79 2.96 0.35C4.06 0 5.09 0 7.15 0ZM6.63 1L11.37 1C12.99 1 13.8 1 14.53 1.24L14.68 1.28C15.63 1.62 16.38 2.37 16.72 3.32C17 4.2 17 5.01 17 6.63L17 11.37C17 12.99 17 13.8 16.76 14.53L16.72 14.68C16.38 15.63 15.63 16.38 14.68 16.72C13.8 17 12.99 17 11.37 17L6.63 17C5.01 17 4.2 17 3.47 16.76L3.32 16.72C2.37 16.38 1.62 15.63 1.28 14.68C1 13.8 1 12.99 1 11.37L1 6.63C1 5.01 1 4.2 1.24 3.47L1.28 3.32C1.62 2.37 2.37 1.62 3.32 1.28C4.2 1 5.01 1 6.63 1Z");
+  }
+}
+.navigation-item-label { flex: 1; margin: -4px; padding: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The footer: a band under the page, its text in the place of Apple's
+   copyright line. */
+.footer { background-color: var(--footerBg); }
+.footer p {
+  max-width: 1680px; min-height: 147px; margin: 0 auto; padding: 15px var(--bodyGutter);
+  font: 400 10px/1.3 var(--font-family); color: var(--systemSecondary); overflow-wrap: anywhere;
+}
+@media (min-width: 740px) { .footer p { min-height: 88px; padding-block: 14px; font: 400 11px/1.2727272727 var(--font-family); } }
 
 /* The developer page's title: large-title-emphasized-tall. */
 .large-title {
@@ -192,9 +320,7 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
 .lockups.small .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; font-weight: 600; }
 .lockups.small .get-button { margin: 0 16px 0 auto; align-self: center; flex: none; }
 
-/* The source's address under its buttons, in body text. */
 .source-buttons { margin: 0 var(--bodyGutter); }
-.source-url { margin: 10px var(--bodyGutter) 0; color: var(--systemSecondary); overflow-wrap: anywhere; }
 
 /* ---- The app page ---- */
 
@@ -210,6 +336,11 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
   border-bottom-left-radius: 2px; border-bottom-right-radius: 2px;
 }
 @media (min-width: 1000px) { .hero { height: 286px; } }
+/* From 1940 px the page column stops filling the window beside the sidebar,
+   and the band gets sides and round lower corners. */
+@media (min-width: 1940px) {
+  .hero { border: 1px solid var(--systemQuaternary-vibrant); border-top: 0; border-radius: 0 0 30px 30px; }
+}
 .hero-blur {
   position: absolute; inset: 0; z-index: 1;
   -webkit-backdrop-filter: blur(100px) saturate(1.5); backdrop-filter: blur(100px) saturate(1.5);
@@ -382,6 +513,11 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
       --as-blue: #0090ff;
     }
   }
+
+  /* The App Store app has no website frame. */
+  .app-container { display: block; }
+  .navigation, .footer { display: none; }
+  .page { padding-bottom: 32px; }
 
   .product body { background: var(--as-page); color: var(--as-label); }
   .product .page { display: flex; flex-direction: column; max-width: none; }
@@ -613,7 +749,6 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
     padding: 0 16px 1px; border-radius: 16px; font: 700 16px/19px var(--font-family);
     color: var(--as-blue); background: var(--as-capsule);
   }
-  .home .source-url { display: none; }
 
   /* The apps: the developer page's shelf rows, one under another in one
      untitled section, the View capsule at each row's end. The first icon is
