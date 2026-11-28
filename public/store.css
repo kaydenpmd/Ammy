@@ -91,7 +91,10 @@ ul { list-style: none; }
 a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
 [hidden] { display: none !important; }
-:focus-visible { outline: 2px solid var(--keyColor); outline-offset: 2px; }
+/* Keyboard focus, Apple's: a 4 px ring of the key colour at 60%, flush with
+   the edge of a link or button, and 1 px outside anything else. */
+:focus-visible { outline: 4px solid rgba(var(--keyColor-rgb), .6); outline-offset: 1px; }
+a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColor-rgb), .6); outline: none; }
 
 .page { max-width: 1680px; margin: 0 auto; padding-bottom: 32px; }
 
@@ -146,8 +149,8 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
    and under its .ipa button, so the lockup opens the page as it did when it
    was one link. */
 .lockup .name a::after { content: ""; position: absolute; inset: 0; }
-.lockup .name a:focus-visible { outline: none; }
-.lockup .name a:focus-visible::after { outline: 2px solid var(--keyColor); outline-offset: 2px; }
+.lockup .name a:focus-visible { box-shadow: none; }
+.lockup .name a:focus-visible::after { box-shadow: 0 0 0 4px rgba(var(--keyColor-rgb), .6); }
 .lockup .get-button { position: relative; z-index: 1; }
 /* The .ipa buttons' symbol, in lockups and at the top of an app's page:
    Pretendard's circled down arrow, set in that
