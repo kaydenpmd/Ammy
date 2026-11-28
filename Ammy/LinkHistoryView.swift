@@ -11,6 +11,7 @@ import SwiftUI
 struct LinkHistoryView: View {
     @EnvironmentObject private var controller: PresenceController
     @State private var failuresOnly = false
+    @State private var confirmingClear = false
 
     private var entries: [LinkEvent] {
         failuresOnly ? controller.events.failures : controller.events.entries
@@ -65,7 +66,18 @@ struct LinkHistoryView: View {
             if !controller.events.entries.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Clear", role: .destructive) {
-                        controller.events.clear()
+                        confirmingClear = true
+                    }
+                    // Clearing can't be undone, and the entries worth keeping
+                    // are the failures nobody saw, so Clear asks first, as
+                    // Phone does before it clears Recents: one destructive
+                    // button, and the Cancel the system adds. Its words are
+                    // Safari's for clearing its own history. The dialog is
+                    // attached to the button, so it opens from the button.
+                    .confirmationDialog("Clear History", isPresented: $confirmingClear) {
+                        Button("Clear History", role: .destructive) {
+                            controller.events.clear()
+                        }
                     }
                 }
             }
