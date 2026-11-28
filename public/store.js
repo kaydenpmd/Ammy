@@ -127,9 +127,8 @@
     if (altA) altA.href = 'altstore://source?url=' + SOURCE_URL;
   }
 
-  // Copy reads Copied for 1.4 s once the address is on the clipboard. A copy
-  // that fails leaves Copy and logs the reason. One timer for the label, so
-  // an earlier tap's timer can't cut a later Copied short.
+  // The label says Copied only once the address is on the clipboard. It has
+  // one timer, so an earlier tap's timer can't cut a later Copied short.
   var copyReset;
   function copySourceURL(button) {
     function result(copied, why) {
@@ -141,7 +140,7 @@
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(SOURCE_URL).then(function () { result(true); }, function (e) { result(false, e); });
     } else {
-      var t = document.createElement('textarea'), ok = false;
+      var t = el('textarea'), ok = false;
       t.value = SOURCE_URL;
       document.body.appendChild(t); t.select();
       try { ok = document.execCommand('copy'); } catch (e) {}
