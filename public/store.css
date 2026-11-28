@@ -241,9 +241,10 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 /* ---- An app's page on a phone: the App Store app ---- */
 
 /*
-  apps.apple.com sends every iPhone to the App Store app, so on a phone (touch
-  and under 600 px wide, never the user agent) an app's page copies that app's
-  product page, not the website. Sizes are the app's points as CSS px, from
+  apps.apple.com sends every iPhone to the App Store app, so on a phone (touch,
+  and under 600 px wide, or under 600 px tall when it's turned sideways; never
+  the user agent) an app's page copies that app's product page, not the
+  website. Tablets are wider and taller than that both ways up. Sizes are the app's points as CSS px, from
   design-research/apple/app-store-ios/NOTES.md (written 23 Nov 2026): exact in
   dark, from the owner's iPhone SE on iOS 27.0 or 27.0.1 and other people's
   iOS 27 screenshots; provisional where a line says so. The page for an app
@@ -265,7 +266,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
   screenshots, the "more" link that shortens long text, the compact bar after
   scrolling, and the tab bar.
 */
-@media (hover: none) and (pointer: coarse) and (max-width: 599.98px) {
+@media (hover: none) and (pointer: coarse) and (max-width: 599.98px), (hover: none) and (pointer: coarse) and (max-height: 599.98px) {
 
   /* Light is provisional. Apple publishes no exact light picture of the app,
      so each colour is the system's own named one with that colour's value
@@ -517,7 +518,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
   headings, the tab bar, and the source's address under the buttons (Copy
   still copies it). Colours and the lockup's look are the app page's, above.
 */
-@media (hover: none) and (pointer: coarse) and (max-width: 599.98px) {
+@media (hover: none) and (pointer: coarse) and (max-width: 599.98px), (hover: none) and (pointer: coarse) and (max-height: 599.98px) {
   .home body { background: var(--as-page); color: var(--as-label); }
   .home .page { max-width: none; }
 
@@ -579,7 +580,8 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
   Safari's own swipe back keeps Safari's motion, and a reduced-motion setting
   turns it all off.
 */
-@media (hover: none) and (pointer: coarse) and (max-width: 599.98px) and (prefers-reduced-motion: no-preference) {
+@media (hover: none) and (pointer: coarse) and (max-width: 599.98px) and (prefers-reduced-motion: no-preference),
+  (hover: none) and (pointer: coarse) and (max-height: 599.98px) and (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
 }
 ::view-transition-group(root) { animation: none; }
