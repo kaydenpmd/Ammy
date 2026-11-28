@@ -45,6 +45,7 @@
   --systemGray2: #aeaeb2;
   --systemGray4: #d1d1d6;
   --systemQuaternary-vibrant: #e8e8e8;
+  --badge: #48484a;                 /* the ribbon's values: systemGray3-onDark */
   --keyColor: #007aff;
   --keyColor-rgb: 0, 122, 255;
   --systemPrimary-onDark: #ffffffd9;
@@ -64,6 +65,7 @@
     --systemGray2: #636366;
     --systemGray4: #3a3a3c;
     --systemQuaternary-vibrant: #232323;
+    --badge: #c7c7cc;               /* systemGray3-onLight */
     --button-alpha: 1.33;
   }
 }
@@ -256,6 +258,19 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
    (.get-button.blue), not blended, so the blue stays the key colour. */
 .hero-button.blue { background-color: var(--keyColor); color: var(--systemPrimary-onDark); mix-blend-mode: normal; }
 
+/* The ribbon of badges under the band. Apple spreads three badges or fewer
+   evenly across the page from 484 px and starts a row of 144 px columns at
+   the margin under that. A badge: its label in capitals, the value in a
+   25 px line 4 px under it, then the caption, the two in systemGray3. Its
+   label is 13 px under the ribbon's top, which is 13 px under the band. */
+.ribbon { margin-top: 13px; padding: 13px 0 16px; }
+.ribbon-cells { display: flex; justify-content: space-evenly; margin: 0 var(--bodyGutter); }
+.cell { display: flex; flex-direction: column; align-items: center; text-align: center; color: var(--badge); }
+@media (max-width: 483.98px) { .ribbon-cells { justify-content: flex-start; } .cell { width: 144px; } }
+.cell dt { margin-bottom: 4px; font: 600 11px/14px var(--font-family); text-transform: uppercase; color: var(--systemSecondary); }
+.cell .value { height: 25px; margin: 4px 0 2px; font: 700 22px/26px var(--font-family); }
+.cell .sub { margin-top: 4px; font: 400 11px/16px var(--font-family); }
+
 /* What's new: the notes beside the version and date. */
 .whats-new { display: flex; margin: 0 var(--bodyGutter); font: 400 13px/18px var(--font-family); }
 .whats-new .notes { flex-grow: 1; white-space: break-spaces; overflow-wrap: anywhere; }
@@ -280,7 +295,7 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
 .missing + .button-row { margin: 16px var(--bodyGutter) 0; }
 
 /* Used by the phone layout below; nothing to see elsewhere. */
-.ribbon, .chevron-app { display: none; }
+.chevron-app { display: none; }
 
 /* ---- An app's page on a phone: the App Store app ---- */
 
@@ -428,16 +443,16 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
      puts its centre at x 68.5; a wider cell is its text plus 16 (112 for the
      app's "In-App Controls"). The values are SF Pro Rounded Semibold, which
      is ui-rounded on Apple's devices. */
-  .product .ribbon { display: block; position: relative; height: 93.5px; }
+  .product .ribbon { position: relative; height: 93.5px; margin: 0; padding: 0; }
   .product .ribbon::before, .product .ribbon::after {
     content: ""; position: absolute; left: 20px; right: 0; border-top: var(--hairline) solid var(--as-hairline);
   }
   .product .ribbon::before { top: 0; }
   .product .ribbon::after { top: 93.5px; }
-  .product .ribbon-cells { display: flex; margin: 0; padding: 0 0 0 20px; overflow-x: auto; scrollbar-width: none; }
+  .product .ribbon-cells { justify-content: normal; margin: 0; padding: 0 0 0 20px; overflow-x: auto; scrollbar-width: none; }
   .product .ribbon-cells::-webkit-scrollbar { display: none; }
   .product .cell {
-    position: relative; flex: none; box-sizing: border-box; min-width: 105px; padding: 13.5px 8px 12.5px;
+    position: relative; display: block; flex: none; box-sizing: border-box; width: auto; min-width: 105px; padding: 13.5px 8px 12.5px;
     text-align: center; white-space: nowrap;
   }
   .product .cell:first-child { padding-left: 0; }
@@ -446,8 +461,8 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
     border-right: var(--hairline) solid var(--as-hairline);
   }
   .product .cell:last-child::after { content: none; }
-  .product .cell dt { font: 600 11px/13px var(--font-family); text-transform: uppercase; color: var(--as-ribbon-label); }
-  .product .cell .value { margin-top: 9px; font: 600 22px/26px ui-rounded, var(--font-family); color: var(--as-ribbon-value); }
+  .product .cell dt { margin: 0; font: 600 11px/13px var(--font-family); text-transform: uppercase; color: var(--as-ribbon-label); }
+  .product .cell .value { height: auto; margin: 9px 0 0; font: 600 22px/26px ui-rounded, var(--font-family); color: var(--as-ribbon-value); }
   .product .cell .sub { margin-top: 4.5px; font: 400 13px/15px var(--font-family); color: var(--as-ribbon-value); }
 
   /* Sections, in the app's order: What's New, the description, Information,
