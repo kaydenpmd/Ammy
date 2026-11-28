@@ -70,6 +70,7 @@ Ammy/
   EventLog.swift                     Link history: failures, interruptions, recoveries
   LinkHistoryView.swift              The History screen
   CodeScanner.swift                  VisionKit QR scanner for the endpoint and key
+  ReceiverKey.swift                  The Key field's value, kept in the Keychain
 ```
 
 ## Telling builds apart
@@ -228,7 +229,7 @@ Install path is **SideStore** (needs only iTunes); AltStore works for those who 
 
 Issun, at `%LOCALAPPDATA%\Programs\Issun\Issun.exe`, started in the tray from the HKCU Run key, settings in `%APPDATA%\Issun\settings.json`. Since 12 Nov 2026 it has been replaced often by local publishes of Issun's `main` (`tools/install-local.ps1` there); each earlier build is kept beside it as `Issun.exe.b<build>.bak`. **Updating stops the receiver for a few seconds, so get a yes first**; the procedure is Issun's CLAUDE.md, "Updating the installed copy".
 
-- **The key** comes from Issun (first run or **New key**) and must match the app's **Key** field.
+- **The key** comes from Issun (first run or **New key**) and must match the app's **Key** field. Ammy keeps it in the Keychain, readable on that phone only (`ReceiverKey.swift`). It can't be read from a backup, and a new phone needs it scanned or typed again.
 - Issun builds in one Discord application ID (the owner's, named Issun), so nobody makes their own. Its name shows only when a source sends no `activity_name`.
 - **Public read** (`PublicRead`, off by default) serves `GET /now-playing` with no key and with CORS.
 - Listens on **127.0.0.1 only**; Funnel is the only way in. Issun's address is Tailscale's: its Public address override was removed (build 127).

@@ -5,11 +5,9 @@ import UIKit
 @MainActor
 final class PresenceController: ObservableObject {
     @Published var endpoint = UserDefaults.standard.string(forKey: "relay_endpoint") ?? ""
-    /// Reads the old `relay_secret` entry if the new one is absent, so a build
-    /// that predates the rename doesn't lose a key the owner already typed in.
-    @Published var key = UserDefaults.standard.string(forKey: "relay_key")
-        ?? UserDefaults.standard.string(forKey: "relay_secret")
-        ?? ""
+    /// From the Keychain. The first launch that keeps it there moves the copy
+    /// that older builds left in UserDefaults (ReceiverKey).
+    @Published var key = ReceiverKey.load()
     @Published private(set) var linkStatus = "Disconnected"
 
     /// True from starting until the first push comes back, the window where
@@ -336,7 +334,9 @@ final class PresenceController: ObservableObject {
         // never left believing Ammy is sending somewhere it isn't.
         endpoint = resolved.absoluteString
         UserDefaults.standard.set(endpoint, forKey: "relay_endpoint")
-        UserDefaults.standard.set(key, forKey: "relay_key")
+        // The key is saved only when it changed. A Keychain read that failed
+        // at launch leaves the field empty, and saving that would erase the key.
+        if key != savedKey { ReceiverKey.save(key) }
         savedEndpoint = endpoint
         savedKey = key
 
