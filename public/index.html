@@ -28,7 +28,7 @@
 <body>
 <main class="page">
 
-  <h1 class="large-title" id="name">Loading…</h1>
+  <h1 class="large-title" id="name"></h1>
 
   <!-- SideStore first, deliberately. AltStore's AltServer needs iTunes and
        iCloud direct from Apple, which the Microsoft Store versions can't
@@ -47,8 +47,6 @@
   <section class="shelf" id="appsShelf" hidden>
     <div class="lockups" id="apps"></div>
   </section>
-
-  <p class="missing" id="error" hidden></p>
 
 </main>
 <script>
@@ -72,10 +70,9 @@
     S.frame(src, '');
   }
   function failed(e) {
+    console.error('Could not load source.json:', e.message);
     document.title = T.unavailable;
-    $('name').textContent = T.unavailable;
-    $('error').textContent = T.couldNotLoad(e.message);
-    $('error').hidden = false;
+    S.message(T.error, false);
     S.frame(null, '');
   }
 

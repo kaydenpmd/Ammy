@@ -24,12 +24,15 @@
     ipa: '.ipa',
     menu: 'Menu',                                   // the narrow window's menu button, to a screen reader
     moreBy: function (who) { return 'More by ' + who; },   // sample
-    notFound: 'Not found',
-    notPublished: 'Nothing is published at this address.',
-    toSource: '[text]',                             // the link back to the source page
-    unavailable: 'Source unavailable',
-    couldNotLoad: function (why) { return 'Could not load source.json (' + why + ')'; }
+    notFound: 'Not found',                          // the tab's title on a page that isn't there
+    pageNotFound: "The page you're looking for can't be found.",   // Apple's Not found page, as it is
+    error: 'An Error Occurred',                     // Apple's error page, as it is
+    toSource: "View Kayden's Apps",                 // the capsule back to the source page
+    unavailable: 'Source unavailable'               // the tab's title when source.json doesn't load
   };
+
+  // Nothing shows until the page is drawn (store.css). frame() draws last.
+  document.documentElement.classList.add('drawing');
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -180,6 +183,25 @@
     main.parentNode.insertBefore(app, main);
     column.append(main, footer);
     app.append(nav, column);
+    document.documentElement.classList.remove('drawing');
+  }
+
+  // A page with nothing to show: the page's own content hidden, one line in
+  // its place and, unless the page is the source's own, the capsule back to
+  // it. On a phone the page takes the App Store app's colours (store.css).
+  function message(text, toSource) {
+    var main = document.querySelector('main');
+    for (var i = 0; i < main.children.length; i++) main.children[i].hidden = true;
+    var box = el('div', 'message');
+    box.appendChild(el('p', null, text));
+    if (toSource) {
+      var a = el('a', 'get-button', TEXT.toSource);
+      a.href = '/';
+      box.appendChild(a);
+    }
+    main.appendChild(box);
+    document.documentElement.classList.remove('product', 'home');
+    document.documentElement.classList.add('missing');
   }
 
   // The label says Copied only once the address is on the clipboard. It has
@@ -242,7 +264,7 @@
   window.Store = {
     SOURCE_URL: SOURCE_URL, TEXT: TEXT, el: el, slugOf: slugOf, appURL: appURL,
     megabytes: megabytes, megabyteParts: megabyteParts, categoryName: categoryName, releaseDates: releaseDates,
-    icon: icon, lockup: lockup, ipaLabel: ipaLabel, sourceLinks: sourceLinks, copySourceURL: copySourceURL, frame: frame,
+    icon: icon, lockup: lockup, ipaLabel: ipaLabel, sourceLinks: sourceLinks, copySourceURL: copySourceURL, frame: frame, message: message,
     loadSource: loadSource, cachedSource: cachedSource
   };
 })();

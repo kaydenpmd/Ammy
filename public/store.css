@@ -92,6 +92,9 @@
 }
 
 * { box-sizing: border-box; }
+/* Apple's pages arrive drawn, so these show nothing until store.js has drawn
+   the page from source.json (Store.frame), not a "Loading…" page first. */
+.drawing body { visibility: hidden; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--pageBg); color: var(--systemPrimary);
@@ -443,9 +446,14 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
 .info dd { overflow-wrap: anywhere; }
 .info code { font: inherit; word-break: break-all; }
 
-/* A page that isn't there. */
-.missing { margin: 0 var(--bodyGutter); font: 400 13px/18px var(--font-family); color: var(--systemSecondary); }
-.missing + .button-row { margin: 16px var(--bodyGutter) 0; }
+/* A page with nothing to show, as Apple's Not found and error pages are: one
+   line in the middle of the page above the footer, in the secondary colour.
+   Under it, the capsule back to the source's page (the owner's, 20 Nov 2026),
+   which doesn't move the line. */
+.missing .page { display: flex; flex-direction: column; justify-content: center; }
+.message { position: relative; padding: 0 var(--bodyGutter); text-align: center; }
+.message p { font: 400 17px/22px var(--font-family); color: var(--systemSecondary); overflow-wrap: anywhere; }
+.message .get-button { position: absolute; top: 100%; left: 50%; margin-top: 16px; transform: translateX(-50%); }
 
 /* Used by the phone layout below; nothing to see elsewhere. */
 .chevron-app { display: none; }
@@ -456,12 +464,13 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
   apps.apple.com sends every iPhone to the App Store app, so on a phone (touch,
   and under 600 px wide, or under 600 px tall when it's turned sideways; never
   the user agent) an app's page copies that app's product page, not the
-  website. Tablets are wider and taller than that both ways up. Sizes are the app's points as CSS px, from
-  design-research/apple/app-store-ios/NOTES.md (written 23 Nov 2026): exact in
-  dark, from the owner's iPhone SE on iOS 27.0 or 27.0.1 and other people's
-  iOS 27 screenshots; provisional where a line says so. The page for an app
-  that isn't there keeps the website's phone layout; the source's own page
-  has a phone layout of its own, the last block of this file.
+  website. Tablets are wider and taller than that both ways up. Sizes are
+  the app's points as CSS px, from design-research/apple/app-store-ios/NOTES.md
+  (written 23 Nov 2026): exact in dark, from the owner's iPhone SE on iOS 27.0
+  or 27.0.1 and other people's iOS 27 screenshots; provisional where a line
+  says so. Every page on a phone takes the app's colours, a page with nothing
+  to show included; the source's own page has a phone layout of its own, the
+  last block of this file.
 
   Text is placed by its baseline. Every font in the stack has SF Pro's ascent
   and descent (1950 and 494 of 2048), and Safari on iOS rounds both up to
@@ -484,7 +493,7 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
      so each colour is the system's own named one with that colour's value
      (iOS 26 and later). The grey capsule's fill is the one whose dark value
      is the measured #1C1C1E. */
-  .product, .home {
+  :root {
     --as-page: #fff;                 /* systemBackground */
     --as-label: #000;                /* label */
     --as-secondary: #3c3c4399;       /* secondaryLabel */
@@ -506,17 +515,17 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
      them by name, so they follow the phone's settings. */
   @supports (color: -apple-system-secondary-label) {
     @media (prefers-color-scheme: light) {
-      .product, .home { --as-secondary: -apple-system-secondary-label; --as-ribbon-value: -apple-system-secondary-label; }
+      :root { --as-secondary: -apple-system-secondary-label; --as-ribbon-value: -apple-system-secondary-label; }
     }
   }
   @supports (color: -apple-system-blue) {
-    @media (prefers-color-scheme: light) { .product, .home { --as-blue: -apple-system-blue; } }
+    @media (prefers-color-scheme: light) { :root { --as-blue: -apple-system-blue; } }
   }
   /* Dark is measured (the owner's iPhone SE, iOS 27.0 or 27.0.1). The app's
      dark Get button was never captured at rest, so the blue fill is the
      blue of its capsule labels. */
   @media (prefers-color-scheme: dark) {
-    .product, .home {
+    :root {
       --as-page: #000;
       --as-label: #fff;
       --as-secondary: #8d8d92;
@@ -531,9 +540,20 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
   /* The App Store app has no website frame. */
   .app-container { display: block; }
   .navigation, .footer { display: none; }
+  body { background: var(--as-page); color: var(--as-label); }
   .page { padding-bottom: 32px; }
 
-  .product body { background: var(--as-page); color: var(--as-label); }
+  /* A page with nothing to show: its line in the middle of the screen, and
+     the capsule under it as the app's capsules are, its label 16 bold with
+     its baseline 21.5 px down. */
+  .missing .page { min-height: 100vh; min-height: 100dvh; padding-bottom: 0; }
+  .message { padding: 0 20px; }
+  .message p { color: var(--as-secondary); }
+  .message .get-button {
+    display: flex; align-items: center; height: 32px; padding: 0 16px 1px; border-radius: 16px;
+    font: 700 16px/19px var(--font-family); color: var(--as-blue); background: var(--as-capsule);
+  }
+
   .product .page { display: flex; flex-direction: column; max-width: none; }
 
   /* The header: a 118 px icon 20 px in, the text column 16 px after it
@@ -736,7 +756,6 @@ a:focus-visible, button:focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColo
   still copies it). Colours and the lockup's look are the app page's, above.
 */
 @media (hover: none) and (pointer: coarse) and (max-width: 599.98px), (hover: none) and (pointer: coarse) and (max-height: 599.98px) {
-  .home body { background: var(--as-page); color: var(--as-label); }
   .home .page { max-width: none; }
 
   /* The title: the developer page's large title, 34 bold, lines 41 apart,

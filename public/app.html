@@ -36,7 +36,7 @@
         <div class="hero-glow" aria-hidden="true"><img id="glow" alt="" hidden></div>
       </div>
       <div class="hero-text">
-        <h1 id="name">Loading…</h1>
+        <h1 id="name"></h1>
         <p class="subtitle" id="subtitle" hidden></p>
         <!-- The .ipa first and in blue, the owner's choice (20 Nov 2026); then
              SideStore before AltStore, for the reason given on the source page. -->
@@ -80,11 +80,6 @@
     <div class="lockups small" id="more"></div>
   </section>
 
-  <div id="missing" hidden>
-    <p class="missing" id="missingText"></p>
-    <div class="button-row"><a class="get-button" id="toSource" href="/"></a></div>
-  </div>
-
 </main>
 <script>
 (function () {
@@ -117,13 +112,7 @@
 
   function missing(title, text, src) {
     document.title = title;
-    document.documentElement.classList.remove('product');
-    $('hero').hidden = true;
-    var h = S.el('h1', 'large-title', title);
-    document.querySelector('.page').insertBefore(h, $('missing'));
-    $('missingText').textContent = text;
-    $('toSource').textContent = T.toSource;
-    $('missing').hidden = false;
+    S.message(text, true);
     S.frame(src, null);
   }
 
@@ -134,7 +123,7 @@
       var apps = src.apps || [];
       var app = apps.filter(function (a) { return S.slugOf(a) === slug; })[0];
       if (!app && saved) return false;
-      if (!app) { missing(T.notFound, T.notPublished, src); return true; }
+      if (!app) { missing(T.notFound, T.pageNotFound, src); return true; }
 
       document.title = app.name + (src.name ? ' — ' + src.name : '');
       $('name').textContent = app.name;
@@ -204,7 +193,10 @@
   // refreshed for next time; otherwise from the network.
   var saved = S.cachedSource();
   if (saved && show(saved, true)) S.loadSource().catch(function () {});
-  else S.loadSource().then(function (src) { show(src, false); }, function (e) { missing(T.unavailable, T.couldNotLoad(e.message), null); });
+  else S.loadSource().then(function (src) { show(src, false); }, function (e) {
+    console.error('Could not load source.json:', e.message);
+    missing(T.unavailable, T.error, null);
+  });
 })();
 </script>
 <div id="drawn"></div>
