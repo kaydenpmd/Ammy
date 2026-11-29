@@ -9,12 +9,12 @@
       "versions": [
         {
           "version": "1.0",
-          "date": "2026-11-20T17:24:43+00:00",
-          "localizedDescription": "Put the Start and Stop buttons where iOS puts its own wide buttons\n\nThe Start, Stop and Restart buttons now sit where iOS's own wide bottom buttons do: a little narrower, and higher above the bottom of the screen. While you type, they keep their full width and sit closer to the keyboard, as iOS's search bar does.",
-          "downloadURL": "https://github.com/kaydenpmd/Ammy/releases/download/v1.0-b212/Ammy-1.0-b212-4f5a5f7.ipa",
-          "size": 594485,
-          "sha256": "0e0a9fd6707b9eef2dbf47ec6eb8b05719d07d3da7b15b6b7afafb9d58c9f7ef",
-          "buildVersion": "212",
+          "date": "2026-11-29T05:29:17+00:00",
+          "localizedDescription": "Ask before clearing History, and keep the key in the Keychain\n\nClear in History now asks before it erases the list, because a cleared history can't be brought back.\n\nAmmy now keeps the key in the Keychain, where only this phone can read it. Until now it was in Ammy's settings, which go into backups. The key you already entered moves there the first time this version opens, so there's nothing to type again. On a new phone, scan or type the key again.\n\nComing back to Ammy no longer starts sending with an address or key you were partway through typing. It starts by itself only with what you last started.\n\nIf a push fails while Ammy is connected, Ammy tries again 2 seconds later instead of up to half a minute later.\n\nOn the first Start, a song change while the notification question is up no longer leaves Ammy showing Stop without sending anything.\n\nIn History, the symbols no longer overlap the text at the largest text sizes, and VoiceOver says what kind of event each entry is.",
+          "downloadURL": "https://github.com/kaydenpmd/Ammy/releases/download/v1.0-b274/Ammy-1.0-b274-898e834.ipa",
+          "size": 601696,
+          "sha256": "1831cb16078f50a4ebdc9d23615c2b88233d13355f6d5b45bb05951eff3bca54",
+          "buildVersion": "274",
           "minOSVersion": "26.0"
         }
       ],
