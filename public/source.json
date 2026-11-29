@@ -38,12 +38,12 @@
       "versions": [
         {
           "version": "1.0",
-          "date": "2026-11-03T01:21:40+00:00",
-          "localizedDescription": "Remove marking albums as listened\n\nAlbums is just one list now. The Listened button is gone from the long-press menu, and so are the checkmarks and the filter button. The menu keeps Copy Link and Share in a row, then Delete from Library.",
-          "downloadURL": "https://github.com/kaydenpmd/Albums/releases/download/v1.0-b6/Albums-1.0-b6-c33d373.ipa",
-          "size": 622106,
-          "sha256": "cf33f459d1ddc83320f7bbf45aa5385bc29f754461ba8a4051969913b1aca7d1",
-          "buildVersion": "6",
+          "date": "2026-11-29T05:24:24+00:00",
+          "localizedDescription": "Albums now says when it can't save an album\n\nIf the library can't be written, such as on a phone that's out of space, adding an album now shows why, and the share sheet shows Couldn't Save. Before, Add Album closed and the share sheet said Added to Albums, and the album disappeared the next time Albums opened. A delete that can't be written leaves the album in place.\n\nAlso in this build:\n- VoiceOver announces why an album couldn't be added, and the result of a share. With VoiceOver on, the share sheet closes with Done instead of on its own.\n- Cancelling Add Album while a link is still pasting no longer adds the album.",
+          "downloadURL": "https://github.com/kaydenpmd/Albums/releases/download/v1.0-b19/Albums-1.0-b19-e69c0ff.ipa",
+          "size": 625243,
+          "sha256": "8ecf0977846355d9e684ac1e47e97f5146ef90354bac9fbea501e7e56d6c1800",
+          "buildVersion": "19",
           "minOSVersion": "26.0"
         }
       ],
