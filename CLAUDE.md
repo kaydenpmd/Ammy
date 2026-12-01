@@ -290,6 +290,7 @@ The **Scan QR Code** row under URL and Key opens VisionKit's scanner (`CodeScann
    - AltStore PAL is the wrong audience (EU, Japan, Brazil), and its notarization applies 2.5.4 too.
    - A different sender through Apple Music's API is weaker than it looked: no now-playing endpoint and no position, plays are reported missing, and Apple's engineers say the user's token isn't to be shared across devices.
 5. **tvOS**: the reading side ports (tvOS 14+); whether the keepalive survives is unknown. Test with a stub target.
+6. **Last.fm, an idea (1 Dec 2026).** The owner wants to integrate Last.fm with Ammy or Issun "somehow". Nothing is designed yet. Possible shapes: scrobble what Ammy sees playing (Last.fm's now-playing update, then a scrobble once a track has played long enough), and/or show Last.fm stats or now-playing in Issun's Discord card. Open questions: where it lives (Ammy, Issun, or both; Issun already receives every play over the push, so it could scrobble from the PC without changing the phone), and auth (a Last.fm API key and the user's session key from Last.fm's sign-in flow, kept in the Keychain or in Issun's settings). For any App Store upload, see item 4: Apple's Media Player page limits using what the user plays for anything but playback.
 
 ## Working with the owner
 
