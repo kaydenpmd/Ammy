@@ -923,7 +923,7 @@ The look audit of 27 Nov 2026 (design library, `audits/kaydens-source-site-2026-
 
 Checks, all against a local server that answers as Pages does: `node --check public/store.js`; Edge 158 at 1000, 1280, 1920 and 2560 px, as an 800 px tablet and in a 390 px window, WebKit 27.2 as 375 and 402 px phones and turned sideways to 667 and 874 px, dark and light, every page, keyboard focus, a slow first visit and a failing `source.json`; the audit's own measuring and comparing scripts; the app page's and front page's iPhone predictions, 2,010 and 972 checks with none off; walks of six steps through push and pop in Edge and WebKit, every slide drawn at its first frame and `pop` only on Back; no slide on a desktop or under reduced motion; a failing, a malformed and a throwing `source.json` each ending drawn, with the reason in the console. A review for over-building (four reviewers: reuse, simplification, efficiency, depth) led to `Store.start`, one phone block, one rule for the phone's capsules, lazy icons in the hidden frame on a phone, and the script listing every icon size. Not done: scoping the website's rules away from phones, which would end the phone block's resets but rewrites most of the file.
 
-The before-and-after pictures, scripts and shots are in the session's scratch folder (`vf-site`), not in the design library.
+The before-and-after pictures, scripts and shots are in the design library, in `audits/kaydens-source-site-2026-11-27/fixes-2026-11-28`. They were in the session's scratch folder until 2 Dec 2026.
 
 ## 28 Nov 2026: the owner's OKs, and build 274
 
