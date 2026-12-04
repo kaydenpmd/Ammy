@@ -934,3 +934,9 @@ A manual run of build-ipa.yml built `review-fixes` at 9580b23 as 1.0 (249), with
 ## 1 Dec 2026: Last.fm, an idea
 
 On 1 Dec 2026 the owner asked for a note that they want to integrate Last.fm with Ammy or Issun "somehow". It went into CLAUDE.md as Open work item 6, with the possible shapes (scrobbling what Ammy sees playing, Last.fm stats or now-playing in the Discord card) and the open questions (which app it lives in, and how the Last.fm key and session are kept). No code was written.
+
+## 4 Dec 2026: the continued processing task lab, set aside
+
+On 4 Dec 2026 the owner answered "Not now" to installing the lab build of 27 Nov 2026. Nobody has installed it, so both of its questions are still open.
+
+The lab's IPA is out of date. Main is 38 commits past the lab's base, and v1.0-b274 moved the receiver key from UserDefaults to the Keychain. The lab's code reads the key from UserDefaults only, so on a phone that has run build 274 the lab would open with an empty Key field. Rebuild the lab on main before it goes on a phone: replay `edf6f41` onto main and run `build-ipa.yml` on the branch. Main changed `PresenceController.start()` since, so the lab's two lines there may need placing by hand. The old IPA is still in iCloud Drive's `Ammy lab` folder and in `local/continued-task-lab-ipa/`.
