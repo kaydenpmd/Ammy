@@ -971,3 +971,21 @@ The session that built the site's phone layouts (the entries of 25 and 26 Nov 20
 **What isn't checked.** None of the three has been seen on a phone, and neither has Safari's own swipe back between the pages or an app's page in light. Tap highlights, the dimming under a push and its shadow need a screen recording of the App Store app before they can be built.
 
 **Where things are.** The pictures shown to the owner (1 to 21), `measured.md` and every script are in `local/phone-layout/`. The spec is the design library's `apple/app-store-ios/NOTES.md`, with the developer page in section 7.0, and the owner's captures of 26 Nov are measured in `measure/owner-dark-2026-11-26.md` there. The scratchpad's intermediate screenshots stayed behind, because the saved scripts make them again.
+
+## 5 Dec 2026: the App Store research session, handed off
+
+The session that researched the App Store app on 22 and 23 Nov 2026 ended on 5 Dec 2026 with /handoff. After 23 Nov it started the session that built the site's phone layout, which wrote its own entries from 25 Nov 2026 on, and it relayed that session's results. Nothing is running, and main matched GitHub before this entry.
+
+What the handoff fixed:
+
+- CLAUDE.md and the design library's `INDEX.md` still said no picture of the developer page existed for iOS 27. The owner's captures of 26 Nov 2026 added seven, in section 7.0 of the iPhone spec, and both now say so.
+- The iPad spec still said its folder's `notes-video.md` and `frames.tsv` gave 6.23 px per pt for zoom frame 101-02. Both were corrected to 6.72 on 23 Nov 2026, and the spec now says that. Its line about iCloud conflict copies now names the one left in that folder, `measure/developer-page/u01_recheck_MI 2.py`, which differs from the `u01_recheck_MI.py` beside it. Both are kept.
+- iCloud Drive renamed the library's `INDEX.md` to `INDEX 2.md` at 03:27 on 5 Dec 2026, between two reads and before any write of mine. Its content was whole, so I restored the name and then made the change in one write.
+
+By 5 Dec 2026 the scratchpad held one helper log and nothing else. The rounded-face scripts were already in the library. Three scripts had existed only in the scratchpad, and I rebuilt them from the session's transcript into the library:
+
+- `apple/app-store-ios/measure/spot-check/spotcheck.py`, the spot check of 23 Nov, written up in `measure/spot-check.md`. Run again, it read the numbers in the entry of 22 and 23 Nov to 0.02 pt.
+- `measure/spot-check/zoomcheck.py`, which draws the two iPad zoom frames one above the other, the picture behind the 6.72 correction.
+- `apple/app-store-ios/scripts/make_sheets.py`, which makes contact sheets of the owner's screenshots for finding App Store screens. The sheets were not kept, because they show every screenshot since 1 Sep 2026, private ones unrelated to the research included.
+
+Left behind: the helpers' drafts and logs, whose finished files are in the library, and three site tools of 20 Nov, `shootstore.py`, `checklive.sh` and `wordshots.py`. The phone-layout session's `shoot.py` and `live_check.py` in `local/phone-layout/scripts/` shoot the pages and check the live site, and the wording page that `wordshots.py` shot pictures for is settled: the owner OK'd the site's interface text on 28 Nov 2026.
