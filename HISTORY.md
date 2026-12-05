@@ -940,3 +940,24 @@ On 1 Dec 2026 the owner asked for a note that they want to integrate Last.fm wit
 On 4 Dec 2026 the owner answered "Not now" to installing the lab build of 27 Nov 2026. Nobody has installed it, so both of its questions are still open.
 
 The lab's IPA is out of date. Main is 38 commits past the lab's base, and v1.0-b274 moved the receiver key from UserDefaults to the Keychain. The lab's code reads the key from UserDefaults only, so on a phone that has run build 274 the lab would open with an empty Key field. Rebuild the lab on main before it goes on a phone: replay `edf6f41` onto main and run `build-ipa.yml` on the branch. Main changed `PresenceController.start()` since, so the lab's two lines there may need placing by hand. The old IPA is still in iCloud Drive's `Ammy lab` folder and in `local/continued-task-lab-ipa/`.
+
+## 5 Dec 2026: the App Store session, handed off
+
+The session that began on 25 Nov 2026 with the owner's "what is keeping ammy off the app store currently" ended on 5 Dec 2026 with /handoff. Its work is in the entry of 25 Nov, which also holds the lab's design and build of 27 Nov, and in the entry of 4 Dec. Nothing is running. Both checkouts are clean, and the session changed no app code on main.
+
+The owner's decisions, in their words:
+
+- TestFlight on a paid developer account: "not now", 25 Nov 2026.
+- A lab build of the continued processing task: "yes", 27 Nov 2026.
+- Installing that lab: "Not now", 4 Dec 2026.
+- The survey's cost: "i would think you'd be smart enough to not burn 3 million tokens for a web search if you don't need to", 25 Nov 2026. A research question gets the notes and a few page reads first.
+
+**What's verified.** I read these Apple pages in the browser on 25 and 27 Nov 2026: guidelines 2.2, 2.5.4, 2.5.19 and 4.5.2, the Media Player note, the boot-time reasons, TestFlight's limits, the continued processing task's article and reference pages, WWDC25 session 227, and the Apple engineer's replies in thread 840384. The lab compiles on CI with no warnings, and its Info.plist is as the 27 Nov entry says.
+
+**What isn't.** The lab has never run. Nobody knows yet whether iOS takes a task identifier under SideStore's renamed bundle ID, whether the launch handler fires, how long a task lasts, whether a new one starts in the background, or how the Live Activity looks. What only the survey's agents read is marked as theirs in the 25 Nov entry.
+
+**Waiting on the owner.** The Live Activity's words, "Sending to Endpoint" over the endpoint's host, need an OK before anything public has them. The reply of 27 Nov 2026 showed them and the owner hasn't answered.
+
+**Next, when the owner wants the lab.** Rebuild it on main as the 4 Dec entry says. Check the IPA's Info.plist with `local/continued-task-lab-ipa/ipa_plist.py`, which prints the bundle ID, version, background modes and permitted task identifiers. Send the IPA. After a day of normal use, read Issun's log by the key in the 27 Nov entry.
+
+**Where things are.** The lab's branch is `continued-task-lab` on GitHub, and its worktree is `local/continued-task-lab`. The survey's full reports are in `local/app-store-survey-2026-11-25/`. The 27 Nov IPA is in `local/continued-task-lab-ipa/` and in iCloud Drive's `Ammy lab` folder.
