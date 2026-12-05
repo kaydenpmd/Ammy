@@ -961,3 +961,13 @@ The owner's decisions, in their words:
 **Next, when the owner wants the lab.** Rebuild it on main as the 4 Dec entry says. Check the IPA's Info.plist with `local/continued-task-lab-ipa/ipa_plist.py`, which prints the bundle ID, version, background modes and permitted task identifiers. Send the IPA. After a day of normal use, read Issun's log by the key in the 27 Nov entry.
 
 **Where things are.** The lab's branch is `continued-task-lab` on GitHub, and its worktree is `local/continued-task-lab`. The survey's full reports are in `local/app-store-survey-2026-11-25/`. The 27 Nov IPA is in `local/continued-task-lab-ipa/` and in iCloud Drive's `Ammy lab` folder.
+
+## 5 Dec 2026: the site's phone layouts, handed off
+
+The session that built the site's phone layouts (the entries of 25 and 26 Nov 2026 above) handed off with nothing in flight. Everything it built is live, `e06bbec` to `85deac5`.
+
+**Notes corrected.** CLAUDE.md's front-page line still named the View capsule that `ccecd2c` replaced, and now names the .ipa capsule. Its "30 under the title" now says it is measured from the title's baseline, as the comment in `store.css` has it (29.96 on the Apps tab, picture #9). The front page, the arrow and the push and pop went into "Not yet seen on a device".
+
+**What isn't checked.** None of the three has been seen on a phone, and neither has Safari's own swipe back between the pages or an app's page in light. Tap highlights, the dimming under a push and its shadow need a screen recording of the App Store app before they can be built.
+
+**Where things are.** The pictures shown to the owner (1 to 21), `measured.md` and every script are in `local/phone-layout/`. The spec is the design library's `apple/app-store-ios/NOTES.md`, with the developer page in section 7.0, and the owner's captures of 26 Nov are measured in `measure/owner-dark-2026-11-26.md` there. The scratchpad's intermediate screenshots stayed behind, because the saved scripts make them again.
