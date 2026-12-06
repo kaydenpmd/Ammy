@@ -327,14 +327,28 @@ final class NowPlayingMonitor: ObservableObject {
             guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let first = (json["results"] as? [[String: Any]])?.first
             else { return .failure(.init(description: "not in the catalog", final: true)) }
-            // Apple serves any size from the same path, as Issun relies on too.
             guard let small = first["artworkUrl100"] as? String, !small.isEmpty,
-                  let cover = URL(string: small.replacingOccurrences(of: "100x100bb", with: "512x512bb"))
+                  let smallURL = URL(string: small)
             else { return .failure(.init(description: "in the catalog, with no cover", final: true)) }
-            return .success(cover)
+            return .success(sized(smallURL, pixels: 512))
         } catch {
             return .failure(.init(description: error.localizedDescription, final: false))
         }
+    }
+
+    /// The cover at `pixels` square. Apple's image server draws a cover at any
+    /// size when the last part of its path asks for it, so .../100x100bb.jpg
+    /// becomes .../512x512bb.jpg. Issun relies on the same, and Albums'
+    /// `Album.artworkURL(pixelSize:)` is the same function. Any other address
+    /// is used as it is.
+    private static func sized(_ url: URL, pixels: Int) -> URL {
+        guard url.host()?.hasSuffix("mzstatic.com") == true, url.path().contains("/image/thumb/") else {
+            return url
+        }
+        let resized = url.deletingLastPathComponent().appending(path: "\(pixels)x\(pixels)bb.jpg")
+        var components = URLComponents(url: resized, resolvingAgainstBaseURL: false)
+        components?.query = nil
+        return components?.url ?? resized
     }
 
     private static func download(_ url: URL) async -> Result<(jpeg: Data, image: UIImage), CatalogFailure> {
