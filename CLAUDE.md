@@ -1,10 +1,8 @@
 # Context for Claude Code
 
-**This file holds the current state and the rules. The story of how they came about is in `HISTORY.md`**: every measurement, lab, correction and rejected approach up to 15 Nov 2026, under the section names used here. Read the matching section there before redoing anything this file calls settled, and before reopening a decision.
+This file is the current state and the rules. When something changes, edit it to say what is true now, in as few lines as it takes, and write the story at the end of `HISTORY.md` under a dated heading: what was tried, measured, seen or rejected, with dates and evidence. `HISTORY.md` up to 15 Nov 2026 is this file as it was then, under the section names used here. Read the matching section there before redoing anything this file calls settled, and before reopening a decision. Code comments that cite "CLAUDE.md" and a section or Open work item this file doesn't have mean the one in `HISTORY.md`.
 
-**Keeping it that way.** When something changes, edit this file to say what is true now, in as few lines as it takes, and write the story (what was tried, measured, seen or rejected, with dates and evidence) at the end of `HISTORY.md` under a dated heading. Rules and current facts here; narrative there. Code comments that cite "CLAUDE.md" and a section name mean `HISTORY.md` when the section is only a pointer here.
-
-**Check `git log` and `/version`, not this file, for what has shipped.** This file isn't updated with every release.
+**Check `git log` and `/version`, not this file, for what has been released.** This file isn't updated with every release.
 
 ## What it is
 
@@ -14,54 +12,53 @@ Ammy and Issun show what Apple Music plays on an iPhone as Discord Rich Presence
 iPhone ──https──▶ <machine>.<tailnet>.ts.net (Tailscale Funnel) ──▶ Issun, 127.0.0.1:8787 ──IPC──▶ Discord desktop
 ```
 
-Everything is called **Ammy**: Home Screen name, Xcode target, scheme, source folder, bundle ID `com.local.ammy` (renamed from AMPresence on 8 Sept 2026).
-**Don't change the bundle ID again**: iOS treats it as a new app, every user re-pairs, and nothing displays it.
+Everything is called **Ammy**: the Home Screen name, the Xcode target, the scheme, the source folder and the bundle ID, `com.local.ammy`, renamed from AMPresence on 8 Sept 2026. **Don't change the bundle ID again.** iOS treats a new one as a new app, every user pairs again, and nothing displays it.
 
 The receiver is **Issun** (github.com/kaydenpmd/Issun, cloned at `C:\Users\links\Repos\Issun`), and it is the only one. Don't redesign it. Its CLAUDE.md is the reference for its code, settings, logs and the Discord-side lessons (playhead anchor, rejected payloads, IPC).
 
-Retired on 25 Sept 2026, by the owner: relay.py ("kill relay.py it's obsolete"; last copy `git show 3b7875c:bridge/relay.py`, no fallback) and kaydenpmd.net as an endpoint ("stop using kaydenpmd.net across this entire thing in favor of tailscale"). The endpoint is Tailscale Funnel only. The AltStore source stays on `apps.kaydenpmd.net` ("altstore can stay using my site").
+The endpoint is Tailscale Funnel only, with no fallback, since the owner retired relay.py and kaydenpmd.net as an endpoint on 25 Sept 2026. The last relay.py is `git show 3b7875c:bridge/relay.py`. The AltStore source stays on `apps.kaydenpmd.net`.
 
-**Leftovers on the PC, the owner's to remove:** the old relay in `C:\Users\links\Python Scripts` and the disabled `Ammy Relay` logon task (never enable it; it would fight Issun for port 8787), and the `cloudflared` Windows service, still running on 4 Nov 2026 (remove from an elevated shell; its token is in the service's registry `ImagePath`). Never offer the old tunnel as a way to reach the receiver.
+**Leftovers on the PC, the owner's to remove.** On 6 Dec 2026 the old relay was still in `C:\Users\links\Python Scripts`, the `Ammy Relay` logon task was still there, disabled, and the `cloudflared` service was still running. Never enable the task, because the old relay would then try to take port 8787 from Issun. The service is removed from an elevated shell, and its token is in its registry `ImagePath`. Never offer the old tunnel as an address for the receiver.
 
 ## Why it's built this way
 
-Discord has **no Rich Presence SDK on iOS**. The sanctioned path is a local IPC socket (`\\.\pipe\discord-ipc-0`) that only the desktop client exposes. Setting presence from the phone would mean a Gateway WebSocket with a user token, which is self-botting, against ToS, and gets accounts terminated. So the phone never talks to Discord; it POSTs JSON to the receiver, which uses IPC. **Any change that moves Discord communication onto the phone is wrong.** The accepted cost is that presence needs the PC awake with Discord open.
+Discord has **no Rich Presence SDK on iOS**. The sanctioned path is a local IPC socket (`\\.\pipe\discord-ipc-0`) that only the desktop client exposes. Setting presence from the phone would mean a Gateway WebSocket with a user token. That is self-botting, which is against Discord's terms, and Discord may close the account. So the phone never talks to Discord. It POSTs JSON to the receiver, which uses IPC. **Any change that moves Discord communication onto the phone is wrong.** Presence needs the PC awake with Discord open, and that cost is accepted.
 
 ## What Ammy is, in anything a user reads
 
-**Ammy is a sender**: it reads Apple Music's now-playing state and POSTs it to an HTTPS endpoint the user chooses. It's built to pair with Issun and works with anything that accepts the POST.
+**Ammy is a sender**, which reads Apple Music's now-playing state and POSTs it to an HTTPS endpoint the user chooses. It's built to pair with Issun and works with anything that accepts the POST.
 
-- Ammy's listing on the site, `NSAppleMusicUsageDescription` in `project.yml` and the app's UI stay **receiver-agnostic** and never name Discord. The UI says **Endpoint**, not Relay.
-- Since 5 Dec 2026 the listing's subtitle and description, the README and the site's prose are Claude's to write, and they go out without the owner checking the wording (global CLAUDE.md, "Public-facing text"). They were the owner's from 3 Nov 2026. The subtitle is the owner's own, "Send your music somewhere" (25 Nov 2026), `subtitle` in `source.config.json`'s `app` block, and it stays unless they ask. Still unwritten: `localizedDescription` is empty, the README is the name only, the site has its buttons and facts from `source.json`.
-- Since 26 Nov 2026 interface text is Claude's to write by the platform's rules, as a trial, and since 5 Dec 2026 it goes out without the owner checking the wording (global CLAUDE.md).
-- Check what isn't prose too: the listing's accent colour is system blue `#007AFF`; it was once Discord's blurple, from the old framing.
-- This file documents the Discord receiver, accurately. The rule is about what Ammy is, not about removing Discord facts.
+- Ammy's listing, `NSAppleMusicUsageDescription` in `project.yml` and the app's UI are **receiver-agnostic** and never name Discord. The UI says **Endpoint**, not Relay.
+- The README, the listing's text and the interface text are Claude's to write, and go out without the owner checking the wording (global CLAUDE.md, "Public-facing text" and "Interface text"). Interface text follows Apple's rules. The listing's subtitle is the owner's own, "Send your music somewhere", and stays unless they ask. The listing's `localizedDescription` is empty.
+- Check what isn't prose too. The listing's accent colour is system blue, `#007AFF`, and it was once Discord's blurple.
+- This file documents the Discord receiver accurately. The rule is about what users read about Ammy.
 
 ## The icon
 
-An album cover being sent: Albums' black tile with two waves leaving it in Albums' greys, black on white, plus white-on-black dark and tinted versions, drawn by `scripts/make_icon.py`. No music note, no receiver named: "ammy's just represents music, and issun's just represents chat". Issun's icon is the other half (the waves arriving at a speech bubble), white on Discord blurple since 14 Nov 2026.
+The icon is an album cover being sent. It's Albums' black tile with two waves leaving it in Albums' greys, black on white, with white-on-black dark and tinted versions, drawn by `scripts/make_icon.py`. It has no music note and names no receiver: "ammy's just represents music, and issun's just represents chat". Issun's icon is the other half, the waves arriving at a speech bubble, white on Discord blurple.
 
-kaydenpmd/apps' `public/ammy-icon.png` is a copy of `AppIcon.png`, listed as `ammy-icon.png?v=2`. Copy it there again whenever the icon changes, and **bump `?v=`** in `source.config.json`: SideStore caches by address.
+kaydenpmd/apps' `public/ammy-icon.png` is a copy of `AppIcon.png`, listed as `ammy-icon.png?v=2`. Copy it there again whenever the icon changes, and **bump `?v=`** in `source.config.json`, because SideStore caches the icon by its address.
 
 ## Layout
 
 ```
 project.yml                          XcodeGen spec; no .xcodeproj is committed
 .github/workflows/publish-source.yml On push to main: build, GitHub Release, Kayden's Source
-.github/workflows/build-ipa.yml      Called by the above; unsigned IPA + simulator build
+.github/workflows/build-ipa.yml      Called by the above; unsigned IPA and simulator build
 scripts/make_icon.py                 Draws the app icon, like Albums' script of the same name
 scripts/measure_marquee.py           Times a scrolling line in a screen recording
 source.config.json                   Ammy's listing in Kayden's Source (user-facing copy)
+README.md                            What Ammy is and where to install it
 PUBLISHING.md                        How a push becomes a release
 HISTORY.md                           How everything got this way
 local/                               Private notes and data, never committed (.git/info/exclude)
 Ammy/
-  AmmyApp.swift                      SwiftUI entry point + settings screen
-  PresenceController.swift           Wires playback changes to pushes; failure announcing
-  NowPlayingMonitor.swift            MediaPlayer observation; store ID + cover art
+  AmmyApp.swift                      SwiftUI entry point and settings screen
+  PresenceController.swift           Turns playback changes into pushes; announces failures
+  NowPlayingMonitor.swift            MediaPlayer observation; store ID and cover art
   PresenceRelay.swift                HTTPS client for the endpoint; PushOutcome
-  KeepAlive.swift                    Silent audio to survive backgrounding
-  KeepAliveJournal.swift             The keepalive's on-disk log; its tail rides the next run's pushes
+  KeepAlive.swift                    Silent audio that keeps the app running in the background
+  KeepAliveJournal.swift             The keepalive's log on disk; the next run sends its tail with its pushes
   Diagnostics.swift                  The phone's self-report, sent with every push
   SilenceWatchdog.swift              Notification for when the app isn't running
   EventLog.swift                     Link history: failures, interruptions, recoveries
@@ -72,68 +69,75 @@ Ammy/
 
 ## Telling builds apart
 
-- **Receiver**: `GET /version` answers `issun <version> (<build>)`, and every response has it in `X-Ammy-Relay`. Never write the current version here; ask `/version`.
-- **iOS app**: the **Version** row, such as `1.0 (7)`. The build number is `git rev-list --count HEAD` of the built commit; the IPA is `Ammy-1.0-b7-a1b2c3d.ipa`. `MARKETING_VERSION` in `project.yml` is the only number a human sets.
+- **Receiver**: `GET /version` answers `issun <version> (<build>)`, and every response has it in `X-Ammy-Relay`. Never write the current version here. Ask `/version`.
+- **iOS app**: the **Version** row, such as `1.0 (7)`. The build number is `git rev-list --count HEAD` of the built commit, and the IPA is `Ammy-1.0-b7-a1b2c3d.ipa`. `MARKETING_VERSION` in `project.yml` is the only number a human sets.
 
-Receiver routes: `POST /now-playing` (the phone writes; 204 on success, 401 key, 404 path, 400 bad JSON), `GET /now-playing` (a projection, never the raw push, never triggers a lookup), `/health` (exactly `ok`; Shortcuts test for it), `/status` (`alive`/`stale`), `/diag` (the phone's last self-report, authenticated), `/art/<hash>.jpg` (open, because Discord's CDN can't send the key).
+| Receiver route | What it does |
+|---|---|
+| `POST /now-playing` | The phone writes. 204 on success, 401 for the key, 404 for the path, 400 for bad JSON |
+| `GET /now-playing` | A projection, never the raw push. It never starts a lookup |
+| `/health` | Exactly `ok`, which Shortcuts tests for |
+| `/status` | `alive` or `stale` |
+| `/diag` | The phone's last self-report, authenticated |
+| `/art/<hash>.jpg` | Open, because Discord's CDN can't send the key |
 
 ## The push
 
-What every push includes that a receiver relies on:
+A receiver relies on these fields of every push:
 
-- `seq`, milliseconds since epoch (not a counter, which resets on relaunch). The receiver drops a push whose `seq` isn't newer, and logs it.
+- `seq`, milliseconds since epoch. It isn't a counter, which would reset on relaunch. The receiver drops a push whose `seq` isn't newer, and logs it.
 - `app_uptime_s`, `app_version` and `diag` (Diagnostics, below). A push whose uptime fell further than its `seq` did comes from a new process and supersedes the old session (Issun's `PhoneState`).
-- `"activity_name": "Apple Music"`, fixed in `PresenceRelay.push()` and changeable nowhere in the UI, by the owner's choice (14 Nov 2026). Issun sends it as the activity's name: "Listening to Apple Music". It names the player Ammy reads, not a receiver.
-- `store_id` (`playbackStoreID`), `artwork_b64` once per track, `explicit: true` (only ever true), `live: true` with `duration: 0` for stations.
-- `playing: false` pushes are check-ins too: a paused app keeps checking in.
-- Key header `X-Relay-Key` (`X-Relay-Secret` still accepted).
+- `"activity_name": "Apple Music"`, fixed in `PresenceRelay.push()` and changeable nowhere in the UI, by the owner's choice (14 Nov 2026). Issun sends it as the activity's name, so Discord shows "Listening to Apple Music". It names the player Ammy reads, not a receiver.
+- `store_id` (`playbackStoreID`), `artwork_b64` once per track, `explicit: true` (only ever true), and `live: true` with `duration: 0` for stations.
+- `playing: false` pushes are check-ins too, so a paused app keeps checking in.
+- The key header is `X-Relay-Key`, and `X-Relay-Secret` is still accepted.
 
-## Rules from bugs already paid for
+## Rules from past bugs
 
-Each has its full story in `HISTORY.md` under "Gotchas already paid for" or the named section.
+`HISTORY.md` has the story of each, under "Gotchas already paid for" or the section named. The code's comments say where each number was measured.
 
 **The bottom bar.**
-- The bar is a `safeAreaBar` on the **`NavigationStack`, not the Form**. On the Form it makes the large title jump on collapse (a SwiftUI defect; lab on `jitter-lab`, Feedback report drafted there, waiting to be filed from the owner's account). Seen fixed on the owner's SE, build 150.
-- Because a stack doesn't pass its bar's inset to lists (FB23732628), the page gets the bar's room as **UIKit** safe area: `BarRoom`, a view controller inside the page, sets `additionalSafeAreaInsets.bottom` on the view controller the navigation controller holds for the page, from the window's own inset up to the bar's top edge, the keyboard included while it's up (`barRoom`). Since build 208; builds 158 to 201 used `.safeAreaPadding(.bottom, barHeight)`, the same room for the Form but inside SwiftUI only. Not `contentMargins`, which replaces the list's own 20 pt instead of adding to it.
-- The page shows a copy of the bar while sliding to and from History (`PageTransitions`, `viewWillDisappear` to `viewDidAppear`); the stack's bar steps aside without animating. The copy lays out inside the page's safe area, which ends at the bar's top, so it's offset down by `barHeight`. **Don't fade the stack's bar**: tried in builds 150 to 154, looked worse.
-- `bottomSafeArea` is read from a `Color.clear` background with `.ignoresSafeArea(.keyboard)`, so it stays 0 or 34 while the keyboard is up. The bar pads `edgeGap` (38 pt) above the screen edge, or `keyboardGap` (10 pt) above the keyboard when it's up. Reading it without ignoring the keyboard hid the bar behind it from build 77 to 172. iOS leaves the keyboard out of screenshots while the secure Key field is focused; trust frames.
-- **The buttons sit where iOS puts its own wide bottom button**, the owner's choice (19 Nov 2026, build 212): "bottom button no keyboard: match the higher more narrow standard you found / bottom button with keyboard: same width but 10 points above the keyboard / same for split buttons". `sideGap` and `edgeGap` are 38 pt, the Continue on iOS's Welcome and What's New sheets; `keyboardGap` is 10 pt, the bottom search bar's distance above the keyboard, since the wide button has no place there (on Apple's sign-in page the keyboard covers it). With the keyboard up the sides go back to `keyboardSideGap`, 21 pt, the bar's width until build 208 (the owner, after the first pictures: "let's make em the previous wider width when the keyboard is up"); the width changes with the keyboard's own animation. They're measured numbers, as the system exposes none (design library `apple/ios-bottom-bar-widths/`). The height stays the system's large control, 50.5 pt; Apple's button is 52, which no control size gives. On an SE, with no keyboard, the page's rows show around the narrower buttons, which the owner saw before choosing. Until build 208 the bar sat at the floating tab bar's 21 pt, sides, bottom and keyboard alike. `.padding(.horizontal)` with no argument is 16 pt, which is wrong.
+- The bar is a `safeAreaBar` on the **`NavigationStack`, not the Form**, where it makes the large title jump on collapse, a SwiftUI defect. A Feedback report is drafted on the `jitter-lab` branch, to be filed from the owner's account.
+- A stack doesn't pass its bar's inset to lists (FB23732628), so `BarRoom` gives the page the bar's room as **UIKit** safe area, up to the bar's top edge and with the keyboard while it's up. `.safeAreaPadding` gives the same room inside SwiftUI only, which Picture in Picture doesn't count, and `contentMargins` replaces the list's own 20 pt instead of adding to it.
+- The page shows a copy of the bar while sliding to and from History (`PageTransitions`), and the stack's bar is hidden, with no animation. **Don't fade the stack's bar instead**, which looked worse in builds 150 to 154.
+- `bottomSafeArea` is read with `.ignoresSafeArea(.keyboard)`, so it stays 0 or 34 while the keyboard is up. Read without it, it put the bar behind the keyboard. iOS leaves the keyboard out of screenshots while the secure Key field is focused, so trust frames.
+- **The buttons are where iOS puts its own wide bottom button**, the owner's choice of 19 Nov 2026: `edgeGap` and `sideGap` are 38 pt, and with the keyboard up `keyboardGap` is 10 pt and `keyboardSideGap` 21 pt. They're measured, because the system exposes none. The height stays the system's large control, 50.5 pt, because no control size gives Apple's 52. On an SE the rows show around the narrower buttons, which the owner saw before choosing. `.padding(.horizontal)` with no argument is 16 pt, which is wrong.
 - **Don't draw a background behind the bar.** `safeAreaBar` applies the system's scroll edge effect, which iOS 27 changed and Ammy picked up with no change of its own.
-- Rejected, not worth retrying: `safeAreaInset`, `contentMargins` with an overlay, `UIScrollEdgeElementContainerInteraction`, a `.bottomBar` toolbar.
-- **Picture in Picture rests above the bar** (build 208). iOS rests PiP 10 pt above the bottom safe area the app reports to SpringBoard (`primaryWindowOverlayInsets`; 24 pt on iPad), and only UIKit's safe area counts: tab bars, bottom toolbars and `additionalSafeAreaInsets`, never `safeAreaBar` or `.safeAreaPadding`. `BarRoom` is what reports the bar, so whatever reserves the bar's room has to stay in UIKit's safe area. With the keyboard up the room includes the keyboard, so PiP rests above Stop and Restart too; over History, which has no bar, it drops to the bottom (HISTORY.md, 18 Nov 2026; design library `apple/ios-pip-placement/`).
+- Rejected, so don't try them again: `safeAreaInset` and `contentMargins` with an overlay (no edge effect), `UIScrollEdgeElementContainerInteraction` (no effect in the simulator), and a `.bottomBar` toolbar (it shrinks the button to a capsule).
+- **Picture in Picture stays above the bar.** iOS puts it 10 pt above the bottom safe area the app reports to SpringBoard (24 pt on iPad), and only UIKit's safe area counts: tab bars, bottom toolbars and `additionalSafeAreaInsets`, never `safeAreaBar` or `.safeAreaPadding`. So whatever reserves the bar's room has to stay in UIKit's safe area. With the keyboard up PiP stays above the buttons too, and over History, which has no bar, it moves to the bottom (HISTORY.md, 18 Nov 2026).
 
 **The main screen.**
-- No section headers under the large title (the owner chose "Option 1", 2 Nov 2026, build 158; HISTORY.md "No section headers on the main screen").
-- VoiceOver reads the song card as "Now Playing, <title>, <artist>": `accessibilityLabel(content:)` straight after `.accessibilityElement(children: .combine)` (build 164).
-- Glass button styles are already interactive; don't add `.glassEffect(.regular.interactive())`. Stop (`.glass`) and Start/Restart (`.glassProminent`) sit in a `GlassEffectContainer` and morph through `glassEffectID`. **When a question is about how something feels, build it and touch it.**
+- No section headers under the large title, the owner's choice of 2 Nov 2026 (HISTORY.md, "No section headers on the main screen").
+- VoiceOver reads the song card as "Now Playing, <title>, <artist>", from `accessibilityLabel(content:)` straight after `.accessibilityElement(children: .combine)`.
+- Glass button styles are already interactive, so don't add `.glassEffect(.regular.interactive())`. Stop and Start or Restart morph in a `GlassEffectContainer`. **When a question is about how something feels, build it and touch it.**
 
 **Playback.**
-- `currentPlaybackTime` reports the previous song's position for a second or two after a change. `PresenceController` re-reads it at send time and sends a correction 2.5 s after every change. Don't remove either.
-- Live stations have a NaN position. Send `duration: 0` and `live: true`; never the real length with position 0 (the bar snaps back every heartbeat). `PresenceRelay` checks `isValidJSONObject` first, because `JSONSerialization` raises an Objective-C exception on NaN that `try?` can't catch.
+- `currentPlaybackTime` reports the previous song's position for a second or two after a change. `PresenceController` reads it again at send time and sends a correction 2.5 s after every change. Don't remove either.
+- Live stations have a NaN position. Send `duration: 0` and `live: true`, never the real length with position 0, which makes the bar snap back every heartbeat. `PresenceRelay` checks `isValidJSONObject` first, because `JSONSerialization` raises an Objective-C exception on NaN that `try?` can't catch.
 
 **The keepalive.**
-- **Never conclude the keepalive is off.** `running` means "we want silence"; a failure leaves it true and a 10 s timer retries. Handled stops: an interruption, a media services reset, a configuration change, a failed `resume()`.
-- **Never rely on `.ended`**: iOS often doesn't deliver it (`int=12/4` once). The retry loop, the 10 s `engine.isRunning` check and `keepAlive.verify()` on every push all stay.
-- A refused `engine.start` makes the next try build a fresh engine (build 167). Since build 181 `.began` itself tries a restart at once and at +1 and +3 s (`KeepAlive.restartAfterBegan`).
-- No background-task hold (parked 11 Nov 2026; the lab found ways it gets the app killed outright). Revisit only with journal evidence, and then with the guards in HISTORY.md, "The keepalive hold, parked".
+- **Never conclude the keepalive is off.** `running` means "we want silence". A failure leaves it true, and a 10 s timer retries. It handles an interruption, a media services reset, a configuration change and a failed `resume()`.
+- **Never rely on `.ended`.** iOS often doesn't deliver it (`int=12/4` once). The retry loop, the 10 s `engine.isRunning` check and `keepAlive.verify()` on every push all stay.
+- A refused `engine.start` makes the next try build a fresh engine, and `.began` itself tries a restart at once and at +1 and +3 s (`KeepAlive.restartAfterBegan`).
+- No background-task hold. Work on it stopped on 11 Nov 2026, because the lab found ways it gets the app killed. Revisit it only with journal evidence, and then with the guards in HISTORY.md, "The keepalive hold, parked".
 
 **Notifications.**
-- `requestAuthorization` must be called, because `add()` on an unauthorized center succeeds and delivers nothing. `PresenceController.start()` does it.
-- `SilenceWatchdog` is inverted on purpose: a notification 15 minutes out, re-scheduled on every successful push, so it fires only if Ammy stops. It survives force quit and power-off. Don't replace it with death detection.
+- `requestAuthorization` must be called, because `add()` on an unauthorized center succeeds and delivers nothing. `PresenceController.start()` calls it.
+- `SilenceWatchdog` is inverted on purpose. It schedules a notification 15 minutes out and again on every successful push, so the notification arrives only after 15 minutes with no push through. A force quit or a power-off doesn't cancel it. Don't replace it with death detection.
 
 **Failures.**
 - **Every failure path logs.** Silent failure is this project's recurring bug.
-- Every terminal failure is a `FailureNotice` through `fail()`: status row to Disconnected, recorded in `EventLog`, announced as a popup when the app is active and a notification otherwise (`ammy://notify` asks for the notification). The status row shows state only, never a reason.
-- A notice has a `summary` (History's label) and an `explanation` (likely cause and what to check). When adding a case, write both, about "the receiver" and "the address", never a product.
+- Every terminal failure is a `FailureNotice` through `fail()`. It sets the status row to Disconnected, goes into `EventLog`, and is announced as a popup when the app is active and as a notification otherwise (`ammy://notify` asks for the notification). The status row shows state only, never a reason.
+- A notice has a `summary` (History's label) and an `explanation` (the likely cause and what to check). When adding a case, write both, about "the receiver" and "the address", never a product.
 - `secureConnectionFailed` usually means Funnel couldn't reach the PC, not a certificate fault.
 
 **Build config.**
-- No `.xcodeproj`; CI generates it with XcodeGen. `SWIFT_VERSION` is a language mode: 4.0, 4.2, 5.0 or 6.0.
-- Don't transcribe config from screenshots. Paste values; print `.Length` to check a secret.
+- No `.xcodeproj` is committed, because CI generates it with XcodeGen. `SWIFT_VERSION` is a language mode: 4.0, 4.2, 5.0 or 6.0.
+- Don't transcribe config from screenshots. Paste values, and print `.Length` to check a secret.
 
 ## Diagnostics
 
-Issun's log is `%LOCALAPPDATA%\Issun\issun.log`, its check-in history `%LOCALAPPDATA%\Issun\uptime.log`, and its window's Diagnostics section shows the summary. **Read them from PowerShell, not the Bash tool**, which shows a stale sandboxed copy.
+Issun's log is `%LOCALAPPDATA%\Issun\issun.log`, its check-in history is `%LOCALAPPDATA%\Issun\uptime.log`, and its window's Diagnostics section has the summary. **Read them from PowerShell, not the Bash tool**, which shows a stale sandboxed copy.
 
 The app can't report its own death, so every push includes a `diag` snapshot, and the receiver prints the last one onto the "phone stopped checking in" line:
 
@@ -144,39 +148,38 @@ mem=19MB state=background lpm=no thermal=fair appup=3554s devup=31067s
 ```
 
 - `engine` (`AVAudioEngine.isRunning`) and `want` (what `KeepAlive` believes) disagree only when the keepalive is dead.
-- `int=began/ended`: began ahead of ended is a missed `.ended`.
+- In `int=began/ended`, began ahead of ended is a missed `.ended`.
 - `appup` is wall time since launch, so on a death line it's that process's lifetime. `devup` stops while the phone sleeps, so `appup` > `devup` is normal.
-- `mem` is `phys_footprint` (what jetsam measures). Memory, Low Power Mode and thermal state have each been ruled out as causes.
+- `mem` is `phys_footprint`, which jetsam measures. Memory, Low Power Mode and thermal state have each been ruled out as causes.
 
-**The phone's journal** (`KeepAliveJournal`, since build 167): every keepalive event goes to `keepalive.log` in Application Support (400 lines), and every 10 s tick stamps `keepalive.alive`. The next launch sends the previous run's last 25 lines (`prev_tail`) and stamp (`prev_alive`) until a push succeeds, and Issun (build 48 on) prints them once as `[keepalive] previous run ...` and `[keepalive] journal: ...` lines. Other fields: `fail_stage`, `fail_code`, `fail_run`, `fail_run_max`, `down_s`, `secs_since_fail`, `int_on_resume`, `int_reason`, `secs_since_began`, `secs_since_ended`; `last_error` ends with the code and its four characters (such as `[2003329396 'what']`).
+**The phone's journal**, `KeepAliveJournal`, writes every keepalive event to `keepalive.log` in Application Support, and every 10 s tick stamps `keepalive.alive`. The next launch sends the previous run's last 25 lines and stamp with its pushes until one succeeds, and Issun prints them once as `[keepalive] previous run ...` and `[keepalive] journal: ...` lines. `KeepAlive.dictionary` and `Diagnostics.swift` list the push's other fields.
 
-**Killed or unreachable?** Both are silence to the receiver. Two fields decide it on the gap line: `app_uptime_s` (same process if it advanced by about the gap) and `pushfail=consecutive/total` with `offline=Ns` (the app knew it was failing). Verdicts read "the path failed, not the app", "suspended, no pushes failed", "stopped on the phone", "it died", or, in Issun's code since 15 and 16 Nov 2026, "updated, <old> -> <new>" when a new build ended the gap and "the phone restarted, devup <old>s -> <new>s" when a new boot did. A death line always shows `pushfail=0`; that's expected.
+**Killed or unreachable?** The receiver gets no pushes either way. On the gap line, `app_uptime_s` says whether it's the same process, which it is if it advanced by about the gap. `pushfail=consecutive/total` with `offline=Ns` says whether the app knew it was failing. Verdicts read "the path failed, not the app", "suspended, no pushes failed", "stopped on the phone", "it died", "updated, <old> -> <new>" when a new build ended the gap, or "the phone restarted, devup <old>s -> <new>s" when a new boot did. A death line always shows `pushfail=0`, and that's expected.
 
-- **A gap isn't proof iOS killed the app.** Rule out the phone being off and the app not reopened after a reboot first. **If the new process reports a smaller `devup` than the death line (on its next line, or in `/diag`), the phone restarted**: `systemUptime` goes back only on a reboot. Issun builds before 16 Nov 2026 don't check this and write "it died"; 23 of the 75 up to that date were restarts. `local/reboot_census.ps1` sorts every line.
-- Discount too the three wrong lines, where the next process had started before the gap (14 Sept 2026 14:59, logged twice; 16 Oct 2026 21:56:52; 8 Nov 2026 16:11:50), and any "it died" whose stamp names a newer app build than the line before it: an install ended that process or that gap (19 of the 75; HISTORY.md, 15 Nov 2026).
-- **Don't split the log per version.** Lines are stamped `[issun <version> / app <build>]`; group them later.
+- **A gap isn't proof iOS killed the app.** Rule out the phone being off and the app not reopened after a reboot first. **If the new process reports a smaller `devup` than the death line, on its next line or in `/diag`, the phone restarted**, because `systemUptime` goes back only on a reboot. Issun builds before 16 Nov 2026 don't check this and write "it died". `local/reboot_census.ps1` sorts every line.
+- Also discount the three wrong lines where the next process had started before the gap: the line of 14 Sept 2026 at 14:59, which is logged twice, and those of 16 Oct 2026 at 21:56:52 and 8 Nov 2026 at 16:11:50 (HISTORY.md, 16 Nov 2026). Discount any "it died" whose stamp names a newer app build than the line before it, because an install ended that process or that gap (HISTORY.md, 15 Nov 2026).
+- **Don't split the log per version.** Lines are stamped `[issun <version> / app <build>]`, so group them later.
 
 ## Artwork
 
-1. **Catalog ID** (`store_id`): exact lookup. The normal path.
-2. **JPEG from the phone** (`artwork_b64`), for tracks with no catalog ID: cached under a hash, served at `/art/<hash>.jpg`. Never yet run for real.
-3. **Fuzzy iTunes Search**: best effort, floor 0.35 (`ArtMinScore`, locked by the owner). An `[art] weak match` line means the phone sent no store ID.
+1. **Catalog ID** (`store_id`), an exact lookup. It's the normal path.
+2. **JPEG from the phone** (`artwork_b64`), for tracks with no catalog ID. Issun caches it under a hash and serves it at `/art/<hash>.jpg`. It has never run on a device.
+3. **Fuzzy iTunes Search**, best effort, with a floor of 0.35 (`ArtMinScore`, locked by the owner). An `[art] weak match` line means the phone sent no store ID.
 
 The phone sends the JPEG once per track, and Issun reuses the file on disk. When `MPMediaItemArtwork.image(at:)` returns nil for a streamed song, `NowPlayingMonitor` tries the artwork's `bounds` size, then iTunes Lookup by store ID (device region, once per track, 60 s back-off, dropped if the song changed). That lookup is the only request Ammy makes to anything but the endpoint.
 
 ## The explicit badge
 
-The title's `Text` ends with a space and `e.square.fill` at `.imageScale(.small)`, in the title's own colour, nothing more (the owner's choice). The push says `explicit: true` only: `isExplicitItem`'s false can mean unrated. `explicit` is compared beside `Track.key`, so switching between clean and explicit editions pushes at once and restarts the marquee.
+The title's `Text` ends with a space and `e.square.fill` at `.imageScale(.small)`, in the title's own colour, with no other styling, by the owner's choice. The push says `explicit: true` only, because `isExplicitItem`'s false can mean unrated. `explicit` is compared beside `Track.key`, so switching between clean and explicit editions pushes at once and restarts the marquee.
 
 ## The Now Playing row
 
-Matched to the Lock Screen's player; the measurements and sources are in HISTORY.md under "The Now Playing row's proportions" and Open work item 10.
+The row copies the Lock Screen's player, and `AmmyApp.swift` says where each number was measured. HISTORY.md has the measurements under "The Now Playing row's proportions" and Open work item 10.
 
-- **Artwork 57 pt**, a constant because the Lock Screen's is a literal (re-measure after major iOS releases). Covers are downsampled with ImageIO to the drawn pixels, and fitted, not cropped. Nothing playing: a plain `tertiarySystemFill` square.
-- **14 pt** from the artwork to the card's side, top and bottom, and 12 pt to the text, on every iPhone. The row pads by the difference from the list's measured insets, read once they've been still for 150 ms. Not `listRowInsets`: a zero vertical one had no effect.
-- **Corner**: 26 pt (the section's measured radius) less the average of the measured side and top gaps, never below 6. 12 pt with 14 and 14.
-- Title Headline, artist Body, 17 pt each, one line each.
-- **Scrolling** (`MarqueeLine`), Music's own: hold 3 s, scroll at 30 pt/s until the repeat takes the text's place, the whole loop through ease-in-ease-out; 32 pt gap; 20 pt fades, the leading one only over the copy that's leaving. Title and artist share one loop, sized by the longer travel. Stopped in the background, off under Reduce Motion. `scripts/measure_marquee.py` measures a recording.
+- The artwork is **57 pt**, a constant because the Lock Screen's is a literal, to measure again after major iOS releases. Covers are scaled to fit inside it. With nothing playing it's a plain `tertiarySystemFill` square.
+- It's **14 pt** from the card's side, top and bottom, and 12 pt from the text, on every iPhone. The row pads by the difference from the list's measured insets, because a zero vertical `listRowInsets` had no effect. The corner follows from the section's measured radius, 26 pt.
+- The title is Headline and the artist is Body, 17 pt and one line each.
+- **Scrolling** (`MarqueeLine`) is Music's own: a 3 s hold, then 30 pt/s, with the whole loop through ease-in-ease-out. Title and artist share one loop. It stops in the background and is off under Reduce Motion. `scripts/measure_marquee.py` measures a recording.
 
 ## Clickable presence
 
@@ -186,17 +189,17 @@ Matched to the Lock Screen's player; the measurements and sources are in HISTORY
 | `state_url` | the artist line | `artistViewUrl` |
 | `large_url` | the cover art | `collectionViewUrl`, with `?i=` stripped |
 
-Filled **only from the exact store-ID lookup, never fuzzy matching**. One link per artist isn't possible over RPC (tested 14 Nov 2026; design library, `discord/rich-presence-card/`). The album line (`large_text`) stays off, the owner's choice.
+They are filled **only from the exact store-ID lookup, never from fuzzy matching**. One link per artist isn't possible over RPC (tested 14 Nov 2026, design library `discord/rich-presence-card/`). The album line (`large_text`) stays off, the owner's choice.
 
 ## Build and deploy
 
-Push to `main` runs `.github/workflows/publish-source.yml`, unless the push touches only `**.md`, `scripts/**` or `source.config.json`. It calls `build-ipa.yml` on `macos-26`, which builds the app unsigned for SideStore to sign, with build number `git rev-list --count HEAD`. Then it cuts a GitHub Release `v<version>-b<build>` and adds the build to Kayden's Source in the private kaydenpmd/apps repository, which Cloudflare Pages deploys to `apps.kaydenpmd.net`. It pushes there with the deploy key in the `SOURCE_DEPLOY_KEY` secret, created 6 Dec 2026, which can push to kaydenpmd/apps and nothing else. Running `build-ipa.yml` from the Actions tab builds without releasing.
+A push to `main` runs `.github/workflows/publish-source.yml`, unless the push touches only `**.md`, `scripts/**` or `source.config.json`. It calls `build-ipa.yml` on `macos-26`, which builds the app unsigned for SideStore to sign, with the build number `git rev-list --count HEAD`. Then it cuts a GitHub Release `v<version>-b<build>` and adds the build to Kayden's Source in the private kaydenpmd/apps repository, which Cloudflare Pages deploys to `apps.kaydenpmd.net`. It pushes there with the deploy key in the `SOURCE_DEPLOY_KEY` secret, which can push to kaydenpmd/apps and nothing else. Running `build-ipa.yml` from the Actions tab builds without releasing.
 
-**Pushing to main is releasing.** The newest commit's message, minus trailers, becomes the release notes and SideStore's What's New. kaydenpmd/apps' `build_source.py` joins a paragraph's lines into one for SideStore (`reflow()`, 18 Nov 2026).
+**Pushing to main is releasing.** The newest commit's message, minus trailers, becomes the release notes and SideStore's What's New. kaydenpmd/apps' `build_source.py` joins a paragraph's lines into one for SideStore (`reflow()`).
 
-The repo is public because macOS minutes bill at 10× on private repos.
+The repository is public because GitHub counts each macOS minute as ten on a private one.
 
-Install path is **SideStore** (needs only iTunes); AltStore works for those who have it, but nobody is sent to get it. Free accounts expire in 7 days; a paid account makes it 365 for that account only.
+The install path is **SideStore**, which needs only iTunes. AltStore works for those who have it, but nobody is sent to get it. An app signed with a free account expires in 7 days, and a paid account makes it 365 for that account only.
 
 ## The site
 
@@ -204,45 +207,42 @@ Since 6 Dec 2026 the site at `apps.kaydenpmd.net` and its `source.json` are in t
 
 ## The receiver on the PC
 
-Issun, at `%LOCALAPPDATA%\Programs\Issun\Issun.exe`, started in the tray from the HKCU Run key, settings in `%APPDATA%\Issun\settings.json`. Since 12 Nov 2026 it has been replaced often by local publishes of Issun's `main` (`tools/install-local.ps1` there); each earlier build is kept beside it as `Issun.exe.b<build>.bak`. **Updating stops the receiver for a few seconds, so get a yes first**; the procedure is Issun's CLAUDE.md, "Updating the installed copy".
+Issun is at `%LOCALAPPDATA%\Programs\Issun\Issun.exe`. It starts in the tray from the HKCU Run key, and its settings are in `%APPDATA%\Issun\settings.json`. An update follows Issun's CLAUDE.md, "Updating the installed copy" (`tools/install-local.ps1` there), which keeps the build it replaced beside it as `Issun.exe.b<build>.bak`. **Updating stops the receiver for a few seconds, so get a yes first.**
 
 - **The key** comes from Issun (first run or **New key**) and must match the app's **Key** field. Ammy keeps it in the Keychain, readable on that phone only (`ReceiverKey.swift`). It can't be read from a backup, and a new phone needs it scanned or typed again.
-- Issun builds in one Discord application ID (the owner's, named Issun), so nobody makes their own. Its name shows only when a source sends no `activity_name`.
+- Issun builds in one Discord application ID, the owner's, named Issun, so nobody makes their own. Its name shows only when a source sends no `activity_name`.
 - **Public read** (`PublicRead`, off by default) serves `GET /now-playing` with no key and with CORS.
-- Listens on **127.0.0.1 only**; Funnel is the only way in. Issun's address is Tailscale's: its Public address override was removed (build 127).
-- Gap logging exists to answer whether iOS kills the app; it separates phone-silent from receiver-down so a PC reboot isn't counted as a death.
+- Issun listens on **127.0.0.1 only**, and Funnel is the only way in. Its address is Tailscale's.
+- Gap logging exists to answer whether iOS kills the app. It separates phone-silent from receiver-down, so a PC reboot isn't counted as a death.
 
 ## When Ammy can't connect
 
-1. Check Issun answers locally (`127.0.0.1:8787/health`).
-2. Look up the ts.net name with DNS-over-HTTPS (Google, Cloudflare). **On NXDOMAIN, toggle Funnel**; the record comes back in seconds:
+1. Check that Issun answers locally (`127.0.0.1:8787/health`).
+2. Look up the ts.net name with DNS-over-HTTPS (Google, Cloudflare). **On NXDOMAIN, toggle Funnel**, and the record comes back in seconds:
    ```
    tailscale funnel --https=443 off
    tailscale funnel --bg --https=443 localhost:8787
    ```
-   Resolvers can cache the NXDOMAIN for five minutes; on the phone, Airplane Mode on and off clears it.
-3. If the name resolves but check-host.net still gets "Broken pipe" after a minute or two, it's the 24 Sept failure (Funnel stops serving while saying "Funnel on"); a reboot fixed it.
+   Resolvers can cache the NXDOMAIN for five minutes. On the phone, Airplane Mode on and off clears it.
+3. If the name resolves but check-host.net still gets "Broken pipe" after a minute or two, it's the failure of 24 Sept 2026, when Funnel stopped serving while saying "Funnel on". A reboot fixed it.
 
-**Test from outside, never from the PC**, whose lookups of its own name are answered with the tailnet address. check-host.net agrees with the phone; Claude's web fetcher has got through when nothing else could, so don't trust it alone. Funnel setup needs `--bg` (or it dies with the shell), MagicDNS, HTTPS certificates and the `funnel` attribute. Turn off "Auto-generate from OS hostname" so renaming the PC doesn't move the address.
+**Test from outside, never from the PC**, whose lookups of its own name are answered with the tailnet address. check-host.net agrees with the phone. Claude's web fetcher has got through when nothing else could, so don't trust it alone. Funnel needs `--bg`, or it stops when the shell closes, and it needs MagicDNS, HTTPS certificates and the `funnel` attribute. Turn off "Auto-generate from OS hostname", so renaming the PC doesn't move the address.
 
 ## Where things stand
 
-As of 16 Nov 2026. Ammy 184 is on the owner's phone (installed 14 Nov 2026); Issun is a local build of its `main` (ask `/version`).
+**On the owner's phone.** The last build seen there is 184, installed on 14 Nov 2026. It last checked in with Issun on 21 Nov 2026 at 22:59, and nothing has checked in since (Issun's `uptime.log`, read on 6 Dec 2026), so nobody has seen build 274 run. From 16 Nov 2026 to that check-in, the log's verdicts on 184's gaps were four phone restarts, one "it died" (21 Nov 2026, 00:59) and five "the path failed, not the app".
 
-**Deaths.** Since 1 Nov 2026: seven on the same boot, the last three on the night of 13 to 14 Nov (build 177), and eight phone restarts, which end the app too and leave it closed until it's opened. The phone's journal (14 Nov 2026) showed most deaths follow an interruption that freezes the app before it can restart the silence. Build 181's restart at `.began` answers that, and on 15 Nov 2026 the journal showed it working on the phone: `engine stopped, trying`, `playing again after 0 failed tries, down 0s`, then `still playing` at +1 s and +3 s.
-184 hasn't died: its first process ran 42.6 hours, through 31 interruptions, until the phone restarted at about 22:36 on 15 Nov 2026.
+**The next step is to read Issun's log when the phone checks in again.** On a death line, check `devup` first. A death's `[keepalive] journal:` lines show how far it got. If deaths end between `.began` and a restart's outcome, that's the evidence for a short background-task hold, built with the lab's guards.
 
-**Next: keep reading Issun's log on 184.** On a death line, check `devup` first. A death's `[keepalive] journal:` lines show how far it got. If deaths end between `.began` and a restart's outcome, that's the evidence for a short hold, built with the lab's guards. Still unknown: what the owner was doing on the phone at 23:58, 01:19 and 01:47 on 13 to 14 Nov 2026, which would name the interrupter.
-
-**Not yet seen on a device**, as of the notes. Each of these was checked only in the simulator or not at all:
+**Not yet seen on a device.** Each of these was checked only in the simulator or not at all:
 - the bar above the keyboard (fixed 12 Nov 2026), and iPad's floating and hardware keyboards
-- Picture in Picture resting above the bar (build 208); the iPhone simulators only show PiP on device types given the iPad's PiP flags
+- Picture in Picture above the bar (build 208). The iPhone simulators show PiP only on device types given the iPad's PiP flags
 - the buttons at the wide button's placement, and wider and 10 pt above the keyboard while typing (build 212)
 - History's 36 pt of room at the foot of the page (build 158)
 - the copy of the bar sliding with the page to History (build 156)
-- VoiceOver's "Now Playing" (build 164), not yet heard
+- VoiceOver's "Now Playing" (build 164)
 - the explicit E at small scale, and whether `isExplicitItem` is set for streamed catalog tracks
-- the shared title and artist marquee (build 148): record a long title in Ammy's row and run `scripts/measure_marquee.py`
+- the shared title and artist marquee (build 148). Record a long title in Ammy's row and run `scripts/measure_marquee.py`
 - QR scanning, and scanning Issun's code
 - the new icon in SideStore
 - the bar's distance from the edge by touch, on a Face ID phone and the SE
@@ -251,31 +251,31 @@ As of 16 Nov 2026. Ammy 184 is on the owner's phone (installed 14 Nov 2026); Iss
 
 ## Scanning a receiver's QR code
 
-The **Scan QR Code** row under URL and Key opens VisionKit's scanner (`CodeScanner.swift`). A code holding `{"endpoint": "...", "key": "..."}` fills whichever fields it holds and closes the sheet. A code with neither, or a non-https endpoint, is ignored and logged. Plain JSON, not a link, so neither app names the other. Hidden where VisionKit can't scan. `NSCameraUsageDescription` is the owner's wording and must match `source.config.json`'s `appPermissions`.
+The **Scan QR Code** row under URL and Key opens VisionKit's scanner (`CodeScanner.swift`). A code holding `{"endpoint": "...", "key": "..."}` fills whichever fields it holds and closes the sheet. A code with neither, or with an endpoint that isn't https, is ignored and logged. The code is plain JSON, not a link, so neither app names the other. The row is hidden where VisionKit can't scan. `NSCameraUsageDescription` is the owner's wording and must match `source.config.json`'s `appPermissions`.
 
 ## Open work
 
-1. **Shippable to others.** A stranger needs three accounts (Discord, Tailscale, Apple) and about eight steps; autostart is Windows-only. Issun is the self-provisioning receiver.
-2. **Shortcuts relaunch automations**: rebuild only if the app still dies. Recipe in HISTORY.md, Open work item 2: `Get Current App` first, `GET /status` with the key, if `stale` and not locked, `Open App [Ammy]` then `Open App [Current App]`. Triggers are per-device and can't be shared. `ammy://notify` opens the app like `Open App`, but a connection failure arrives as a notification.
-3. **`Is Running` is unverified.** Test it against a real death, not a force quit.
-4. **Distribution, decided 10 Sept 2026 and still standing; the facts were checked again on 25 Nov 2026** (HISTORY.md, that date). An unsigned IPA from CI, installed however people like. Floor iOS 26 (`safeAreaBar`).
-   - **The keepalive is what keeps Ammy off the App Store.** Silence under the `audio` background mode breaks guideline 2.5.4 (unchanged through the 16 Oct 2026 update), and guideline 2.5.19 (16 Oct 2026) makes hiding a feature from review grounds for ending the developer account. Nothing else sanctioned follows Music from the background, with one candidate: iOS 26's continued processing task (`BGContinuedProcessingTask`), which the system shows as a Live Activity the user can stop. An Apple engineer (Aug 2026, Developer Forums thread 840384) described a Start button keeping an app awake with it as a use App Review minds less than the audio mode, with progress reported about every 30 s, and said a phone in normal use will often end the task. A lab build tries it: branch `continued-task-lab`, build 241, which reports its version as "1.0 (241) lab" (HISTORY.md, 27 Nov 2026). The owner set installing it aside on 4 Dec 2026. Its IPA predates build 274's move of the key to the Keychain, so rebuild the branch on main before it goes on a phone (HISTORY.md, 4 Dec 2026). Its Live Activity says "Sending to Endpoint", which the owner has seen and not yet OK'd. Not taken through review. Scrobblers on the store advertise live background detection all the same (Scrobblie, FastScrobbler), by means they don't publish; untested here.
-   - **Any upload to Apple, TestFlight included,** needs a privacy manifest and `device_uptime_s` out of the push: boot time may not leave the device. Apple's Media Player page also says not to gather what the user plays for anything but playback in the app.
-   - **Ending the seven-day signing costs the US$99 a year membership whichever way:** the paid ID in SideStore (365 days, no three-app limit), TestFlight internal testing (not reviewed, builds last 90 days, testers need an App Store Connect role, 50 invited at most on an individual account), or ad hoc builds signed in CI (100 phones a year; installing one over the air is untested on iOS 27). The owner said "not now" to TestFlight on 25 Nov 2026.
-   - AltStore PAL is the wrong audience (EU, Japan, Brazil), and its notarization applies 2.5.4 too.
-   - A different sender through Apple Music's API is weaker than it looked: no now-playing endpoint and no position, plays are reported missing, and Apple's engineers say the user's token isn't to be shared across devices.
-5. **tvOS**: the reading side ports (tvOS 14+); whether the keepalive survives is unknown. Test with a stub target.
-6. **Last.fm, an idea (1 Dec 2026).** The owner wants to integrate Last.fm with Ammy or Issun "somehow". Nothing is designed yet. Possible shapes: scrobble what Ammy sees playing (Last.fm's now-playing update, then a scrobble once a track has played long enough), and/or show Last.fm stats or now-playing in Issun's Discord card. Open questions: where it lives (Ammy, Issun, or both; Issun already receives every play over the push, so it could scrobble from the PC without changing the phone), and auth (a Last.fm API key and the user's session key from Last.fm's sign-in flow, kept in the Keychain or in Issun's settings). For any App Store upload, see item 4: Apple's Media Player page limits using what the user plays for anything but playback.
-7. **A look audit of the app's own screens, chosen and not started.** On 28 Nov 2026 the owner chose a CI simulator run to capture Ammy's and Albums' screens, which are then measured against Apple's apps, as the site was on 27 Nov 2026. The branch `wide-bar-check` has a workflow and UI tests to start from. The plan is in `C:\Users\links\Repos\Kayden's PC\HISTORY.md`, 2 Dec 2026.
+1. **Shippable to others.** A stranger needs three accounts (Discord, Tailscale, Apple) and about eight steps, and autostart is Windows-only. Issun is the self-provisioning receiver.
+2. **Shortcuts relaunch automations**, to rebuild only if iOS still kills the app. HISTORY.md, Open work item 2, has the recipe: `Get Current App` first, then `GET /status` with the key, and if it's `stale` and the phone isn't locked, `Open App [Ammy]` and then `Open App [Current App]`. Triggers are per device and can't be shared. `ammy://notify` opens the app as `Open App` does, but a connection failure arrives as a notification.
+3. **`Is Running` is unverified.** Test it against a real death, because a force quit doesn't count as one.
+4. **Distribution**, decided on 10 Sept 2026 and checked again on 25 Nov 2026 (HISTORY.md, that date): an unsigned IPA from CI, installed however people like, with a floor of iOS 26 (`safeAreaBar`).
+   - **The keepalive is what keeps Ammy off the App Store.** Silence under the `audio` background mode breaks guideline 2.5.4, and guideline 2.5.19 (16 Oct 2026) makes hiding a feature from review grounds for ending the developer account. The one sanctioned candidate is iOS 26's continued processing task (`BGContinuedProcessingTask`), which the system shows as a Live Activity the user can stop. A lab build tries it, on branch `continued-task-lab`, build 241, which shows its version as "1.0 (241) lab" (HISTORY.md, 27 Nov 2026). The owner set installing it aside on 4 Dec 2026. Rebuild it on main before it goes on a phone, because its IPA predates the key's move to the Keychain (HISTORY.md, 4 Dec 2026). Its Live Activity says "Sending to Endpoint", which the owner has seen and not yet OK'd. Nobody has taken it through review.
+   - **Any upload to Apple, TestFlight included,** needs a privacy manifest and `device_uptime_s` out of the push, because boot time may not leave the device. Apple's Media Player page also says not to gather what the user plays for anything but playback in the app.
+   - **Ending the seven-day signing costs the US$99 a year membership whichever way:** the paid ID in SideStore, TestFlight internal testing, or ad hoc builds signed in CI. The owner said "not now" to TestFlight on 25 Nov 2026.
+   - AltStore PAL is the wrong audience (the EU, Japan and Brazil), and its notarization applies 2.5.4 too.
+   - A sender that uses Apple Music's API instead has no now-playing endpoint and no position, and Apple's engineers say the user's token isn't to be shared across devices.
+5. **tvOS.** The reading side ports to tvOS 14 and later. Whether the keepalive keeps running there is unknown. Test it with a stub target.
+6. **Last.fm, an idea.** On 1 Dec 2026 the owner asked for Last.fm in Ammy or Issun "somehow". Nothing is designed yet. HISTORY.md, 1 and 6 Dec 2026, has the possible designs and the open questions. Issun already receives every play over the push, so it could scrobble from the PC without changing the phone.
+7. **A look audit of the app's own screens, chosen and not started.** On 28 Nov 2026 the owner chose a CI simulator run to capture Ammy's and Albums' screens, which are then measured against Apple's apps. The branch `wide-bar-check` has a workflow and UI tests to start from. The plan is in `C:\Users\links\Repos\Kayden's PC\HISTORY.md`, 2 Dec 2026.
 
 ## Working with the owner
 
-Limited coding experience: comfortable running commands and reading output, not writing code. Concise, concrete instructions. Give **one command at a time** and wait for output.
+The owner has limited coding experience, and is comfortable running commands and reading output but not writing code. Give concise, concrete instructions, **one command at a time**, and wait for the output.
 
-The repo is at `C:\Users\links\Repos\Ammy`. Edit files in place, and **run git yourself** (status, commit, push) and report what it printed; `.github/workflows/` is an ordinary file here.
+The repository is at `C:\Users\links\Repos\Ammy`. Edit files in place, **run git yourself** (status, commit, push), and report what it printed. `.github/workflows/` is an ordinary folder here.
 
-**Pushing uses the GitHub CLI's sign-in**: `~/.gitconfig` hands github.com to `gh` (`gh auth setup-git`, run by the owner on 15 Nov 2026), so a plain `git push` works. If one ever fails with "could not read Username", check `gh auth status` first.
+**Pushing uses the GitHub CLI's sign-in.** `~/.gitconfig` hands github.com to `gh` (`gh auth setup-git`), so a plain `git push` works. If one fails with "could not read Username", check `gh auth status` first.
 
-Under Cowork only (not Claude Code): its shell can't run git safely on this folder and can't touch `.github/workflows/`, so edit with file tools and hand over the git lines.
+Under Cowork only, not Claude Code, the shell can't run git safely on this folder and can't touch `.github/workflows/`. There, edit with file tools and hand over the git lines.
 
-**Verify, don't assert.** Read the file, the log, the API. When the owner says something works, believe them and go look. GitHub's tree and contents API have served stale listings here; fetch `raw.githubusercontent.com` instead.
+**Verify, don't assert.** Read the file, the log or the API. When the owner says something works, believe them and go and look. GitHub's tree and contents API have served stale listings here, so fetch `raw.githubusercontent.com` instead.

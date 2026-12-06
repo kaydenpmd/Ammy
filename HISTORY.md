@@ -1008,3 +1008,50 @@ Albums' key here, "Albums CI: publish to source.json" of 25 Oct 2026, was delete
 CLAUDE.md's two lines for the global rules of 5 Dec 2026, left uncommitted that day, went in with this change. They say the listing's text and the site's prose are Claude's to write, and interface text goes out without the owner checking the wording.
 
 Later the same day, at the owner's request, Claude deleted the old Pages project `ammy` and its 255 deployments, as kaydenpmd/apps' `HISTORY.md` describes, so pushes here no longer start a Pages build.
+
+## 6 Dec 2026: the recheck against the current rules
+
+The recheck of 6 Dec 2026 moved what follows here from CLAUDE.md, which every session reads on every turn. It is what CLAUDE.md said that day and no longer says, grouped by the CLAUDE.md section it came from. The rules and the current state stay in CLAUDE.md. Details that the code's own comments give left CLAUDE.md without coming here, such as where each number in the bar and the Now Playing row was measured, and the journal's push fields.
+
+**What it is.** The owner retired relay.py and kaydenpmd.net as an endpoint on 25 Sept 2026. CLAUDE.md quoted them: "kill relay.py it's obsolete", and "stop using kaydenpmd.net across this entire thing in favor of tailscale". The AltStore source stayed on `apps.kaydenpmd.net`: "altstore can stay using my site". CLAUDE.md said the `cloudflared` service was still running on 4 Nov 2026, and it still was on 6 Dec 2026.
+
+**What Ammy is, in anything a user reads.** The listing's subtitle and description, the README and the site's prose were the owner's to write from 3 Nov 2026, and have been Claude's since 5 Dec 2026. The subtitle, "Send your music somewhere", is the owner's, from 25 Nov 2026. Interface text became Claude's to write by the platform's rules on 26 Nov 2026, as a trial, and has gone out without the owner checking the wording since 5 Dec 2026. CLAUDE.md listed what was still unwritten: `localizedDescription` was empty, the README was the name only, and the site had its buttons and the facts it reads from `source.json`. The listing's old accent colour, Discord's blurple, came from the old framing.
+
+**The icon.** Issun's icon has been white on Discord blurple since 14 Nov 2026.
+
+**The bottom bar.**
+- The large title's jump was seen fixed on the owner's SE in build 150.
+- `BarRoom` has given the page the bar's room since build 208. Builds 158 to 201 used `.safeAreaPadding(.bottom, barHeight)`, the same room for the Form but inside SwiftUI only.
+- Read without ignoring the keyboard, `bottomSafeArea` put the bar behind the keyboard from build 77 to 172.
+- The buttons moved to the wide button's placement in build 212, the owner's choice of 19 Nov 2026: "bottom button no keyboard: match the higher more narrow standard you found / bottom button with keyboard: same width but 10 points above the keyboard / same for split buttons". On Apple's sign-in page the keyboard covers the wide button, so `keyboardGap` copies the bottom search bar. After the first pictures the owner said "let's make em the previous wider width when the keyboard is up", so `keyboardSideGap` is 21 pt, the bar's width until build 208. The width changes with the keyboard's own animation. Until build 208 the bar was 21 pt from the sides, the bottom and the keyboard, the floating tab bar's distance.
+- Picture in Picture has stayed above the bar since build 208.
+
+**The main screen.** On 2 Nov 2026 the owner chose "Option 1", no section headers under the large title, and build 158 had it. VoiceOver has read "Now Playing" on the song card since build 164.
+
+**The keepalive.** A refused `engine.start` has made the next try build a fresh engine since build 167. Since build 181, `.began` itself tries a restart at once and at +1 and +3 s.
+
+**Diagnostics.** The phone's journal dates from build 167, and Issun prints it from build 48 on. Issun has written "updated, <old> -> <new>" since 15 Nov 2026 and "the phone restarted, devup <old>s -> <new>s" since 16 Nov 2026. Of the 75 "it died" lines up to 16 Nov 2026, 23 were phone restarts, and 19 named a newer app build than the line before them (the entries of 15 and 16 Nov 2026).
+
+**Build and deploy.** The deploy key in `SOURCE_DEPLOY_KEY` was made on 6 Dec 2026, and `reflow()` came into `build_source.py` on 18 Nov 2026.
+
+**The receiver on the PC.** From 12 Nov 2026 the installed Issun was replaced often by local publishes of Issun's `main` (`tools/install-local.ps1` there), and each earlier build was kept beside it as `Issun.exe.b<build>.bak`. On 6 Dec 2026 the folder held only `Issun.exe`, because the 31 kept builds went to the Recycle Bin on 2 Dec 2026 (`C:\Users\links\Repos\Kayden's PC\HISTORY.md`, that date). Issun's address has been Tailscale's since build 127 removed its Public address override. The owner ran `gh auth setup-git` on 15 Nov 2026.
+
+**Where things stand.** From 16 Nov 2026 until the recheck, CLAUDE.md said this. Ammy 184 was on the owner's phone, installed on 14 Nov 2026, and Issun was a local build of its `main`.
+
+- Deaths since 1 Nov 2026: seven on the same boot, the last three on the night of 13 to 14 Nov (build 177), and eight phone restarts, which end the app too and leave it closed until it's opened.
+- The phone's journal of 14 Nov 2026 showed that most deaths follow an interruption that freezes the app before it can restart the silence. Build 181's restart at `.began` answers that, and on 15 Nov 2026 the journal showed it working on the phone: `engine stopped, trying`, `playing again after 0 failed tries, down 0s`, then `still playing` at +1 s and +3 s.
+- 184 hadn't died. Its first process ran 42.6 hours, through 31 interruptions, until the phone restarted at about 22:36 on 15 Nov 2026.
+- The next step was to keep reading Issun's log on 184. It was still unknown what the owner was doing on the phone at 23:58, 01:19 and 01:47 on 13 to 14 Nov 2026, which would name the interrupter.
+
+**Open work.** Item 4, distribution, also said:
+
+- Guideline 2.5.4 was unchanged through the update of 16 Oct 2026.
+- Nothing else sanctioned follows Music from the background, with one candidate, the continued processing task.
+- In Developer Forums thread 840384 (Aug 2026), an Apple engineer said App Review minds a Start button that keeps an app awake with that task less than the audio mode, that progress is reported about every 30 s, and that a phone in normal use will often end the task.
+- Scrobblers on the App Store advertise live background detection all the same (Scrobblie, FastScrobbler), by means they don't publish. Nobody has tested them here.
+- The paid ID in SideStore gives 365 days and no three-app limit. TestFlight internal testing isn't reviewed, its builds last 90 days, its testers need an App Store Connect role, and an individual account invites 50 at most. Ad hoc builds signed in CI cover 100 phones a year, and installing one over the air is untested on iOS 27.
+- Plays are reported missing from Apple Music's API.
+
+Item 6, Last.fm, said that one design scrobbles what Ammy sees playing, with Last.fm's now-playing update and then a scrobble once a track has played long enough, and another shows Last.fm stats or now-playing in Issun's Discord card. The open questions were which app has it, Ammy, Issun or both, and how it signs in: a Last.fm API key and the user's session key from Last.fm's sign-in flow, kept in the Keychain or in Issun's settings. For any App Store upload, item 4 applies, because Apple's Media Player page limits using what the user plays to playback.
+
+Item 7, the look audit, said that Ammy's and Albums' screens would be measured against Apple's apps as the site was on 27 Nov 2026.

@@ -1,5 +1,5 @@
 {
-  "_comment": "Ammy's listing in Kayden's Source (apps.kaydenpmd.net), which is built in the private kaydenpmd/apps repository. publish-source.yml puts this 'app' block together with the source-wide settings in that repository's source.config.json, then runs its scripts/build_source.py against its public/source.json. Everything here is applied again on every release, so a typo fixed here goes live with the next one. A push that touches only this file doesn't release (publish-source.yml's paths-ignore); run Publish to AltStore source by hand to publish it sooner. Don't change bundleIdentifier: PUBLISHING.md says why.",
+  "_comment": "This file has Ammy's listing in Kayden's Source, which is built in the private kaydenpmd/apps repository and served at apps.kaydenpmd.net. On every release, publish-source.yml runs that repository's scripts/build_source.py with this file's 'app' block and the source-wide settings from that repository's source.config.json, and the script writes the listing into its public/source.json. So a typo fixed here goes live with the next release. A push that touches only this file doesn't release, because publish-source.yml's paths-ignore lists it. Run Publish to AltStore source by hand to publish it sooner. Don't change bundleIdentifier. PUBLISHING.md says why.",
 
   "app": {
     "name": "Ammy",
