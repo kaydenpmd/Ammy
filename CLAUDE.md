@@ -279,3 +279,21 @@ The repository is at `C:\Users\links\Repos\Ammy`. Edit files in place, **run git
 Under Cowork only, not Claude Code, the shell can't run git safely on this folder and can't touch `.github/workflows/`. There, edit with file tools and hand over the git lines.
 
 **Verify, don't assert.** Read the file, the log or the API. When the owner says something works, believe them and go and look. GitHub's tree and contents API have served stale listings here, so fetch `raw.githubusercontent.com` instead.
+
+## Checked against
+
+The global CLAUDE.md's "Rechecks against new rules" lists the rules. Each line gives the rule's version, the date Ammy was checked against it, and what was left, with the reason. HISTORY.md, "6 Dec 2026: the recheck against the current rules", says what each check found. The code changes from the recheck are on branch `recheck-2026-12-06`, which CI built, and go out with the next release.
+
+- Writing rules for everything Claude writes, 26 Nov 2026: checked 6 Dec 2026, in the notes, the listing, the three latest release notes, the code comments and every log line. Left: HISTORY.md's entries, the commit messages and the published releases stay as written. So do Issun's verdicts quoted in Diagnostics, which are its log text, and KeepAliveJournal's lines, which the notes quote and Issun prints.
+- One line per paragraph, 18 Nov 2026: checked 6 Dec 2026, in the notes, the listing and `project.yml`. Left: `NSAppleMusicUsageDescription` is folded over two lines in `project.yml`, and waits for the owner's answer to the proposal that rewrites it.
+- The `commit-msg` hook with vale-ai-tells, 26 Nov 2026: checked 6 Dec 2026. The hook in `.git/hooks` is the same file as Tuner's, and it stopped a test message with tells.
+- Public-facing text is Claude's to write, 5 Dec 2026: checked 6 Dec 2026. README.md was written. Left: text for the listing's description and for the GitHub About box waits for the owner's yes. The subtitle is the owner's and stays.
+- Interface text, and the rulebook it points to, 5 Dec 2026: checked 6 Dec 2026, in every string people see or hear in `Ammy/`, `project.yml` and the listing. Left: 12 proposed changes wait for the owner's yes, and so do the failure notifications' design and the title "Ammy". "No Internet" stays until the design library has Apple's own text for it.
+- Code gets a check too, 26 Nov 2026: checked 6 Dec 2026. /simplify's four angles went over the code changed since 26 Nov 2026 and the recheck's own changes.
+- The review skills, 26 Nov 2026: checked 6 Dec 2026, with SwiftUI Pro and Swift Concurrency Pro over `Ammy/`. The low findings that the review of 27 Nov 2026 left open are fixed. Left: VoiceOver's name for the explicit E waits for the owner's yes. History's rows as `Label`, the Failures filter's empty state and the label weight wait for the look audit. The findings that the 27 Nov review rejected stay rejected, for its reasons.
+- A project's CLAUDE.md is the present; HISTORY.md is the past, 15 Nov 2026: checked 6 Dec 2026. CLAUDE.md's history moved to HISTORY.md.
+- Log everything during development, 15 Nov 2026: checked 6 Dec 2026. On the branch, Ammy writes everything it does to `ammy.log` through a copy of Tuner's `LogFile.swift`. Left: a way to read the file off the phone waits for the owner's yes.
+- Keep every project level, 26 Nov 2026: checked 6 Dec 2026, against Tuner's iPhone app, Albums and Issun. Ammy took Tuner's log file, and Albums' lookup rules and cover sizing. Left: Tuner's close button and Open Settings button wait for the owner's yes. Albums stops its lookups when it's offline, and Ammy doesn't need to, because nothing waits on its lookup.
+- Follow existing design standards, 28 Nov 2026: checked 6 Dec 2026, against the code and the design library. The cover's hairline, the empty square and the icon follow the rule. Left: two icon changes wait for the owner's yes, and the look audit of the screens is still to do (Open work, item 7).
+- Flags instead of values, 24 Sept 2026: checked 6 Dec 2026. Left: two proposed changes wait for the owner's yes. The spacings of 2 and 4, the 18 pt symbol column and the glass blend of 8 wait for the look audit.
+- Artifacts look like iOS pages, 26 Nov 2026: doesn't apply. Ammy has no artifacts.
