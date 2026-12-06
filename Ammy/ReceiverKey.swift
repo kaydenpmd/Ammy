@@ -1,8 +1,5 @@
 import Foundation
-import os
 import Security
-
-private let log = Logger(subsystem: "com.local.ammy", category: "key")
 
 /// Keeps the Key field's value between launches, in the Keychain, as a
 /// generic password that only this phone can decrypt, once it has been
@@ -34,7 +31,7 @@ enum ReceiverKey {
     static func load() -> String {
         let defaults = UserDefaults.standard
         if let old = defaults.string(forKey: defaultsName) ?? defaults.string(forKey: oldDefaultsName) {
-            log.notice("moving the key from UserDefaults to the Keychain (\(old.count, privacy: .public) characters)")
+            LogFile.write("[key] moving a key of \(old.count) characters from UserDefaults to the Keychain")
             save(old)
             return old
         }
@@ -45,7 +42,7 @@ enum ReceiverKey {
         var result: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
         if status == errSecItemNotFound {
-            log.notice("no key saved")
+            LogFile.write("[key] no key saved")
             return ""
         }
         guard status == errSecSuccess,
@@ -53,10 +50,10 @@ enum ReceiverKey {
               let key = String(data: data, encoding: .utf8)
         else {
             let why = describe(status)
-            log.error("couldn't read the key from the Keychain: \(why, privacy: .public)")
+            LogFile.write("[key] couldn't read the key from the Keychain. \(why)")
             return ""
         }
-        log.notice("read the key from the Keychain (\(key.count, privacy: .public) characters)")
+        LogFile.write("[key] read a key of \(key.count) characters from the Keychain")
         return key
     }
 
@@ -78,22 +75,22 @@ enum ReceiverKey {
         }
         guard status == errSecSuccess else {
             let why = describe(status)
-            log.error("couldn't save the key in the Keychain, so UserDefaults keeps it: \(why, privacy: .public)")
+            LogFile.write("[key] couldn't save the key in the Keychain, so UserDefaults keeps it. \(why)")
             UserDefaults.standard.set(key, forKey: defaultsName)
             return
         }
         UserDefaults.standard.removeObject(forKey: defaultsName)
         UserDefaults.standard.removeObject(forKey: oldDefaultsName)
         if key.isEmpty {
-            log.notice("removed the key from the Keychain")
+            LogFile.write("[key] removed the key from the Keychain")
         } else {
-            log.notice("saved the key in the Keychain (\(key.count, privacy: .public) characters)")
+            LogFile.write("[key] saved a key of \(key.count) characters in the Keychain")
         }
     }
 
     /// A Keychain result code with the system's words for it.
     private static func describe(_ status: OSStatus) -> String {
         let words = SecCopyErrorMessageString(status, nil) as String? ?? "no description"
-        return "\(status), \(words)"
+        return "Error \(status), \(words)"
     }
 }

@@ -37,6 +37,22 @@ enum PushOutcome {
         return false
     }
 
+    /// What the log file says about a push. It gives the exact status or
+    /// error code, which `summary` groups under one phrase.
+    var logDescription: String {
+        switch self {
+        case .delivered:
+            return "delivered"
+        case .refused(let status, let fromRelay):
+            return "refused with status \(status), \(fromRelay ? "with" : "without") \(PresenceRelay.relayHeader)"
+        // push() returns this before anything is sent. See `explanation`.
+        case .unreachable(.cannotDecodeRawData):
+            return "not sent, because the body couldn't be encoded as JSON"
+        case .unreachable(let code):
+            return "failed with URLError \(code.rawValue), \(summary)"
+        }
+    }
+
     /// Title of every failure the person is told about, popup and
     /// notification alike. It used to be "Ammy Stopped", which named the same
     /// event less precisely. Every one of these is the connection failing, and
@@ -179,7 +195,7 @@ actor PresenceRelay {
 
     /// Set by the relay on every response. Its presence is the only reliable
     /// way to tell the relay's own reply from one made on its behalf.
-    private static let relayHeader = "X-Ammy-Relay"
+    fileprivate static let relayHeader = "X-Ammy-Relay"
     private let endpoint: URL
     private let key: String
     private let session: URLSession
@@ -321,6 +337,7 @@ actor PresenceRelay {
             if artworkSentFor != track.key, let jpeg = track.artworkJPEG {
                 body["artwork_b64"] = jpeg.base64EncodedString()
                 artworkAttachedFor = track.key
+                LogFile.write("[push] this push has the cover, \(jpeg.count / 1024) KB")
             }
         }
 

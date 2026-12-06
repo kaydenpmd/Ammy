@@ -35,9 +35,17 @@ final class SilenceWatchdog {
     private var authorized = false
 
     /// Ask once. Safe to call on every start, because iOS only prompts the first time
-    /// and returns the existing answer afterwards.
+    /// and returns the existing answer afterwards. The answer goes in the log
+    /// file, so a notice that never came can be told from one that wasn't
+    /// allowed.
     func requestAuthorizationIfNeeded() async {
-        authorized = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
+        do {
+            authorized = try await center.requestAuthorization(options: [.alert, .sound])
+            LogFile.write("[notifications] \(authorized ? "allowed" : "not allowed")")
+        } catch {
+            authorized = false
+            LogFile.write("[notifications] couldn't ask to send notifications. \(error.localizedDescription)")
+        }
     }
 
     /// Push the deadline back. Call after every successful push, including
@@ -62,7 +70,11 @@ final class SilenceWatchdog {
             trigger: UNTimeIntervalNotificationTrigger(timeInterval: Self.delay, repeats: false)
         )
 
-        center.add(request, withCompletionHandler: nil)
+        center.add(request) { error in
+            if let error {
+                LogFile.write("[notifications] couldn't schedule the notice for a silence. \(error.localizedDescription)")
+            }
+        }
     }
 
     /// Report that the session ended on its own, right now.
@@ -78,7 +90,10 @@ final class SilenceWatchdog {
     /// Only the last sentence differs. Opening Ammy is what retries from
     /// here, because coming to the front restarts a session that failed.
     func reportFailure(_ notice: FailureNotice) {
-        guard authorized else { return }
+        guard authorized else {
+            LogFile.write("[notifications] no notice for \(notice.summary), because notifications aren't allowed")
+            return
+        }
 
         let content = UNMutableNotificationContent()
         content.title = PushOutcome.failureTitle
@@ -86,9 +101,14 @@ final class SilenceWatchdog {
         content.sound = .default
 
         center.add(
-            UNNotificationRequest(identifier: Self.failureID, content: content, trigger: nil),
-            withCompletionHandler: nil
-        )
+            UNNotificationRequest(identifier: Self.failureID, content: content, trigger: nil)
+        ) { error in
+            if let error {
+                LogFile.write("[notifications] couldn't send the notice for \(notice.summary). \(error.localizedDescription)")
+            } else {
+                LogFile.write("[notifications] sent the notice for \(notice.summary)")
+            }
+        }
     }
 
     /// Stopping on purpose is not a failure, so clear the note.

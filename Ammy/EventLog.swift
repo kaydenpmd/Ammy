@@ -83,11 +83,14 @@ final class EventLog: ObservableObject {
             entries.removeLast(entries.count - Self.limit)
         }
         save()
+        LogFile.write("[history] \(kind.label), \(summary)")
     }
 
     func clear() {
+        let count = entries.count
         entries.removeAll()
         save()
+        LogFile.write("[history] cleared \(count) entries")
     }
 
     /// Written on every change rather than at some tidy exit point, because

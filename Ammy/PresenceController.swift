@@ -297,6 +297,7 @@ final class PresenceController: ObservableObject {
         guard !starting, !isRunning else { return }
         starting = true
         defer { starting = false }
+        let began = Date()
 
         // Distinguish "you typed http" from "that isn't an address at all".
         // iOS blocks plain HTTP at the network layer anyway, so without this the
@@ -334,6 +335,7 @@ final class PresenceController: ObservableObject {
         // to itself afterwards rather than reading as an edit.
         activeEndpoint = endpoint
         activeKey = key
+        LogFile.write("[session] starting, sending to \(endpoint) \(key.isEmpty ? "with no key" : "with a key of \(key.count) characters")")
 
         keepAlive.start()
 
@@ -353,6 +355,7 @@ final class PresenceController: ObservableObject {
             // there is nothing to tear it down later, and it went on playing
             // silence, keeping the app alive in the background, forever.
             keepAlive.stop()
+            LogFile.write("[session] not started, because Ammy has no access to Media & Apple Music")
             return
         }
 
@@ -366,7 +369,9 @@ final class PresenceController: ObservableObject {
         heartbeat = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self else { return }
-                let delay = await MainActor.run { self.nextDelay() }
+                // A task made in a method of this class runs on the main
+                // actor, so this needs no hop to it.
+                let delay = self.nextDelay()
                 try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
                 guard !Task.isCancelled else { return }
                 // Waits for the push, so the next delay counts its outcome.
@@ -381,6 +386,7 @@ final class PresenceController: ObservableObject {
         resolving = true
         isRunning = true
         session += 1
+        LogFile.write("[session] started in \(began.millisecondsAgo) ms")
         handleChange()
     }
 
@@ -392,7 +398,11 @@ final class PresenceController: ObservableObject {
         // nothing for as long as the request took. A relay that can't be reached
         // has nothing to clear anyway.
         if let relay {
-            Task { await relay.push(track: nil, playing: false) }
+            Task {
+                let began = Date()
+                let outcome = await relay.push(track: nil, playing: false)
+                LogFile.write("[push] goodbye, \(outcome.logDescription) in \(began.millisecondsAgo) ms")
+            }
         }
 
         teardown()
@@ -435,6 +445,7 @@ final class PresenceController: ObservableObject {
         isRunning = false
         linkStatus = "Disconnected"
         resolving = false
+        LogFile.write("[session] ended")
     }
 
     /// Push immediately, then again shortly after. currentPlaybackTime is
@@ -448,7 +459,7 @@ final class PresenceController: ObservableObject {
         correction = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 2_500_000_000)
             guard !Task.isCancelled else { return }
-            await MainActor.run { self?.sendNow() }
+            self?.sendNow()
         }
     }
 
@@ -477,7 +488,10 @@ final class PresenceController: ObservableObject {
         var track = monitor.isPlaying ? monitor.track : nil
         // Freshest possible position, taken at the moment of sending.
         track?.elapsed = monitor.liveElapsed
+        let began = Date()
         let outcome = await relay.push(track: track, playing: track != nil, diag: diag)
+        LogFile.write("[push] \(track == nil ? "nothing playing" : "playing"), \(outcome.logDescription) in \(began.millisecondsAgo) ms"
+            + (session == gen ? "" : ", from a session that has ended"))
 
         guard session == gen else { return }
         DeviceDiagnostics.recordPush(ok: outcome.delivered)

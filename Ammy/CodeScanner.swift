@@ -1,8 +1,5 @@
-import os
 import SwiftUI
 import VisionKit
-
-private let log = Logger(subsystem: "com.local.ammy", category: "scan")
 
 /// An endpoint and key handed over by QR code, so neither has to be typed.
 ///
@@ -70,13 +67,17 @@ struct CodeScannerSheet: View {
                         systemImage: "camera",
                         description: Text("Allow Ammy to use the camera in Settings to scan a code.")
                     )
+                    .onAppear { LogFile.write("[screen] Scanner shows Camera Not Available") }
                 }
             }
             .navigationTitle("Scan QR Code")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel") {
+                        dismiss()
+                        LogFile.write("[screen] Cancel pressed on the scanner")
+                    }
                 }
             }
         }
@@ -109,7 +110,7 @@ private struct CodeScanner: UIViewControllerRepresentable {
                 do {
                     try scanner.startScanning()
                 } catch {
-                    log.error("couldn't start scanning: \(String(describing: error), privacy: .public)")
+                    LogFile.write("[scan] couldn't start scanning. \(error)")
                 }
             }
         }
@@ -134,11 +135,11 @@ private struct CodeScanner: UIViewControllerRepresentable {
                 guard case .barcode(let barcode) = item, let text = barcode.payloadStringValue else { continue }
                 if let code = EndpointCode.parse(text) {
                     done = true
-                    log.notice("scanned an endpoint code (endpoint \(code.endpoint == nil ? "absent" : "present", privacy: .public), key \(code.key.map { "\($0.count) characters" } ?? "absent", privacy: .public))")
+                    LogFile.write("[scan] scanned an endpoint code with \(code.endpoint == nil ? "no endpoint" : "an endpoint") and \(code.key.map { "a key of \($0.count) characters" } ?? "no key")")
                     onFound(code)
                     return
                 }
-                log.notice("ignored a QR code that isn't an endpoint's (\(text.count) characters)")
+                LogFile.write("[scan] ignored a QR code of \(text.count) characters that isn't an endpoint's")
             }
         }
     }

@@ -1,6 +1,5 @@
 import Foundation
 import MediaPlayer
-import os
 import UIKit
 
 struct Track: Equatable {
@@ -94,9 +93,11 @@ final class NowPlayingMonitor: ObservableObject {
     private func begin() async {
         running = true
 
+        let asked = Date()
         let status: MPMediaLibraryAuthorizationStatus = await withCheckedContinuation { cont in
             MPMediaLibrary.requestAuthorization { cont.resume(returning: $0) }
         }
+        LogFile.write("[music] media access \(Self.describe(status)), answered in \(asked.millisecondsAgo) ms")
         access = status
         authorized = (status == .authorized)
         guard authorized else { running = false; return }
@@ -123,6 +124,7 @@ final class NowPlayingMonitor: ObservableObject {
         guard let item = player.nowPlayingItem else {
             track = nil
             artworkImage = nil
+            log("nothing playing")
             return
         }
 
@@ -154,6 +156,28 @@ final class NowPlayingMonitor: ObservableObject {
             live: live,
             explicit: item.isExplicitItem
         )
+        log("\(isPlaying ? "playing" : "paused") \(title) by \(artist), album \(album.isEmpty ? "none" : album), "
+            + "store ID \(item.playbackStoreID)\(live ? ", live" : "")\(item.isExplicitItem ? ", explicit" : "")")
+    }
+
+    /// What the log file was last told about the music, so a line goes in
+    /// when that changes and not on every 5 s poll.
+    private var logged: String?
+
+    private func log(_ summary: String) {
+        guard summary != logged else { return }
+        logged = summary
+        LogFile.write("[music] \(summary)")
+    }
+
+    private static func describe(_ status: MPMediaLibraryAuthorizationStatus) -> String {
+        switch status {
+        case .authorized: return "allowed"
+        case .denied: return "denied"
+        case .restricted: return "restricted"
+        case .notDetermined: return "not asked"
+        @unknown default: return "unknown, raw value \(status.rawValue)"
+        }
     }
 
     /// Cover art for the current item, encoded once per track.
@@ -170,6 +194,7 @@ final class NowPlayingMonitor: ObservableObject {
            let image = art.image(at: CGSize(width: 512, height: 512)) ?? art.image(at: art.bounds.size),
            let jpeg = image.jpegData(compressionQuality: 0.8) {
             remember(key: key, jpeg: jpeg, image: image)
+            LogFile.write("[artwork] cover from iOS, \(jpeg.count / 1024) KB")
             return jpeg
         }
 
@@ -184,8 +209,6 @@ final class NowPlayingMonitor: ObservableObject {
     }
 
     // MARK: - The catalog, when iOS has no cover
-
-    private static let log = Logger(subsystem: "com.local.ammy", category: "artwork")
 
     /// The track whose cover is being fetched from the catalog.
     private var catalogFetching: String?
@@ -218,23 +241,27 @@ final class NowPlayingMonitor: ObservableObject {
         }
 
         catalogFetching = key
-        Self.log.notice("iOS has no cover for store id \(id, privacy: .public); asking the catalog")
+        LogFile.write("[artwork] iOS has no cover for store ID \(id), so Ammy is asking the catalog")
+        let asked = Date()
         Task {
             let result = await Self.catalogCover(storeID: id)
             if catalogFetching == key { catalogFetching = nil }
-            if case .failure(let failure) = result {
-                Self.log.error("catalog cover for store id \(id, privacy: .public) failed: \(failure.description, privacy: .public)")
-            }
             // A skip while this was in flight: the answer belongs to the song
             // before, so it is dropped, and it leaves the current song's
             // bookkeeping alone.
-            guard track?.key == key else { return }
+            let current = track?.key == key
+            let dropped = current ? "" : ", dropped because the song changed"
             switch result {
             case .success(let cover):
+                LogFile.write("[artwork] cover from the catalog for store ID \(id), \(cover.jpeg.count / 1024) KB in \(asked.millisecondsAgo) ms\(dropped)")
+                guard current else { return }
                 catalogFailed = nil
                 remember(key: key, jpeg: cover.jpeg, image: cover.image)
                 refresh()
             case .failure(let failure):
+                LogFile.write("[artwork] no cover from the catalog for store ID \(id) after \(asked.millisecondsAgo) ms, "
+                    + "\(failure.description)\(failure.final ? ", final for this song" : "")\(dropped)")
+                guard current else { return }
                 catalogFailed = (key, Date(), failure.final)
             }
         }
@@ -257,16 +284,21 @@ final class NowPlayingMonitor: ObservableObject {
         if let region = Locale.current.region?.identifier.lowercased() {
             countries.insert(region, at: 0)
         }
-        var failure = CatalogFailure(description: "no lookup was made", final: false)
+        // A failure worth asking again outranks a final answer from the other
+        // country, because the country that failed may be the only one with
+        // the song. Albums' lookup does the same.
+        var retryable: CatalogFailure?
+        var last = CatalogFailure(description: "no lookup was made", final: false)
         for country in countries {
             switch await coverURL(storeID: storeID, country: country) {
             case .success(let url):
                 return await download(url)
             case .failure(let why):
-                failure = why
+                last = why
+                if !why.final { retryable = why }
             }
         }
-        return .failure(failure)
+        return .failure(retryable ?? last)
     }
 
     private static func coverURL(storeID: String, country: String?) async -> Result<URL, CatalogFailure> {
@@ -285,7 +317,12 @@ final class NowPlayingMonitor: ObservableObject {
             let (data, response) = try await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 10))
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             guard status == 200 else {
-                return .failure(.init(description: "lookup answered \(status)", final: (400..<500).contains(status)))
+                // Only a 400 is final. It is the API refusing the request's
+                // parameters, such as a region code it doesn't know. Albums'
+                // and Issun's lookups ask again after any other status, and
+                // so does this one, after the 429 the lookup answers past its
+                // rate limit as much as after a 503.
+                return .failure(.init(description: "lookup answered \(status)", final: status == 400))
             }
             guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let first = (json["results"] as? [[String: Any]])?.first
