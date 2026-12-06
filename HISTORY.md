@@ -1070,3 +1070,5 @@ Item 7, the look audit, said that Ammy's and Albums' screens would be measured a
 - `publish-source.yml` passes Ammy's config to kaydenpmd/apps' `build_source.py` with `--app-config`, in place of an inline script that merged the two.
 
 **What people see and hear.** The check didn't change any files. It proposed 16 changes, which wait for the owner's yes. It asked whether failures stay notifications, because Apple's rules keep errors out of notifications, and whether to keep "Ammy" as the title. It also asked whether the icon changes go against the design the owner chose on 28 Oct 2026. For reading the log off the phone, the check proposed the Files app's two keys, as in Tuner, the log's tail sent with the pushes, or a share button in History.
+
+**One more note.** Open work item 4 said the owner had seen the lab's Live Activity, "Sending to Endpoint", and not yet OK'd its words. Since 5 Dec 2026 new interface text goes out without the owner's check, so CLAUDE.md no longer says its words wait.
