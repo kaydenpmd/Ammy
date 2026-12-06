@@ -1006,3 +1006,5 @@ The source and the site are now in the private kaydenpmd/apps repository, `C:\Us
 Albums' key here, "Albums CI: publish to source.json" of 25 Oct 2026, was deleted the same day, after Albums' CI had moved to a key of its own on kaydenpmd/apps (Albums' `49c416e`).
 
 CLAUDE.md's two lines for the global rules of 5 Dec 2026, left uncommitted that day, went in with this change. They say the listing's text and the site's prose are Claude's to write, and interface text goes out without the owner checking the wording.
+
+Later the same day, at the owner's request, Claude deleted the old Pages project `ammy` and its 255 deployments, as kaydenpmd/apps' `HISTORY.md` describes, so pushes here no longer start a Pages build.
