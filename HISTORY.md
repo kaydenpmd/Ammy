@@ -989,3 +989,20 @@ By 5 Dec 2026 the scratchpad held one helper log and nothing else. The rounded-f
 - `apple/app-store-ios/scripts/make_sheets.py`, which makes contact sheets of the owner's screenshots for finding App Store screens. The sheets were not kept, because they show every screenshot since 1 Sep 2026, private ones unrelated to the research included.
 
 Left behind: the helpers' drafts and logs, whose finished files are in the library, and three site tools of 20 Nov, `shootstore.py`, `checklive.sh` and `wordshots.py`. The phone-layout session's `shoot.py` and `live_check.py` in `local/phone-layout/scripts/` shoot the pages and check the live site, and the wording page that `wordshots.py` shot pictures for is settled: the owner OK'd the site's interface text on 28 Nov 2026.
+
+## 6 Dec 2026: the source and the site move to kaydenpmd/apps
+
+A session in Tuner was getting Tuner's iPhone app ready for the source. It asked to give Tuner's CI a deploy key on this repository, as Albums' CI had. The owner answered: "decenter from ammy's repository. give everything its own copy of whatever this thing is or make a repo just for it". A source is one file at one address, so copies in every app would still have left `source.json` and the site here. The session offered a repository of their own, and the owner chose a private one: "if there's no real reason to make it public, go private. less clutter on my public github". At the owner's request, Claude moved the site's domain to a new Pages project, `apps`, in Cloudflare's dashboard, after the owner signed in there to Cloudflare and to GitHub. kaydenpmd/apps' `HISTORY.md` has the steps and their times. The old project, `ammy`, still builds from this repository but has no domain.
+
+The source and the site are now in the private kaydenpmd/apps repository, `C:\Users\links\Repos\apps`. What went there: `public/`, `scripts/build_source.py`, `scripts/continuous_corner.py`, the source-wide half of `source.config.json`, CLAUDE.md's "The site" with its three items under "Not yet seen on a device", and the parts of PUBLISHING.md about Cloudflare Pages, the source's icon, signing and the live site's troubleshooting. `local/phone-layout/` and the `site` preview in `.claude/` went to that repository's folder too. kaydenpmd/apps' `HISTORY.md` says what was checked before its first commit. `7524b1b` here has the files as they were.
+
+`publish-source.yml` changed with it:
+
+- The publish job checks out kaydenpmd/apps with a deploy key there, "Ammy CI: publish to source.json", made on 6 Dec 2026. It can push to kaydenpmd/apps and nothing else. Its private half is the `SOURCE_DEPLOY_KEY` secret here.
+- "Add to the source" is Albums' step. It runs that repository's `build_source.py` with Ammy's `app` block added to the source-wide settings, and pushes `source: publish Ammy <version> (build N)`, three times at most if another app's push gets there first.
+- It has Albums' `concurrency` group, and both jobs run only on `main`, so a by-hand run on `continued-task-lab` can't publish that branch.
+- `public/**` left `paths-ignore` with the folder.
+
+Albums' key here, "Albums CI: publish to source.json" of 25 Oct 2026, was deleted the same day, after Albums' CI had moved to a key of its own on kaydenpmd/apps (Albums' `49c416e`).
+
+CLAUDE.md's two lines for the global rules of 5 Dec 2026, left uncommitted that day, went in with this change. They say the listing's text and the site's prose are Claude's to write, and interface text goes out without the owner checking the wording.

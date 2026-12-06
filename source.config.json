@@ -1,12 +1,5 @@
 {
-  "_comment": "Static metadata for the AltStore source. publish-source.yml merges per-release facts (version, build, size, hash, download URL, changelog) into public/source.json on top of this. Everything here is re-applied on every release, so a typo fixed here goes live with the next release. A push that touches only this file doesn't release (publish-source.yml's paths-ignore); run Publish to AltStore source by hand to publish it sooner. sourceIdentifier and app.bundleIdentifier are the two exceptions — see PUBLISHING.md before changing either.",
-
-  "sourceName": "Kayden's Source",
-  "sourceIdentifier": "net.kaydenpmd.source",
-  "sourceURL": "https://apps.kaydenpmd.net/source.json",
-  "website": "https://apps.kaydenpmd.net",
-  "iconURL": "https://apps.kaydenpmd.net/source-icon.jpg",
-  "tintColor": "#007AFF",
+  "_comment": "Ammy's listing in Kayden's Source (apps.kaydenpmd.net), which is built in the private kaydenpmd/apps repository. publish-source.yml puts this 'app' block together with the source-wide settings in that repository's source.config.json, then runs its scripts/build_source.py against its public/source.json. Everything here is applied again on every release, so a typo fixed here goes live with the next one. A push that touches only this file doesn't release (publish-source.yml's paths-ignore); run Publish to AltStore source by hand to publish it sooner. Don't change bundleIdentifier: PUBLISHING.md says why.",
 
   "app": {
     "name": "Ammy",

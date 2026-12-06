@@ -1,11 +1,18 @@
 name: Publish to AltStore source
 
 # Every push to main that can change the app is a release. This builds an
-# IPA, publishes it as a real GitHub Release, and updates public/source.json
-# (and so what SideStore/AltStore offer) to match, automatically, with no tagging
-# step. This replaced a manual "bump MARKETING_VERSION, git tag -a v1.1 -m ...,
-# push the tag" flow on 18 Sept 2026, because the whole point was to get a
-# build onto the phone by pushing, not by remembering a second step.
+# IPA, publishes it as a real GitHub Release, and adds it to Kayden's Source,
+# the public/source.json in the private kaydenpmd/apps repository, which
+# Cloudflare Pages serves at apps.kaydenpmd.net. That changes what SideStore
+# and AltStore offer, with no tagging step. This replaced a manual "bump
+# MARKETING_VERSION, git tag -a v1.1 -m ..., push the tag" flow on 18 Sept
+# 2026, because the whole point was to get a build onto the phone by pushing,
+# not by remembering a second step.
+#
+# Writing to kaydenpmd/apps takes the SOURCE_DEPLOY_KEY secret: an SSH deploy
+# key that can push to that repository and nothing else, created 6 Dec 2026.
+# If it is ever removed or rotated, the Release still publishes and only the
+# "Add to the source" step fails.
 #
 # MARKETING_VERSION in project.yml is still the only version number a human
 # sets. Bump it there and push, and that push publishes under the new number;
@@ -28,12 +35,8 @@ on:
     # changes. Moved here from build-ipa.yml on 18 Sept 2026 along with the
     # trigger itself. The build number is a commit count, so skipped commits
     # still advance it and published builds skip numbers, which is harmless.
-    # public/** matters doubly now. Without this, the "Commit and
-    # push" step below, which touches only public/source.json, would trigger
-    # another run of this very workflow.
     paths-ignore:
       - '**.md'
-      - 'public/**'
       - 'scripts/**'
       - 'source.config.json'
   # Kept so a release can still be forced by hand, for example to republish after
@@ -41,15 +44,29 @@ on:
   # triggering one on its own.
   workflow_dispatch:
 
+# One publish at a time, in push order, as in Albums. Builds take different
+# times, and build_source.py replaces a version's entry with whichever build
+# arrives last, so two overlapping runs could put an older build back over a
+# newer one. A run waiting behind another is replaced by a newer one, which
+# contains its commits.
+concurrency:
+  group: publish-source
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
 jobs:
+  # Only main is released, as in Albums. A by-hand run on another branch, such
+  # as continued-task-lab, would otherwise publish that branch to every
+  # subscriber. To build one without releasing it, run build-ipa.yml by hand.
   build:
+    if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/build-ipa.yml
 
   publish:
     needs: build
+    if: github.ref == 'refs/heads/main'
     # No Xcode needed past this point, and Linux minutes bill at 1x against
     # macOS's 10x. The whole job is Python and git.
     runs-on: ubuntu-latest
@@ -155,45 +172,66 @@ jobs:
           files: ${{ steps.ipa.outputs.path }}
           fail_on_unmatched_files: true
 
-      # public/source.json is on main where it accumulates one entry per
-      # version. It has to be edited against main's current tip, not whatever
-      # commit was checked out when this job started. The build above takes a
-      # minute or two, and another push arriving in that window would mean
-      # writing this update on top of a copy that's already stale, silently
-      # dropping whatever that other push published.
-      - name: Fetch the latest main before touching source.json
-        run: |
-          set -euo pipefail
-          git fetch origin main
-          git checkout -B main origin/main
+      - name: Check out the source (kaydenpmd/apps)
+        uses: actions/checkout@v7
+        with:
+          repository: kaydenpmd/apps
+          ref: main
+          path: source-repo
+          ssh-key: ${{ secrets.SOURCE_DEPLOY_KEY }}
 
-      - name: Update source.json
-        run: |
-          set -euo pipefail
-          DOWNLOAD_URL="https://github.com/${{ github.repository }}/releases/download/${{ steps.tag.outputs.tag }}/${{ needs.build.outputs.name }}.ipa"
-
-          python3 scripts/build_source.py \
-            --config source.config.json \
-            --source public/source.json \
-            --ipa "${{ steps.ipa.outputs.path }}" \
-            --version "${{ needs.build.outputs.marketing }}" \
-            --build-version "${{ needs.build.outputs.build }}" \
-            --download-url "$DOWNLOAD_URL" \
-            --changelog-file changelog.txt
-
-      # Committing to main is what deploys. Cloudflare Pages watches this branch
-      # and redeploys public/ on every push. public/** is in this workflow's own
-      # paths-ignore, so this doesn't trigger another run of itself.
-      - name: Commit and push
+      # The source's own build_source.py does the writing, so every app's entry
+      # is made the same way. It takes one config with the source-wide settings
+      # and one "app" block. The source-wide settings come from the source's
+      # config, and the app block from ours. The script leaves other apps'
+      # entries alone.
+      #
+      # Every app's CI pushes this same file, and Cloudflare Pages deploys each
+      # push. Each attempt starts from main's latest tip, and a push that lost
+      # the race is tried again, never forced.
+      - name: Add to the source
+        working-directory: source-repo
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/source.json
-          if git diff --quiet --cached; then
-            echo "source.json unchanged — nothing to push."
-          else
-            git commit -m "source: publish ${{ needs.build.outputs.marketing }} (build ${{ needs.build.outputs.build }})"
-            git push origin main
-            echo "Pushed. Cloudflare Pages redeploys in a minute or two."
-          fi
+          DOWNLOAD_URL="https://github.com/${{ github.repository }}/releases/download/${{ steps.tag.outputs.tag }}/${{ needs.build.outputs.name }}.ipa"
+
+          for ATTEMPT in 1 2 3; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+
+            python3 - "$GITHUB_WORKSPACE/source.config.json" source.config.json "$RUNNER_TEMP/ammy-source-config.json" <<'EOF'
+          import json, sys
+          ammy = json.load(open(sys.argv[1], encoding="utf-8"))
+          merged = json.load(open(sys.argv[2], encoding="utf-8"))
+          merged["app"] = ammy["app"]
+          with open(sys.argv[3], "w", encoding="utf-8") as out:
+              json.dump(merged, out, indent=2, ensure_ascii=False)
+          EOF
+
+            python3 scripts/build_source.py \
+              --config "$RUNNER_TEMP/ammy-source-config.json" \
+              --source public/source.json \
+              --ipa "$GITHUB_WORKSPACE/${{ steps.ipa.outputs.path }}" \
+              --version "${{ needs.build.outputs.marketing }}" \
+              --build-version "${{ needs.build.outputs.build }}" \
+              --download-url "$DOWNLOAD_URL" \
+              --changelog-file "$GITHUB_WORKSPACE/changelog.txt"
+
+            git add public/source.json
+            if git diff --quiet --cached; then
+              echo "source.json unchanged; nothing to push."
+              exit 0
+            fi
+            git commit -q -m "source: publish Ammy ${{ needs.build.outputs.marketing }} (build ${{ needs.build.outputs.build }})"
+            # Cloudflare Pages redeploys in a minute or two.
+            if git push -q origin HEAD:main; then
+              echo "Pushed to kaydenpmd/apps on attempt $ATTEMPT."
+              exit 0
+            fi
+            echo "Push rejected (kaydenpmd/apps' main moved); trying again."
+            sleep 5
+          done
+          echo "::error::Couldn't push source.json to kaydenpmd/apps after 3 attempts."
+          exit 1

@@ -31,9 +31,9 @@ Discord has **no Rich Presence SDK on iOS**. The sanctioned path is a local IPC 
 
 **Ammy is a sender**: it reads Apple Music's now-playing state and POSTs it to an HTTPS endpoint the user chooses. It's built to pair with Issun and works with anything that accepts the POST.
 
-- The site (`public/`), `NSAppleMusicUsageDescription` in `project.yml` and the app's UI stay **receiver-agnostic** and never name Discord. The UI says **Endpoint**, not Relay.
-- The listing's subtitle and description, the README and the site's prose are the owner's to write (3 Nov 2026). The subtitle is written: "Send your music somewhere" (the owner, 25 Nov 2026), `subtitle` in `source.config.json`'s `app` block. Still unwritten: `localizedDescription` is empty, the README is the name only, the site has its buttons and facts from `source.json`. Don't fill them in.
-- Since 26 Nov 2026 interface text is Claude's to write by the platform's rules, and the owner OKs it before it ships (global CLAUDE.md, a trial since 26 Nov 2026).
+- Ammy's listing on the site, `NSAppleMusicUsageDescription` in `project.yml` and the app's UI stay **receiver-agnostic** and never name Discord. The UI says **Endpoint**, not Relay.
+- Since 5 Dec 2026 the listing's subtitle and description, the README and the site's prose are Claude's to write, and they go out without the owner checking the wording (global CLAUDE.md, "Public-facing text"). They were the owner's from 3 Nov 2026. The subtitle is the owner's own, "Send your music somewhere" (25 Nov 2026), `subtitle` in `source.config.json`'s `app` block, and it stays unless they ask. Still unwritten: `localizedDescription` is empty, the README is the name only, the site has its buttons and facts from `source.json`.
+- Since 26 Nov 2026 interface text is Claude's to write by the platform's rules, as a trial, and since 5 Dec 2026 it goes out without the owner checking the wording (global CLAUDE.md).
 - Check what isn't prose too: the listing's accent colour is system blue `#007AFF`; it was once Discord's blurple, from the old framing.
 - This file documents the Discord receiver, accurately. The rule is about what Ammy is, not about removing Discord facts.
 
@@ -41,21 +41,18 @@ Discord has **no Rich Presence SDK on iOS**. The sanctioned path is a local IPC 
 
 An album cover being sent: Albums' black tile with two waves leaving it in Albums' greys, black on white, plus white-on-black dark and tinted versions, drawn by `scripts/make_icon.py`. No music note, no receiver named: "ammy's just represents music, and issun's just represents chat". Issun's icon is the other half (the waves arriving at a speech bubble), white on Discord blurple since 14 Nov 2026.
 
-`public/ammy-icon.png` is a copy of `AppIcon.png`, listed as `ammy-icon.png?v=2`. **Bump `?v=` whenever the icon changes**: SideStore caches by address.
+kaydenpmd/apps' `public/ammy-icon.png` is a copy of `AppIcon.png`, listed as `ammy-icon.png?v=2`. Copy it there again whenever the icon changes, and **bump `?v=`** in `source.config.json`: SideStore caches by address.
 
 ## Layout
 
 ```
 project.yml                          XcodeGen spec; no .xcodeproj is committed
-.github/workflows/publish-source.yml On push to main: build, GitHub Release, source.json
+.github/workflows/publish-source.yml On push to main: build, GitHub Release, Kayden's Source
 .github/workflows/build-ipa.yml      Called by the above; unsigned IPA + simulator build
-scripts/build_source.py              Regenerates public/source.json
 scripts/make_icon.py                 Draws the app icon, like Albums' script of the same name
 scripts/measure_marquee.py           Times a scrolling line in a screen recording
-scripts/continuous_corner.py         Writes the icon clip paths in public/store.css
-source.config.json                   AltStore listing metadata (user-facing copy)
-public/                              Cloudflare Pages site (The site, below) and source.json
-PUBLISHING.md                        One-time setup for the AltStore source
+source.config.json                   Ammy's listing in Kayden's Source (user-facing copy)
+PUBLISHING.md                        How a push becomes a release
 HISTORY.md                           How everything got this way
 local/                               Private notes and data, never committed (.git/info/exclude)
 Ammy/
@@ -193,37 +190,17 @@ Filled **only from the exact store-ID lookup, never fuzzy matching**. One link p
 
 ## Build and deploy
 
-Push to `main` runs `.github/workflows/publish-source.yml`, unless the push touches only `**.md`, `public/**`, `scripts/**` or `source.config.json`. It calls `build-ipa.yml` on `macos-26`, which builds unsigned (SideStore re-signs) with build number `git rev-list --count HEAD`, then cuts a GitHub Release `v<version>-b<build>`, regenerates `public/source.json` and commits it back; Cloudflare Pages deploys it to `apps.kaydenpmd.net`. `build-ipa.yml` by hand builds without releasing.
+Push to `main` runs `.github/workflows/publish-source.yml`, unless the push touches only `**.md`, `scripts/**` or `source.config.json`. It calls `build-ipa.yml` on `macos-26`, which builds the app unsigned for SideStore to sign, with build number `git rev-list --count HEAD`. Then it cuts a GitHub Release `v<version>-b<build>` and adds the build to Kayden's Source in the private kaydenpmd/apps repository, which Cloudflare Pages deploys to `apps.kaydenpmd.net`. It pushes there with the deploy key in the `SOURCE_DEPLOY_KEY` secret, created 6 Dec 2026, which can push to kaydenpmd/apps and nothing else. Running `build-ipa.yml` from the Actions tab builds without releasing.
 
-**Pushing to main is releasing.** The newest commit's message, minus trailers, becomes the release notes and SideStore's What's New. `build_source.py` joins a paragraph's lines into one for SideStore (`reflow()`, 18 Nov 2026).
+**Pushing to main is releasing.** The newest commit's message, minus trailers, becomes the release notes and SideStore's What's New. kaydenpmd/apps' `build_source.py` joins a paragraph's lines into one for SideStore (`reflow()`, 18 Nov 2026).
 
-Albums is in this source too: its CI pushes `public/source.json` here, so `main` can change while you work (`PUBLISHING.md`). The repo is public because macOS minutes bill at 10× on private repos.
+The repo is public because macOS minutes bill at 10× on private repos.
 
 Install path is **SideStore** (needs only iTunes); AltStore works for those who have it, but nobody is sent to get it. Free accounts expire in 7 days; a paid account makes it 365 for that account only.
 
 ## The site
 
-`apps.kaydenpmd.net` is the source's page, not Ammy's (the owner, 20 Nov 2026: "make it more of a general page"). `index.html` lists every app in `source.json` under the source's name and buttons; each app has a page at `/app/<slug>`, the last part of its bundle ID, served by `app.html` through `_redirects`. Both copy Apple's App Store website, measured in the design library (`apple/app-store-web/`), except an app's page on a phone, which copies the App Store app (below), and where the owner chose otherwise on 20 Nov 2026: the .ipa button first in the app page's header, before Add to SideStore and Add to AltStore, in Apple's blue. Where Apple's lockups have a View button, the site's have an .ipa button that downloads the app (the owner, 26 Nov 2026: "remove the view button ... actually give it an ipa button"); the lockup's name links to the app's page and is stretched over the rest of the lockup. Every .ipa button, in lockups and at the top of an app's page, has Pretendard's circled down arrow before the text (`ipaLabel` in `store.js`).
-
-- **Every page on a desktop or tablet is in Apple's website frame** (28 Nov 2026), which `frame()` in `store.js` builds round `<main>`: from 484 px a sidebar, a third of the window up to 260 px, in view from 1000 px; under 484 px a 44 px top bar whose menu opens the same list; and a footer band. It contains only what the site has: the source's name from `source.json` in the place of Apple's wordmark, the site's pages as the sidebar's items (the source's page, then each app with its icon, the page on screen selected), and the source's address in the footer, where the line under the buttons on the front page went. Phones don't get the frame.
-- **Pages show nothing until they're drawn** (`html.drawing`), as Apple's arrive drawn; `Store.start` draws every page, the 404 included, and always ends in the frame, an error included. A page with nothing to show is Apple's: one line in the middle of the page, Apple's own "The page you're looking for can't be found." or "An Error Occurred", and on a phone in the App Store app's colours.
-- The website layout also has, from the audit of 27 Nov 2026 (design library, `audits/kaydens-source-site-2026-11-27/`): icons clipped to Apple's continuous corner at every size (`scripts/continuous_corner.py` writes every path in `store.css`) with no stroke, as Apple's website draws none, and no border or shadow on the header's icon, the ribbon under the band with Size its only badge, Apple's focus ring, dates as "Nov 20" or "11/20/2026", and the installed SF Pro loaded through `local()` so Edge on Windows applies its optical size. In a window under 484 px the header's three capsules run across the band under the icon. The owner hasn't seen that arrangement.
-- **On a phone, an app's page is the App Store app's product page** (built 25 Nov 2026; the owner's yes was for app pages on phones only), because Apple hands every iPhone to the app and none sees the website's phone layout. It is the phone block of `store.css`, applied by touch and size (`(hover: none) and (pointer: coarse)`, under 600 px wide or, turned sideways, tall), never the user agent, to `html.product`; the markup is shared, and a page with nothing to show swaps the class for `missing`. Tablets and desktops keep the website: the iPad spec is estimates.
-- **Live since 26 Nov 2026** (`8c0692d`; the owner, after the pictures: "Push it"). The pictures, the table of spec against page and the measuring scripts are in `local/phone-layout/`.
-- **Checked on the owner's iPhone** (26 Nov 2026, dark, beside Netflix Game Controller's product page): the rounded numbers, hairlines and colours are right, and the text at 11, 15, 16 and 22 px sat half a point off, because Safari on iOS rounds a font's ascent and descent up where the WebKit the page was built with rounds to the nearest. `ff64b81` sets the margins for iOS, live since 26 Nov 2026 (the owner: "Push it").
-- **The header's three buttons run across the page under the icon**, .ipa first, with nothing where the app's one Get goes: the owner's choice of three arrangements shown (25 Nov 2026: "c").
-- Its numbers are the spec's (`apple/app-store-ios/NOTES.md`; section 12 there says how a page gets them): exact in dark; in light every colour is the system's named one, because no exact light picture of the app exists. Provisional beyond that: Information (iOS 26's form), the description, the distances between sections below What's New, and the version line's distance under its heading (32.5, the owner's phone; other phones' differ).
-- The ribbon has one cell, Size. The app's Category and Developer cells show an Apple glyph as their value, which the site can't show, and its other cells are things `source.json` doesn't say. Not copied either: the back and share buttons, screenshots (the source has none), the "more" link, the compact bar.
-- What's New's date is the release's age, "4h ago" or "1d ago", up to six days; the app's forms under an hour and for a week or more aren't captured, so those show the full date.
-- **Check a phone layout in Playwright's WebKit, not Edge, and predict iOS from it** (the scripts are in `local/phone-layout/scripts/`). Edge's phone emulation lays out at 1x and draws hairlines a whole pixel thick. WebKit on Windows rounds a font's ascent and descent to the nearest CSS px, Safari on iOS rounds them up, so `shoot.py` adds the difference for each text size (+0.5 px at 11, 15 and 16, −0.5 at 22, none at 13 and 17). A screenshot from the owner's phone is the real check.
-- The app is researched in the design library, `apple/app-store-ios/` and `apple/app-store-ipados/` (23 Nov 2026), each with its spec in `NOTES.md` and its pictures listed in `IMAGES.md`. Exact, in dark, from the owner's iPhone SE: the top of the product page, the ribbon, What's New and the lockups. Estimates: everything in light and the whole iPad, from Apple's WWDC26 video frames and renders. The owner's captures of 26 Nov 2026 added the developer page, exact in dark, in spec section 7.0. Found nowhere for iOS 27: most of the sections below What's New. Section 10 of the iPhone spec lists what a capture pass on the owner's phone would settle; the simulator has no App Store.
-- **On a phone, the front page is the App Store app's developer page, cut down to the owner's three pieces** (26 Nov 2026: "kayden's apps / buttons / pile of apps"; "the actual app store has a lot of details that i don't want"): the large title, the source's three buttons one under another across the page (the owner: side by side for two, "3 or more then vertical"), then every app as a shelf row with its .ipa capsule, in one untitled list. No back button, Latest Release, shelf headings, tab bar or address line (Copy still copies it). Its part of the phone block of `store.css`, on `html.home`, is from spec section 7.0 (measured from the owner's captures of 26 Nov 2026); the buttons' tops sit 30 under the title's baseline, as the Apps tab's capsules do, and the list 33.91 under them as on the app page. Scrolled, the title goes inline in a 44 px bar of the page's colour, which only a longer list would show; its size, weight and the bar's material aren't measured.
-- **The front page's title is "Kayden's Apps"** (the owner's words, `TEXT.title` in `store.js`), on every layout and in its tab. The listing's name in `source.json`, which SideStore and AltStore show, and the app pages' tab titles still say "Kayden's Source".
-- Lockup text stops 10 short of its capsule, on both pages: Apple's truncated lines run to x 267 (IMG_4076), and Ammy's tagline needs 174.5 of the 179 that leaves on an SE.
-- **On a phone, moving between the site's pages is iOS's push and pop** (26 Nov 2026, the owner: "can you add in ios' animations"): cross-document view transitions in `store.css`, with the springs measured from the owner's recordings (design library, `apple/ios-pages-for-artifacts/NOTES.md`, Motion). A page reached by a link on the site pushes in; any other arrival, as by Back, pops (`store.js`, by a flag the click leaves in session storage). Pages draw themselves at once from the session's copy of `source.json`, so a page that slides in has its content. Both pages load `store.js` in the head and block rendering with `<link rel="expect" href="#drawn" blocking="render">` until the parser inserts `#drawn`, after the drawing script. Without them Chromium starts the slide before either script has run (27 Nov 2026). Not measured, so not added: tap highlights, dimming, shadows. Safari's own swipe back keeps Safari's motion.
-- **No SF Symbols on the site.** Apple licenses them for apps on its own platforms, and the font download for mock-ups only; the owner agreed, 26 Nov 2026: "i'm not special". Pretendard, which the site already serves under the OFL, has symbols of its own among its alternates (circled and boxed arrows, chevrons, checks); the .ipa button's arrow is its character U+E139, set in Pretendard: a second `@font-face` for that one character makes a phone that has SF Pro fetch the font for it (285 KB, once) and hold the arrow back until it loads. Not a drawn copy of the glyph: the owner didn't want one (26 Nov 2026).
-- Labels marked `sample` in `public/store.js` are Apple's words, as are the Not found and error lines. The capsule under them back to the source's page is the owner's, live "for now" since 20 Nov 2026 as `[text]`; under the trial its words are Claude's, "View Kayden's Apps" since 28 Nov 2026, OK'd by the owner that day with the menu button's "Menu" and Apple's Not found and error lines ("OK all"). The desktop sidebar as built is the owner's choice too ("Keep it", 28 Nov 2026).
-
+Since 6 Dec 2026 the site at `apps.kaydenpmd.net` and its `source.json` are in the private kaydenpmd/apps repository, `C:\Users\links\Repos\apps`, whose `CLAUDE.md` has the site's rules. Ammy's part is its listing: the `app` block in `source.config.json` here, and `public/ammy-icon.png` there. The site's history up to the move stays in this repository's `HISTORY.md`.
 
 ## The receiver on the PC
 
@@ -270,9 +247,6 @@ As of 16 Nov 2026. Ammy 184 is on the owner's phone (installed 14 Nov 2026); Iss
 - the new icon in SideStore
 - the bar's distance from the edge by touch, on a Face ID phone and the SE
 - the uploaded-JPEG artwork path
-- the site's phone layout of an app's page in light, with its colours taken from the system by name (dark was checked on the owner's iPhone, 26 Nov 2026), and the text as retuned for iOS's rounding (`ff64b81`, predicted right by the WebKit check, not yet photographed)
-- the site's front page as the developer page, the .ipa buttons with Pretendard's arrow, and the push and pop between pages, all live since 26 Nov 2026 and checked only in Playwright's WebKit and Edge, and whether Safari's own swipe back still keeps Safari's motion
-- the site's fixes of 28 Nov 2026 on a phone (live since that day): a phone turned sideways, Not found and error pages in the app's colours, the release's age in What's New
 - the review fixes of 27 Nov 2026 in build 274 (HISTORY.md, 27 and 28 Nov), such as the key's move to the Keychain and the question before Clear
 
 ## Scanning a receiver's QR code
