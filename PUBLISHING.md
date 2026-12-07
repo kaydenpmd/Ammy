@@ -26,7 +26,7 @@ The publish job pushes to kaydenpmd/apps with a deploy key there, "Ammy CI: publ
 
 ### 2. Fill in `source.config.json`
 
-Its `app` block is Ammy's listing. The subtitle is the block's `"subtitle"`, the owner's words of 25 Nov 2026, and the description is empty. The app's `iconURL` is `https://apps.kaydenpmd.net/ammy-icon.png?v=2`. kaydenpmd/apps' `public/ammy-icon.png` is a copy of the app icon's `AppIcon.png`, which `scripts/make_icon.py` draws. Copy it again whenever the icon is redrawn, and bump the `?v=`, because SideStore can keep showing a cached icon for as long as its address stays the same. It did after the icon changed on 28 Oct 2026.
+Its `app` block is Ammy's listing. The subtitle is the block's `"subtitle"`, the owner's words of 25 Nov 2026. The description is one plain sentence on what Ammy does, with no list of features, as the owner asked on 7 Dec 2026 (CLAUDE.md, "What Ammy is, in anything a user reads"). The app's `iconURL` is `https://apps.kaydenpmd.net/ammy-icon.png?v=3`. kaydenpmd/apps' `public/ammy-icon.png` is a copy of the app icon's `AppIcon.png`, which `scripts/make_icon.py` draws. Copy it again whenever the icon is redrawn, and bump the `?v=`, because SideStore can keep showing a cached icon for as long as its address stays the same. It did after the icon changed on 28 Oct 2026.
 
 `screenshots` is an empty list. AltStore shows screenshots on the app's page. iPad ones can be taken from the simulator build that `build-ipa.yml` makes, without an iPad.
 
@@ -50,7 +50,7 @@ The message of the newest commit in the push, `HEAD`, becomes the Release notes 
 
 **The bundle identifier stays `com.local.ammy`.** `source.config.json` declares it, and it must keep matching `project.yml`. Publishing to a source is no reason to change it. Nothing on the listing shows a bundle ID, so it doesn't matter that it looks like a placeholder, and CLAUDE.md says the same. The rename of 8 Sept 2026 meant pairing the phone again, and a second rename would make every subscriber pair again.
 
-**The install path is still SideStore.** The source's site offers SideStore first and AltStore second. Both read the AltSource format, which is named after AltStore, and the name isn't a reason to recommend AltStore. Anyone who already uses AltStore can add the source, and nobody is told to get it.
+**Instructions name AltStore and SideStore both.** The owner said so on 7 Dec 2026: "don't name just sidestore. altstore and other sideloading methods exist too. in fact most people are probably using altstore currently". Both read the AltSource format, and the source's site has a button for each. Any other way to sideload can install the `.ipa` from the GitHub Release.
 
 **Ammy needs iOS 26.** The floor is deliberate, and the comment beside `deploymentTarget` in `project.yml` says why. `minOSVersion` in `source.config.json` is `26.0`, so the sideloader shows the requirement instead of letting an install fail. On iOS 18 or earlier, Ammy is listed and greyed out.
 

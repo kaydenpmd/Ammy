@@ -1072,3 +1072,36 @@ Item 7, the look audit, said that Ammy's and Albums' screens would be measured a
 **What people see and hear.** The check didn't change any files. It proposed 16 changes, which wait for the owner's yes. It asked whether failures stay notifications, because Apple's rules keep errors out of notifications, and whether to keep "Ammy" as the title. It also asked whether the icon changes go against the design the owner chose on 28 Oct 2026. For reading the log off the phone, the check proposed the Files app's two keys, as in Tuner, the log's tail sent with the pushes, or a share button in History.
 
 **One more note.** Open work item 4 said the owner had seen the lab's Live Activity, "Sending to Endpoint", and not yet OK'd its words. Since 5 Dec 2026 new interface text goes out without the owner's check, so CLAUDE.md no longer says its words wait.
+
+## 7 Dec 2026: the owner's answers to the recheck, and build 296
+
+The owner answered the recheck's proposals on 7 Dec 2026, in the session that made them. Each change had a code, A1 to A22 for Ammy, and "all" meant every change but A18, A21 and A22, which were other ways to do what A2 and A20 do. The owner's words, which answer for Albums and the site too:
+
+> a17: too technical for a description imo. the only things i want to really advertise the app on are its versatility in where to send music. and don't even try to make that sound cooler than it is. don't mansplain the superfluous stuff like the history page. that's a given. nobody cares / b19: don't name just sidestore. altstore and other sideloading methods exist too. in fact most people are probably using altstore currently / otherwise i think i like all your ideas. now for the questions: / q1: keep the notifications / q2: keep / q3: release
+
+What changed, by code:
+
+- A1. Every string people see has curly apostrophes, and so do both purpose strings.
+- A2. The Apple Music purpose string is "Ammy reads what’s playing and sends it to the endpoint you choose.", on one line of `project.yml`. The camera string is the owner's wording with "Ammy" in front, as A2 offered: "Ammy scans a QR code to fill in the endpoint’s address and key."
+- A3. The button before the media access question is Continue.
+- A4. With camera access turned off, the scanner says "Ammy needs the camera to scan a code." and has an Open Settings button. With the camera restricted, it says "Access is restricted on this device, so Ammy can’t use the camera." and has no button.
+- A5. The scanner sheet closes with Apple's close button.
+- A6. The failure popup says "Tap Start to try again."
+- A7. The Use HTTPS? alert has Cancel, and its message is "iOS blocks plain HTTP, so Ammy will send to <address>."
+- A8. The footer under URL and Key ends "If you set a key, Ammy sends it as a header."
+- A9. History's empty state says "Interruptions and failures appear here."
+- A10. When no push has got through for 15 minutes, the notification's title is "Not Running" and its body "The endpoint isn’t getting updates."
+- A11. The failure explanations say what to check, as the proposal listed.
+- A12. VoiceOver reads the explicit E as "Explicit".
+- A13 and A14. No version of the icon has a drawn shadow, and the dark icon's background is transparent. kaydenpmd/apps' `public/ammy-icon.png` is the new light icon, listed as `?v=3` (kaydenpmd/apps `cadaedd`).
+- A15 and A16. The bar uses SwiftUI's snappy spring, whose bounce is 0.15 in SwiftUI's interface, the value guessed before, and SwiftUI's own top padding.
+- A17. The listing's description. The first draft listed the fields, Start, History and the notification, and the owner found it too technical. The description is now one sentence: "Ammy sends what's playing in Apple Music to any HTTPS endpoint you choose."
+- A19. The About box on GitHub has the description "Sends what's playing in Apple Music to any HTTPS endpoint you choose." and the website https://apps.kaydenpmd.net/app/ammy. The proposal's description was changed to match A17's sentence.
+- A20. The Files app shows `ammy.log`, through the two Info.plist keys Tuner's iPhone app has.
+- B22, for Ammy. The listing's colour is `#0088FF`, as Albums' and the source's are.
+- B19, for Ammy. The README names AltStore and SideStore both, and so do CLAUDE.md and PUBLISHING.md. The owner's words went into the design library's interface-text rulebook as a rule, "Ways to install", and the rulebook's version moved to 7 Dec 2026.
+- Q1. Failures that happen while Ammy isn't on screen stay notifications.
+- Q2. The README stays.
+- Q3. Merge `63f91f4` took `recheck-2026-12-06` into main, and build 296 went out as v1.0-b296.
+
+Left for the owner's yes: since 7 Dec 2026 Albums' errors can be selected and copied (Albums' B7). The same for History's rows, `Text(entry.summary)` in `LinkHistoryView.swift`, changes what people see, so it waits. The icons need a look on the phone, because Apple doesn't document all of what iOS does with them.

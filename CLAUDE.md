@@ -29,15 +29,16 @@ Discord has **no Rich Presence SDK on iOS**. The sanctioned path is a local IPC 
 **Ammy is a sender**, which reads Apple Music's now-playing state and POSTs it to an HTTPS endpoint the user chooses. It's built to pair with Issun and works with anything that accepts the POST.
 
 - Ammy's listing, `NSAppleMusicUsageDescription` in `project.yml` and the app's UI are **receiver-agnostic** and never name Discord. The UI says **Endpoint**, not Relay.
-- The README, the listing's text and the interface text are Claude's to write, and go out without the owner checking the wording (global CLAUDE.md, "Public-facing text" and "Interface text"). Interface text follows Apple's rules. The listing's subtitle is the owner's own, "Send your music somewhere", and stays unless they ask. The listing's `localizedDescription` is empty.
-- Check what isn't prose too. The listing's accent colour is system blue, `#007AFF`, and it was once Discord's blurple.
+- The README, the listing's text and the interface text are Claude's to write, and go out without the owner checking the wording (global CLAUDE.md, "Public-facing text" and "Interface text"). Interface text follows Apple's rules. The listing's subtitle is the owner's own, "Send your music somewhere", and stays unless they ask.
+- The listing's description is one plain sentence, "Ammy sends what's playing in Apple Music to any HTTPS endpoint you choose." It says what Ammy does and where it can send, and doesn't list other features, as the owner asked on 7 Dec 2026: "the only things i want to really advertise the app on are its versatility in where to send music. and don't even try to make that sound cooler than it is."
+- Check what isn't prose too. The listing's accent colour is iOS 26's system blue, `#0088FF`, as Albums' and the source's are. It was once Discord's blurple.
 - This file documents the Discord receiver accurately. The rule is about what users read about Ammy.
 
 ## The icon
 
-The icon is an album cover being sent. It's Albums' black tile with two waves leaving it in Albums' greys, black on white, with white-on-black dark and tinted versions, drawn by `scripts/make_icon.py`. It has no music note and names no receiver: "ammy's just represents music, and issun's just represents chat". Issun's icon is the other half, the waves arriving at a speech bubble, white on Discord blurple.
+The icon is an album cover being sent. It's Albums' black tile with two waves leaving it in Albums' greys, black on white, with white-on-black dark and tinted versions, drawn by `scripts/make_icon.py`. Since 7 Dec 2026 no version has a drawn shadow, and the dark version's background is transparent, so iOS draws its own, as Apple's icon guidance asks (design library, `apple/ios-app-icons/NOTES.md`). It has no music note and names no receiver: "ammy's just represents music, and issun's just represents chat". Issun's icon is the other half, the waves arriving at a speech bubble, white on Discord blurple.
 
-kaydenpmd/apps' `public/ammy-icon.png` is a copy of `AppIcon.png`, listed as `ammy-icon.png?v=2`. Copy it there again whenever the icon changes, and **bump `?v=`** in `source.config.json`, because SideStore caches the icon by its address.
+kaydenpmd/apps' `public/ammy-icon.png` is a copy of `AppIcon.png`, listed as `ammy-icon.png?v=3`. Copy it there again whenever the icon changes, and **bump `?v=`** in `source.config.json`, because SideStore caches the icon by its address.
 
 ## Layout
 
@@ -129,6 +130,7 @@ A receiver relies on these fields of every push:
 **Failures.**
 - **Every failure path writes a line to `LogFile`.** Silent failure is this project's recurring bug.
 - Every terminal failure is a `FailureNotice` through `fail()`. It sets the status row to Disconnected, goes into `EventLog`, and is announced as a popup when the app is active and as a notification otherwise (`ammy://notify` asks for the notification). The status row shows state only, never a reason.
+- The notification is the owner's design, kept on 7 Dec 2026 ("keep the notifications"), although Apple's rules put errors in alerts only. An alert shows only while Ammy is on screen.
 - A notice has a `summary` (History's label) and an `explanation` (the likely cause and what to check). When adding a case, write both, about "the receiver" and "the address", never a product.
 - `secureConnectionFailed` usually means Funnel couldn't reach the PC, not a certificate fault.
 
@@ -140,7 +142,7 @@ A receiver relies on these fields of every push:
 
 The app writes everything it does to `ammy.log` in its Documents folder (`LogFile.swift`), and past 5 MB moves it to `ammy.log.old`. Each run starts with a header line with the version, build, time zone, iOS version and options. After it, a tag names the part that wrote each line, such as `[screen]` for what the person saw and pressed, `[push]` for each push with its answer and how long it took, and `[keepalive]` for the journal's lines. **A new thing the app does gets a line.**
 
-The Files app doesn't show the file until Info.plist has the file-sharing keys, which wait for the owner's yes (HISTORY.md, 6 Dec 2026).
+The Files app shows the file in an Ammy folder under On My iPhone, because Info.plist has `UIFileSharingEnabled` and `LSSupportsOpeningDocumentsInPlace`, as Tuner's does. If the file is deleted or moved there while Ammy has it open, Ammy makes a new one.
 
 `LogFile.swift` is a copy of Tuner's with Ammy's names, and Albums has another copy. A fix to one goes to all three.
 
@@ -179,7 +181,7 @@ The phone sends the JPEG once per track, and Issun reuses the file on disk. When
 
 ## The explicit badge
 
-The title's `Text` ends with a space and `e.square.fill` at `.imageScale(.small)`, in the title's own colour, with no other styling, by the owner's choice. The push says `explicit: true` only, because `isExplicitItem`'s false can mean unrated. `explicit` is compared beside `Track.key`, so switching between clean and explicit editions pushes at once and restarts the marquee.
+The title's `Text` ends with a space and `e.square.fill` at `.imageScale(.small)`, in the title's own colour, with no other styling, by the owner's choice. VoiceOver reads it as "Explicit", from the symbol's own `accessibilityLabel`. The push says `explicit: true` only, because `isExplicitItem`'s false can mean unrated. `explicit` is compared beside `Track.key`, so switching between clean and explicit editions pushes at once and restarts the marquee.
 
 ## The Now Playing row
 
@@ -202,13 +204,13 @@ They are filled **only from the exact store-ID lookup, never from fuzzy matching
 
 ## Build and deploy
 
-A push to `main` runs `.github/workflows/publish-source.yml`, unless the push touches only `**.md`, `scripts/**` or `source.config.json`. It calls `build-ipa.yml` on `macos-26`, which builds the app unsigned for SideStore to sign, with the build number `git rev-list --count HEAD`. Then it cuts a GitHub Release `v<version>-b<build>` and adds the build to Kayden's Source in the private kaydenpmd/apps repository, which Cloudflare Pages deploys to `apps.kaydenpmd.net`. It pushes there with the deploy key in the `SOURCE_DEPLOY_KEY` secret, which can push to kaydenpmd/apps and nothing else. Running `build-ipa.yml` from the Actions tab builds without releasing.
+A push to `main` runs `.github/workflows/publish-source.yml`, unless the push touches only `**.md`, `scripts/**` or `source.config.json`. It calls `build-ipa.yml` on `macos-26`, which builds the app unsigned, for the sideloading app to sign, with the build number `git rev-list --count HEAD`. Then it cuts a GitHub Release `v<version>-b<build>` and adds the build to Kayden's Source in the private kaydenpmd/apps repository, which Cloudflare Pages deploys to `apps.kaydenpmd.net`. It pushes there with the deploy key in the `SOURCE_DEPLOY_KEY` secret, which can push to kaydenpmd/apps and nothing else. Running `build-ipa.yml` from the Actions tab builds without releasing.
 
 **Pushing to main is releasing.** The newest commit's message, minus trailers, becomes the release notes and SideStore's What's New. kaydenpmd/apps' `build_source.py` joins a paragraph's lines into one for SideStore (`reflow()`).
 
 The repository is public because GitHub counts each macOS minute as ten on a private one.
 
-The install path is **SideStore**, which needs only iTunes. AltStore works for those who have it, but nobody is sent to get it. An app signed with a free account expires in 7 days, and a paid account makes it 365 for that account only.
+The owner installs with SideStore, which needs only iTunes on the PC (HISTORY.md, "Build and deploy"). **Text that tells people how to install Ammy never names SideStore alone.** It names AltStore too, or says what any way to sideload needs, as the owner asked on 7 Dec 2026: "altstore and other sideloading methods exist too. in fact most people are probably using altstore currently". An app signed with a free account expires in 7 days, and a paid account makes it 365 for that account only.
 
 ## The site
 
@@ -239,7 +241,7 @@ Issun is at `%LOCALAPPDATA%\Programs\Issun\Issun.exe`. It starts in the tray fro
 
 ## Where things stand
 
-**On the owner's phone.** The last build seen there is 184, installed on 14 Nov 2026. It last checked in with Issun on 21 Nov 2026 at 22:59, and nothing has checked in since (Issun's `uptime.log`, read on 6 Dec 2026), so nobody has seen build 274 run. From 16 Nov 2026 to that check-in, the log's verdicts on 184's gaps were four phone restarts, one "it died" (21 Nov 2026, 00:59) and five "the path failed, not the app".
+**On the owner's phone.** The last build seen there is 184, installed on 14 Nov 2026. It last checked in with Issun on 21 Nov 2026 at 22:59, and nothing has checked in since (Issun's `uptime.log`, read on 6 Dec 2026), so nobody has seen build 274 run, or build 296 of 7 Dec 2026, which has the recheck's changes. From 16 Nov 2026 to that check-in, the log's verdicts on 184's gaps were four phone restarts, one "it died" (21 Nov 2026, 00:59) and five "the path failed, not the app".
 
 **The next step is to read Issun's log when the phone checks in again.** On a death line, check `devup` first. A death's `[keepalive] journal:` lines show how far it got. If deaths end between `.began` and a restart's outcome, that's the evidence for a short background-task hold, built with the lab's guards.
 
@@ -253,14 +255,15 @@ Issun is at `%LOCALAPPDATA%\Programs\Issun\Issun.exe`. It starts in the tray fro
 - the explicit E at small scale, and whether `isExplicitItem` is set for streamed catalog tracks
 - the shared title and artist marquee (build 148). Record a long title in Ammy's row and run `scripts/measure_marquee.py`
 - QR scanning, and scanning Issun's code
-- the new icon in SideStore
+- the icon of build 296, with no drawn shadow, on the Home Screen in light, dark and tinted, and in AltStore or SideStore
+- the rest of build 296 (HISTORY.md, 7 Dec 2026): the scanner's close button and its Open Settings, VoiceOver's "Explicit", the Not Running notification, and `ammy.log` in the Files app
 - the bar's distance from the edge by touch, on a Face ID phone and the SE
 - the uploaded-JPEG artwork path
 - the review fixes of 27 Nov 2026 in build 274 (HISTORY.md, 27 and 28 Nov), such as the key's move to the Keychain and the question before Clear
 
 ## Scanning a receiver's QR code
 
-The **Scan QR Code** row under URL and Key opens VisionKit's scanner (`CodeScanner.swift`). A code holding `{"endpoint": "...", "key": "..."}` fills whichever fields it holds and closes the sheet. A code with neither, or with an endpoint that isn't https, is ignored and logged. The code is plain JSON, not a link, so neither app names the other. The row is hidden where VisionKit can't scan. `NSCameraUsageDescription` is the owner's wording and must match `source.config.json`'s `appPermissions`.
+The **Scan QR Code** row under URL and Key opens VisionKit's scanner (`CodeScanner.swift`). A code holding `{"endpoint": "...", "key": "..."}` fills whichever fields it holds and closes the sheet. A code with neither, or with an endpoint that isn't https, is ignored and logged. The code is plain JSON, not a link, so neither app names the other. The row is hidden where VisionKit can't scan. `NSCameraUsageDescription` is the owner's wording, with "Ammy" put in front on 7 Dec 2026 so it's a sentence like the Apple Music one, and must match `source.config.json`'s `appPermissions`.
 
 ## Open work
 
@@ -291,18 +294,18 @@ Under Cowork only, not Claude Code, the shell can't run git safely on this folde
 
 ## Checked against
 
-The global CLAUDE.md's "Rechecks against new rules" lists the rules. Each line gives the rule's version, the date Ammy was checked against it, and what was left, with the reason. HISTORY.md, "6 Dec 2026: the recheck against the current rules", says what each check found. The code changes from the recheck are on branch `recheck-2026-12-06`, which CI built, and go out with the next release.
+The global CLAUDE.md's "Rechecks against new rules" lists the rules. Each line gives the rule's version, the date Ammy was checked against it, and what was left, with the reason. HISTORY.md, "6 Dec 2026: the recheck against the current rules", says what each check found, and its entry of 7 Dec 2026 what the owner said yes to. Build 296 of 7 Dec 2026 has the recheck's changes and the ones the owner said yes to.
 
 - Writing rules for everything Claude writes, 26 Nov 2026: checked 6 Dec 2026, in the notes, the listing, the three latest release notes, the code comments and every log line. Left: HISTORY.md's entries, the commit messages and the published releases stay as written. So do Issun's verdicts quoted in Diagnostics, which are its log text, and KeepAliveJournal's lines, which the notes quote and Issun prints.
-- One line per paragraph, 18 Nov 2026: checked 6 Dec 2026, in the notes, the listing and `project.yml`. Left: `NSAppleMusicUsageDescription` is folded over two lines in `project.yml`, and waits for the owner's answer to the proposal that rewrites it.
+- One line per paragraph, 18 Nov 2026: checked 6 Dec 2026, in the notes, the listing and `project.yml`. `NSAppleMusicUsageDescription` has been one line since its rewrite of 7 Dec 2026.
 - The `commit-msg` hook with vale-ai-tells, 26 Nov 2026: checked 6 Dec 2026. The hook in `.git/hooks` is the same file as Tuner's, and it stopped a test message with tells.
-- Public-facing text is Claude's to write, 5 Dec 2026: checked 6 Dec 2026. README.md was written. Left: text for the listing's description and for the GitHub About box waits for the owner's yes. The subtitle is the owner's and stays.
-- Interface text, and the rulebook it points to, 5 Dec 2026: checked 6 Dec 2026, in every string people see or hear in `Ammy/`, `project.yml` and the listing. Left: 12 proposed changes wait for the owner's yes, and so do the failure notifications' design and the title "Ammy". "No Internet" stays until the design library has Apple's own text for it.
+- Public-facing text is Claude's to write, 5 Dec 2026: checked 6 Dec 2026. README.md was written, and after the owner's yes of 7 Dec 2026 so were the listing's description and the GitHub About box. The subtitle is the owner's and stays.
+- Interface text, and the rulebook it points to, 7 Dec 2026: checked 6 Dec 2026, in every string people see or hear in `Ammy/`, `project.yml` and the listing, and the owner said yes to the changes on 7 Dec 2026. Checked again on 7 Dec 2026 against "Ways to install", the rule the rulebook gained that day, which changed the README and PUBLISHING.md. Left: the title "Ammy" waits for the look audit, and "No Internet" stays until the design library has Apple's own text for it.
 - Code gets a check too, 26 Nov 2026: checked 6 Dec 2026. /simplify's four angles went over the code changed since 26 Nov 2026 and the recheck's own changes.
-- The review skills, 26 Nov 2026: checked 6 Dec 2026, with SwiftUI Pro and Swift Concurrency Pro over `Ammy/`. The low findings that the review of 27 Nov 2026 left open are fixed. Left: VoiceOver's name for the explicit E waits for the owner's yes. History's rows as `Label`, the Failures filter's empty state and the label weight wait for the look audit. The findings that the 27 Nov review rejected stay rejected, for its reasons.
+- The review skills, 26 Nov 2026: checked 6 Dec 2026, with SwiftUI Pro and Swift Concurrency Pro over `Ammy/`. The low findings that the review of 27 Nov 2026 left open are fixed. Left: History's rows as `Label`, the Failures filter's empty state and the label weight wait for the look audit. The findings that the 27 Nov review rejected stay rejected, for its reasons.
 - A project's CLAUDE.md is the present; HISTORY.md is the past, 15 Nov 2026: checked 6 Dec 2026. CLAUDE.md's history moved to HISTORY.md.
-- Log everything during development, 15 Nov 2026: checked 6 Dec 2026. On the branch, Ammy writes everything it does to `ammy.log` through a copy of Tuner's `LogFile.swift`. Left: a way to read the file off the phone waits for the owner's yes.
-- Keep every project level, 26 Nov 2026: checked 6 Dec 2026, against Tuner's iPhone app, Albums and Issun. Ammy took Tuner's log file, and Albums' lookup rules and cover sizing. Left: Tuner's close button and Open Settings button wait for the owner's yes. Albums stops its lookups when it's offline, and Ammy doesn't need to, because nothing waits on its lookup.
-- Follow existing design standards, 28 Nov 2026: checked 6 Dec 2026, against the code and the design library. The cover's hairline, the empty square and the icon follow the rule. Left: two icon changes wait for the owner's yes, and the look audit of the screens is still to do (Open work, item 7).
-- Flags instead of values, 24 Sept 2026: checked 6 Dec 2026. Left: two proposed changes wait for the owner's yes. The spacings of 2 and 4, the 18 pt symbol column and the glass blend of 8 wait for the look audit.
+- Log everything during development, 15 Nov 2026: checked 6 Dec 2026. Ammy writes everything it does to `ammy.log` through a copy of Tuner's `LogFile.swift`, and the Files app shows the file.
+- Keep every project level, 26 Nov 2026: checked 6 Dec 2026, against Tuner's iPhone app, Albums and Issun. Ammy took Tuner's log file, close button and Open Settings button, and Albums' lookup rules and cover sizing. Left: since 7 Dec 2026 Albums' errors can be selected and copied, and the same for History's rows waits for the owner's yes, because it changes what people see. Albums stops its lookups when it's offline, and Ammy doesn't need to, because nothing waits on its lookup.
+- Follow existing design standards, 28 Nov 2026: checked 6 Dec 2026, against the code and the design library. The cover's hairline, the empty square and the icon follow the rule, and the icon's changes of 7 Dec 2026 wait for a look on the phone. Left: the look audit of the screens (Open work, item 7).
+- Flags instead of values, 24 Sept 2026: checked 6 Dec 2026. The bar's spring and its top gap have been SwiftUI's own since 7 Dec 2026. Left: the spacings of 2 and 4, the 18 pt symbol column and the glass blend of 8 wait for the look audit.
 - Artifacts look like iOS pages, 26 Nov 2026: doesn't apply. Ammy has no artifacts.
