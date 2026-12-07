@@ -1,14 +1,15 @@
 """App icon: an album cover, sent. Albums' black tile, a little larger, with
 two waves leaving it to the right in Albums' two greys, fading as they go.
 Issun's icon is the other half of the sentence: the same two waves arriving at
-a speech bubble. Black on white, and white on black for dark mode, like Albums.
+a speech bubble. Black on white, and white on the system's own dark background
+for dark mode, like Albums.
 
     python scripts/make_icon.py Ammy/Assets.xcassets/AppIcon.appiconset
 
 writes AppIcon.png, AppIcon-Dark.png and AppIcon-Tinted.png. Needs Pillow."""
 import math
 import sys
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 S = 1024
 SS = 4  # supersample for smooth edges
@@ -91,34 +92,40 @@ CY = S / 2
 def scaled(pts, dy=0):
     return [(x * SS, (y + dy) * SS) for x, y in pts]
 
-def icon(top, bottom, cover, near, far, shadow_rgba, out, grayscale=False):
-    img = Image.new("RGB", (W, W))
-    d = ImageDraw.Draw(img)
-    for y in range(W):
-        d.line([(0, y), (W, y)], fill=lerp(top, bottom, y / (W - 1)))
-    img = img.convert("RGBA")
+def icon(background, cover, near, far, out, grayscale=False):
+    """background is a (top, bottom) gradient, or None for the dark icon, whose
+    background Apple asks to be transparent so the system's own shows through
+    (design library, apple/ios-app-icons/NOTES.md). No icon has a shadow,
+    because Apple's icon guidance says not to bake one in."""
+    if background:
+        top, bottom = background
+        img = Image.new("RGB", (W, W))
+        d = ImageDraw.Draw(img)
+        for y in range(W):
+            d.line([(0, y), (W, y)], fill=lerp(top, bottom, y / (W - 1)))
+        img = img.convert("RGBA")
+    else:
+        img = Image.new("RGBA", (W, W), (0, 0, 0, 0))
 
     h = COVER / 2
     shapes = [(squircle(CX - h, CY - h, CX + h, CY + h, 46 / 274 * COVER), cover),
               (wave(CX, CY, R1, WAVE, SPREAD), near),
               (wave(CX, CY, R2, WAVE, SPREAD), far)]
-    shadow = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-    sd = ImageDraw.Draw(shadow)
-    for pts, _ in shapes:
-        sd.polygon(scaled(pts, dy=12), fill=shadow_rgba)
-    img = Image.alpha_composite(img, shadow.filter(ImageFilter.GaussianBlur(18 * SS)))
     layer = Image.new("RGBA", (W, W), (0, 0, 0, 0))
     ld = ImageDraw.Draw(layer)
     for pts, fill in shapes:
         ld.polygon(scaled(pts), fill=fill + (255,))
     img = Image.alpha_composite(img, layer)
+    if background:
+        img = img.convert("RGB")
 
-    img = img.convert("RGB").resize((S, S), Image.LANCZOS)
+    img = img.resize((S, S), Image.LANCZOS)
     if grayscale:
         img = img.convert("L").convert("RGB")
     img.save(out)
 
 folder = sys.argv[1]
-icon((255, 255, 255), (238, 238, 242), (20, 20, 22), (88, 88, 92), (160, 160, 166), (0, 0, 0, 40), f"{folder}/AppIcon.png")
-icon((40, 40, 44), (6, 6, 8), (250, 250, 252), (172, 172, 178), (104, 104, 110), (0, 0, 0, 120), f"{folder}/AppIcon-Dark.png")
-icon((40, 40, 44), (6, 6, 8), (250, 250, 252), (172, 172, 178), (104, 104, 110), (0, 0, 0, 120), f"{folder}/AppIcon-Tinted.png", grayscale=True)
+DARK = ((250, 250, 252), (172, 172, 178), (104, 104, 110))
+icon(((255, 255, 255), (238, 238, 242)), (20, 20, 22), (88, 88, 92), (160, 160, 166), f"{folder}/AppIcon.png")
+icon(None, *DARK, f"{folder}/AppIcon-Dark.png")
+icon(((40, 40, 44), (6, 6, 8)), *DARK, f"{folder}/AppIcon-Tinted.png", grayscale=True)
