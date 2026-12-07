@@ -59,6 +59,7 @@ Ammy/
   PresenceRelay.swift                HTTPS client for the endpoint; PushOutcome
   KeepAlive.swift                    Silent audio that keeps the app running in the background
   KeepAliveJournal.swift             The keepalive's log on disk; the next run sends its tail with its pushes
+  LogFile.swift                      Everything the app does, in ammy.log in Documents
   Diagnostics.swift                  The phone's self-report, sent with every push
   SilenceWatchdog.swift              Notification for when the app isn't running
   EventLog.swift                     Link history: failures, interruptions, recoveries
@@ -86,7 +87,7 @@ Ammy/
 A receiver relies on these fields of every push:
 
 - `seq`, milliseconds since epoch. It isn't a counter, which would reset on relaunch. The receiver drops a push whose `seq` isn't newer, and logs it.
-- `app_uptime_s`, `app_version` and `diag` (Diagnostics, below). A push whose uptime fell further than its `seq` did comes from a new process and supersedes the old session (Issun's `PhoneState`).
+- `app_uptime_s`, `app_version` and `diag` (Diagnostics, below). `app_uptime_s` counts from the launch, which `AmmyApp`'s init marks with `DeviceDiagnostics.start()`. A push whose uptime fell further than its `seq` did comes from a new process and supersedes the old session (Issun's `PhoneState`).
 - `"activity_name": "Apple Music"`, fixed in `PresenceRelay.push()` and changeable nowhere in the UI, by the owner's choice (14 Nov 2026). Issun sends it as the activity's name, so Discord shows "Listening to Apple Music". It names the player Ammy reads, not a receiver.
 - `store_id` (`playbackStoreID`), `artwork_b64` once per track, `explicit: true` (only ever true), and `live: true` with `duration: 0` for stations.
 - `playing: false` pushes are check-ins too, so a paused app keeps checking in.
@@ -126,7 +127,7 @@ A receiver relies on these fields of every push:
 - `SilenceWatchdog` is inverted on purpose. It schedules a notification 15 minutes out and again on every successful push, so the notification arrives only after 15 minutes with no push through. A force quit or a power-off doesn't cancel it. Don't replace it with death detection.
 
 **Failures.**
-- **Every failure path logs.** Silent failure is this project's recurring bug.
+- **Every failure path writes a line to `LogFile`.** Silent failure is this project's recurring bug.
 - Every terminal failure is a `FailureNotice` through `fail()`. It sets the status row to Disconnected, goes into `EventLog`, and is announced as a popup when the app is active and as a notification otherwise (`ammy://notify` asks for the notification). The status row shows state only, never a reason.
 - A notice has a `summary` (History's label) and an `explanation` (the likely cause and what to check). When adding a case, write both, about "the receiver" and "the address", never a product.
 - `secureConnectionFailed` usually means Funnel couldn't reach the PC, not a certificate fault.
@@ -134,6 +135,14 @@ A receiver relies on these fields of every push:
 **Build config.**
 - No `.xcodeproj` is committed, because CI generates it with XcodeGen. `SWIFT_VERSION` is a language mode: 4.0, 4.2, 5.0 or 6.0.
 - Don't transcribe config from screenshots. Paste values, and print `.Length` to check a secret.
+
+## The log file
+
+The app writes everything it does to `ammy.log` in its Documents folder (`LogFile.swift`), and past 5 MB moves it to `ammy.log.old`. Each run starts with a header line with the version, build, time zone, iOS version and options. After it, a tag names the part that wrote each line, such as `[screen]` for what the person saw and pressed, `[push]` for each push with its answer and how long it took, and `[keepalive]` for the journal's lines. **A new thing the app does gets a line.**
+
+The Files app doesn't show the file until Info.plist has the file-sharing keys, which wait for the owner's yes (HISTORY.md, 6 Dec 2026).
+
+`LogFile.swift` is a copy of Tuner's with Ammy's names, and Albums has another copy. A fix to one goes to all three.
 
 ## Diagnostics
 
@@ -166,7 +175,7 @@ mem=19MB state=background lpm=no thermal=fair appup=3554s devup=31067s
 2. **JPEG from the phone** (`artwork_b64`), for tracks with no catalog ID. Issun caches it under a hash and serves it at `/art/<hash>.jpg`. It has never run on a device.
 3. **Fuzzy iTunes Search**, best effort, with a floor of 0.35 (`ArtMinScore`, locked by the owner). An `[art] weak match` line means the phone sent no store ID.
 
-The phone sends the JPEG once per track, and Issun reuses the file on disk. When `MPMediaItemArtwork.image(at:)` returns nil for a streamed song, `NowPlayingMonitor` tries the artwork's `bounds` size, then iTunes Lookup by store ID (device region, once per track, 60 s back-off, dropped if the song changed). That lookup is the only request Ammy makes to anything but the endpoint.
+The phone sends the JPEG once per track, and Issun reuses the file on disk. When `MPMediaItemArtwork.image(at:)` returns nil for a streamed song, `NowPlayingMonitor` tries the artwork's `bounds` size, then iTunes Lookup by store ID (device region, once per track, 60 s back-off, dropped if the song changed). A lookup that fails is tried again after the back-off, unless it answered 400, which ends the lookups for that song. That lookup is the only request Ammy makes to anything but the endpoint.
 
 ## The explicit badge
 

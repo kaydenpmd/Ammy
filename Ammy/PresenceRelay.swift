@@ -37,11 +37,27 @@ enum PushOutcome {
         return false
     }
 
+    /// What the log file says about a push. It gives the exact status or
+    /// error code, which `summary` groups under one phrase.
+    var logDescription: String {
+        switch self {
+        case .delivered:
+            return "delivered"
+        case .refused(let status, let fromRelay):
+            return "refused with status \(status), \(fromRelay ? "with" : "without") \(PresenceRelay.relayHeader)"
+        // push() returns this before anything is sent. See `explanation`.
+        case .unreachable(.cannotDecodeRawData):
+            return "not sent, because the body couldn't be encoded as JSON"
+        case .unreachable(let code):
+            return "failed with URLError \(code.rawValue), \(summary)"
+        }
+    }
+
     /// Title of every failure the person is told about, popup and
     /// notification alike. It used to be "Ammy Stopped", which named the same
     /// event less precisely. Every one of these is the connection failing, and
     /// "stopped" read like the app itself had died, which is a different
-    /// event, with its own notice ("Ammy isn't running").
+    /// event, with its own notice ("Not Running").
     static let failureTitle = "Connection Failed"
 
     var notice: FailureNotice {
@@ -97,7 +113,7 @@ enum PushOutcome {
              .unreachable(.serverCertificateHasUnknownRoot):
             return "Certificate Not Trusted"
         case .unreachable(.cannotDecodeRawData):
-            return "Couldn't Send"
+            return "Couldn’t Send"
         case .unreachable:
             return "Connection Failed"
         }
@@ -118,7 +134,7 @@ enum PushOutcome {
         // (Issun refuses everything then), and an empty Key sends no header at
         // all, so this names all three rather than blaming Ammy's copy.
         case .refused(status: 401, fromRelay: _), .refused(status: 403, fromRelay: _):
-            return "The receiver refused Ammy's key, or wanted one and didn't get it. Check that the Key here matches the one set on the receiver."
+            return "The receiver refused Ammy’s key, or wanted one and didn’t get it. Check that the Key here matches the one set on the receiver."
         case .refused(status: 404, fromRelay: true):
             return "The receiver is running, but not at that path. Check the end of the URL."
         // Tailscale Funnel's own 404 when nothing is served behind the name,
@@ -127,9 +143,9 @@ enum PushOutcome {
         case .refused(status: 404, fromRelay: false):
             return "The address answered, but nothing there took the update. Check the URL, including the end of it, and that the receiver is running."
         case .refused(status: let status, fromRelay: true) where (500..<600).contains(status):
-            return "The receiver ran into a problem of its own (error \(status)). Its log should say what."
+            return "The receiver had a problem of its own (error \(status)). Its log should say what."
         case .refused(status: let status, fromRelay: false) where (500..<600).contains(status):
-            return "The address answered with an error (\(status)). If a tunnel or proxy forwards to the receiver, the receiver may have stopped or the device it runs on may be asleep. Otherwise the receiver's log should say why."
+            return "The address answered with an error (\(status)). If a tunnel or proxy forwards to the receiver, check that the receiver is running and the device it runs on is awake. Otherwise, the receiver’s log should say why."
         case .refused(status: let status, fromRelay: _):
             return "The receiver refused the update (error \(status))."
 
@@ -137,18 +153,18 @@ enum PushOutcome {
         // code too, not under dataNotAllowed (Apple DTS, developer forums
         // threads 685814 and 81350), so both causes are named.
         case .unreachable(.notConnectedToInternet):
-            return "This device isn't online, or Ammy isn't allowed to use cellular data. Join Wi-Fi, or turn on cellular data for Ammy in Settings › Cellular."
+            return "This device isn’t online, or Ammy isn’t allowed to use cellular data. Join Wi-Fi, or turn on cellular data for Ammy in Cellular settings."
         // Roaming, or cellular data off for the whole device.
         case .unreachable(.dataNotAllowed):
-            return "Cellular data isn't available right now, for example because Data Roaming is off. Join Wi-Fi, or check Settings › Cellular."
+            return "Cellular data isn’t available right now, for example because Data Roaming is off. Join Wi-Fi, or check Cellular settings."
         case .unreachable(.timedOut):
-            return "The receiver didn't answer in time. The device it runs on may be off, asleep or offline."
+            return "The receiver didn’t answer in time. The device it runs on may be off, asleep, or offline."
         // Also the final error after twenty minutes of retrying an address that
         // was working, where a typo can't be the reason.
         case .unreachable(.cannotFindHost), .unreachable(.dnsLookupFailed):
-            return "Ammy couldn't look up that address. If it has never worked, check the URL for typos. If it was working, the address may no longer be published, or this network may be having trouble."
+            return "Ammy couldn’t look up that address. If it has never worked, check the URL for typos. If it was working, either the address is no longer published or this network can’t look it up."
         case .unreachable(.cannotConnectToHost):
-            return "The device at that address turned the connection away. The receiver may not be running."
+            return "The device at that address refused the connection. The receiver may not be running."
         case .unreachable(.networkConnectionLost):
             return "The connection dropped partway through, which often happens when switching between Wi-Fi and cellular."
         // Measured 24 Sept 2026: with Funnel's route to the PC broken, Funnel's
@@ -157,18 +173,18 @@ enum PushOutcome {
         // secureConnectionFailed. So the likely cause is an unreachable
         // receiver, not a certificate.
         case .unreachable(.secureConnectionFailed):
-            return "The connection was cut off before it could be secured. That usually means the receiver can't be reached right now: the device it runs on may be offline, or whatever forwards to it may be down."
+            return "The connection was cut off before it could be secured. That usually means the receiver can’t be reached right now. Check that the device it runs on is online and that whatever forwards to it is running."
         case .unreachable(.serverCertificateUntrusted),
              .unreachable(.serverCertificateHasBadDate),
              .unreachable(.serverCertificateNotYetValid),
              .unreachable(.serverCertificateHasUnknownRoot):
-            return "The address's security certificate isn't valid, so Ammy won't send to it. Check the URL, and that this device's date and time are right."
+            return "The address’s security certificate isn’t valid, so Ammy won’t send to it. Check the URL, and that this device’s date and time are right."
         // PresenceRelay.push() returns this when the body won't encode, which
         // is Ammy's fault and not the network's.
         case .unreachable(.cannotDecodeRawData):
-            return "Ammy couldn't turn this song's details into a message, which is a bug in Ammy. Playing a different song should get past it."
+            return "Ammy couldn’t turn this song’s details into a message, which is a bug in Ammy. Playing a different song should get past it."
         case .unreachable(let code):
-            return "Ammy couldn't reach the receiver (error \(code.rawValue))."
+            return "Ammy couldn’t reach the receiver (error \(code.rawValue))."
         }
     }
 }
@@ -179,7 +195,7 @@ actor PresenceRelay {
 
     /// Set by the relay on every response. Its presence is the only reliable
     /// way to tell the relay's own reply from one made on its behalf.
-    private static let relayHeader = "X-Ammy-Relay"
+    fileprivate static let relayHeader = "X-Ammy-Relay"
     private let endpoint: URL
     private let key: String
     private let session: URLSession
@@ -321,6 +337,7 @@ actor PresenceRelay {
             if artworkSentFor != track.key, let jpeg = track.artworkJPEG {
                 body["artwork_b64"] = jpeg.base64EncodedString()
                 artworkAttachedFor = track.key
+                LogFile.write("[push] this push has the cover, \(jpeg.count / 1024) KB")
             }
         }
 

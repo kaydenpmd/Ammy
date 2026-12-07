@@ -1,5 +1,4 @@
 import ImageIO
-import os
 import SwiftUI
 import UIKit
 
@@ -25,6 +24,13 @@ extension Bundle {
 @main
 struct AmmyApp: App {
     @StateObject private var controller = PresenceController()
+
+    init() {
+        // The log file's first line, which says what is running, goes in
+        // ahead of this one.
+        LogFile.write("[app] started")
+        DeviceDiagnostics.start()
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -295,8 +301,10 @@ private struct NowPlayingRow: View {
     private static let plausibleTop: ClosedRange<CGFloat> = 4...60
 
     /// The cover shrunk to exactly the pixels it's drawn at, and which cover
-    /// it was made from, so a new track never shows the last one's.
-    @State private var thumbnail: (source: ObjectIdentifier, image: UIImage)?
+    /// it was made from, so a new track never shows the last one's. The cover
+    /// itself is kept and not its ObjectIdentifier, because a cover that has
+    /// been freed can leave its identifier to the next one.
+    @State private var thumbnail: (source: UIImage, image: UIImage)?
 
     /// The title and artist loop together, as Music's do: from one start, the
     /// moment the song changed, and over one loop, as long as the line that
@@ -422,18 +430,16 @@ private struct NowPlayingRow: View {
         let scale: CGFloat
     }
 
-    private static let log = Logger(subsystem: "com.local.ammy", category: "artwork")
-
     private func makeThumbnail() {
         guard let source = monitor.artworkImage, let jpeg = monitor.track?.artworkJPEG else {
             thumbnail = nil
             return
         }
         if let image = Self.downsample(jpeg, toPixels: Self.side * displayScale, scale: displayScale) {
-            thumbnail = (ObjectIdentifier(source), image)
+            thumbnail = (source, image)
         } else {
             thumbnail = nil
-            Self.log.error("couldn't downsample the cover; drawing the full-size one instead")
+            LogFile.write("[artwork] couldn't downsample the cover, so Now Playing draws the full-size one")
         }
     }
 
@@ -482,7 +488,7 @@ private struct NowPlayingRow: View {
             //   in Text. Its doc says only "images within the view". If the
             //   E still overhangs on a device, that's the answer.
             MarqueeLine(
-                text: (explicit ? Text("\(title) \(Image(systemName: "e.square.fill"))") : Text(title))
+                text: (explicit ? Text("\(title) \(Text(Image(systemName: "e.square.fill")).accessibilityLabel("Explicit"))") : Text(title))
                     .font(.headline),
                 since: linesSince,
                 loopTravel: loopTravel)
@@ -508,7 +514,7 @@ private struct NowPlayingRow: View {
         if playing, let image = monitor.artworkImage {
             // The downsampled copy when it belongs to this cover, drawn at its
             // own size; the full one only until that's ready, or if it failed.
-            let current = thumbnail.flatMap { $0.source == ObjectIdentifier(image) ? $0.image : nil }
+            let current = thumbnail.flatMap { $0.source === image ? $0.image : nil }
             // Fitted, not cropped: a cover that isn't square shows all of
             // itself, centred in the square. Measured on the owner's Lock
             // Screen, 24 Sept 2026: a portrait cover drawn 49 x 57 pt, full
@@ -606,8 +612,11 @@ private struct MediaAccessPrompt: View {
             switch monitor.access {
             // Never asked: the system's own question is the right one to show.
             case .notDetermined:
-                Button("Allow Access") {
+                // Continue, not Allow. The screen before the system's question
+                // gets one button with a term like Continue (HIG, Privacy).
+                Button("Continue") {
                     Task { await monitor.start() }
+                    LogFile.write("[screen] Continue pressed")
                 }
             // Refused: iOS won't ask twice, so the only way is Settings.
             case .denied:
@@ -615,6 +624,7 @@ private struct MediaAccessPrompt: View {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         openURL(url)
                     }
+                    LogFile.write("[screen] Open Settings pressed")
                 }
             // Restricted (Screen Time or a profile) has nothing to offer here,
             // and neither does a status added after this was written.
@@ -627,9 +637,9 @@ private struct MediaAccessPrompt: View {
     private var detail: String {
         switch monitor.access {
         case .restricted:
-            return "Access is restricted on this device, so Ammy can't see what's playing."
+            return "Access is restricted on this device, so Ammy can’t see what’s playing."
         default:
-            return "Ammy needs it to see what's playing."
+            return "Ammy needs it to see what’s playing."
         }
     }
 }
@@ -671,8 +681,6 @@ struct ContentView: View {
     /// with no home-indicator zone beneath it to reach into.
     private var keyboardUp: Bool { bottomWithKeyboard > bottomSafeArea + 1 }
 
-    private static let barLog = Logger(subsystem: "com.local.ammy", category: "bar")
-
     /// The page is drawing the bar itself, from the moment it starts to give
     /// way to History until it is back and settled. A bar on the stack
     /// outlives the pages under it, so it would be drawn over History; instead,
@@ -696,10 +704,6 @@ struct ContentView: View {
     private var barRoom: CGFloat {
         max(0, bottomWithKeyboard - bottomSafeArea) + barHeight
     }
-
-    /// SwiftUI's own `.padding()` amount, spelled out because the bar subtracts
-    /// from it rather than simply applying it.
-    private static let barGap: CGFloat = 16
 
     /// From the buttons' bottom edge to the true screen edge, with no keyboard:
     /// where iOS puts its own wide bottom button, the Continue on its Welcome
@@ -741,6 +745,22 @@ struct ContentView: View {
     /// for one, so only the address is required before starting.
     private var canAutoStart: Bool {
         !controller.endpoint.isEmpty
+    }
+
+    /// What the screen shows and what the fields hold, one line each, for the
+    /// log file. The names are the screen's own.
+    private var recorded: [String] {
+        let buttons = controller.isRunning
+            ? (isEdited ? "Stop and Restart" : "Stop")
+            : (canAutoStart ? "Start" : "Start, disabled")
+        return [
+            "Endpoint = \(controller.resolving ? "spinner" : controller.linkStatus)",
+            "Buttons = \(buttons)",
+            "Access prompt = \(controller.monitor.authorized ? "not shown" : "shown")",
+            "Connection Failed = \(controller.pendingFailure?.summary ?? "not shown")",
+            "Use HTTPS? = \(schemeToConfirm ?? "not shown")",
+            "Fields = \(controller.configChanged ? "edited since the last Start" : "as the last Start saved them")",
+        ]
     }
 
     var body: some View {
@@ -835,7 +855,7 @@ struct ContentView: View {
             proxy.safeAreaInsets.bottom
         } action: { inset in
             bottomWithKeyboard = inset
-            Self.barLog.notice("bottom edge with the keyboard: \(inset, privacy: .public) pt, keyboard \(keyboardUp ? "up" : "down", privacy: .public)")
+            LogFile.write("[bar] bottom edge \(inset) pt with the keyboard counted, keyboard \(keyboardUp ? "up" : "down")")
         }
         .background {
             Color.clear
@@ -843,7 +863,7 @@ struct ContentView: View {
                     proxy.safeAreaInsets.bottom
                 } action: { inset in
                     bottomSafeArea = inset
-                    Self.barLog.notice("bottom edge without the keyboard: \(inset, privacy: .public) pt")
+                    LogFile.write("[bar] bottom edge \(inset) pt without the keyboard")
                 }
                 .ignoresSafeArea(.keyboard)
         }
@@ -860,6 +880,8 @@ struct ContentView: View {
         // that has already fired. onChange never sees the initial value, so
         // both are needed.
         .onChange(of: scenePhase) { _, phase in
+            // ScenePhase's own case names: active, inactive and background.
+            LogFile.write("[app] \(phase)")
             if phase == .active {
                 controller.appDidBecomeActive()
                 // Coming back from Settings with access newly granted: the
@@ -889,12 +911,25 @@ struct ContentView: View {
             if url.host()?.lowercased() == "notify" || url.path().lowercased() == "/notify" {
                 controller.suppressNextPopup()
             }
+            LogFile.write("[app] opened \(url.absoluteString)")
+        }
+        // Every line of `recorded` goes in the log file when the screen
+        // appears, and each line again whenever it changes, as in Tuner's
+        // ContentView. The first call gets the first value as both old and new.
+        .onChange(of: recorded, initial: true) { old, new in
+            let first = old == new
+            for (index, line) in new.enumerated() where first || line != old[index] {
+                LogFile.write("[screen] \(line)")
+            }
         }
         .alert(PushOutcome.failureTitle, isPresented: Binding(
             get: { controller.pendingFailure != nil },
             set: { if !$0 { controller.dismissFailure() } }
         )) {
-            Button("OK") { controller.dismissFailure() }
+            Button("OK") {
+                controller.dismissFailure()
+                LogFile.write("[screen] OK pressed")
+            }
         } message: {
             // The alert appears with the session already ended, so the way back
             // is usually the Start button beneath it. Usually: a trip through
@@ -902,7 +937,7 @@ struct ContentView: View {
             // autostarts while the alert is still up. It says whichever is true
             // when it is read.
             Text(controller.pendingFailure.map {
-                $0.explanation + (controller.isRunning ? " Ammy is trying again." : " Press Start to try again.")
+                $0.explanation + (controller.isRunning ? " Ammy is trying again." : " Tap Start to try again.")
             } ?? "")
         }
     }
@@ -975,11 +1010,13 @@ struct ContentView: View {
                 // a receiver's code (CodeScanner.swift); hidden on a device
                 // whose camera VisionKit can't scan with.
                 if CodeScannerSheet.isSupported {
-                    Button("Scan QR Code") { scanning = true }
+                    Button("Scan QR Code") {
+                        scanning = true
+                        LogFile.write("[screen] Scan QR Code pressed")
+                    }
                 }
             } footer: {
-                Text("Ammy sends your now-playing details to this address. "
-                     + "If you set a key, it's sent as a header.")
+                Text("Ammy sends your now-playing details to this address. If you set a key, Ammy sends it as a header.")
             }
 
             Section {
@@ -1016,7 +1053,7 @@ struct ContentView: View {
 
         }
         .navigationTitle("Ammy")
-        .sheet(isPresented: $scanning) {
+        .sheet(isPresented: $scanning, onDismiss: { LogFile.write("[screen] Scanner closed") }) {
             CodeScannerSheet { code in
                 // Only what the code contains; a missing half keeps its field.
                 if let endpoint = code.endpoint { controller.endpoint = endpoint }
@@ -1031,6 +1068,7 @@ struct ContentView: View {
                 controller.endpoint = resolved
                 schemeToConfirm = nil
                 Task { await start() }
+                LogFile.write("[screen] Use HTTPS pressed")
             }
             // Not dead code on a device with no keyboard. This is what marks
             // the preferred action, and on iOS 26 the preferred action in an
@@ -1042,22 +1080,24 @@ struct ContentView: View {
             // ButtonRole.confirm does NOT do this. It exists in iOS 26 but
             // does not produce the filled treatment.
             .keyboardShortcut(.defaultAction)
-            // "Ignore", not "Cancel": in iOS, Cancel usually means discard
-            // what you did, which here reads as though it might throw away
-            // the address just typed. This only declines the suggestion.
+            // Cancel, the name Apple gives the button that leaves an alert
+            // without acting (HIG, Alerts). The typed address stays in its
+            // field either way.
             //
             // The .cancel *role* stays regardless of the label. It sets the
             // button's placement and weight, answers the Escape key on a
             // hardware keyboard, and marks this as the dismissive action for
             // accessibility. (It does not add a swipe or tap-outside gesture, because
             // alerts are strictly modal. That is sheets.)
-            Button("Ignore", role: .cancel) { schemeToConfirm = nil }
+            Button("Cancel", role: .cancel) {
+                schemeToConfirm = nil
+                LogFile.write("[screen] Cancel pressed on the Use HTTPS? alert")
+            }
         } message: { resolved in
             // HTTPS and HTTP are capitalised as prose; the scheme inside
             // the URL stays lowercase, because that is part of the address
             // rather than a word in a sentence.
-            Text("Ammy will send to \(resolved). Almost every endpoint needs "
-                 + "HTTPS, and iOS blocks plain HTTP.")
+            Text("iOS blocks plain HTTP, so Ammy will send to \(resolved).")
         }
     }
 
@@ -1118,8 +1158,10 @@ struct ContentView: View {
                                 await controller.stop()
                                 beginOrConfirm()
                             }
+                            LogFile.write("[screen] Restart pressed")
                         } else {
                             beginOrConfirm()
+                            LogFile.write("[screen] Start pressed")
                         }
                     } label: {
                         Text(controller.isRunning ? "Restart" : "Start")
@@ -1145,13 +1187,11 @@ struct ContentView: View {
         // this one (five elements to two, with the widths changing
         // completely), so treat it as an upper bound rather than a
         // target; if this reads slow, shorten it.
-        // Duration measured; bounce is not.
-        // GUESS: bounce 0.15. The reference settles too smoothly to read
-        // overshoot off three-frame samples, so this is picked to be
-        // slightly springy without wobbling. Raise it for more overshoot.
-        .animation(.spring(duration: 0.4, bounce: 0.15), value: controller.isRunning)
-        .animation(.spring(duration: 0.4, bounce: 0.15), value: isEdited)
-        // The gap above the buttons is a constant. The gap below them
+        // Duration measured. The bounce is SwiftUI's snappy spring, 0.15 in
+        // SwiftUI's interface, the value guessed here before 7 Dec 2026.
+        .animation(.snappy(duration: 0.4), value: controller.isRunning)
+        .animation(.snappy(duration: 0.4), value: isEdited)
+        // The gap above the buttons is SwiftUI's own padding. The gap below them
         // targets `edgeGap` from the true screen edge on every device.
         // This subtracts whatever `bottomSafeArea` already provides, so
         // the two `bottomSafeArea` terms cancel and the total is pinned
@@ -1162,7 +1202,7 @@ struct ContentView: View {
         // that edge on every phone, and the buttons take their wider span,
         // `keyboardSideGap` from each side. One button or two, the rules are
         // the same.
-        .padding(.top, Self.barGap)
+        .padding(.top)
         .padding(.bottom, keyboardUp ? Self.keyboardGap : Self.edgeGap - bottomSafeArea)
         .padding(.horizontal, keyboardUp ? Self.keyboardSideGap : Self.sideGap)
     }
@@ -1191,6 +1231,7 @@ struct ContentView: View {
             await controller.stop()
             stoppedByUser = true   // coming back to the app must not restart it
         }
+        LogFile.write("[screen] Stop pressed")
     }
 
     /// Ammy begins reporting whenever it comes to the front without a session
@@ -1215,6 +1256,7 @@ struct ContentView: View {
     private func autoStartIfPossible() async {
         guard !stoppedByUser, !controller.isRunning, canAutoStart,
               !controller.configChanged else { return }
+        LogFile.write("[app] starting a session by itself, with what the last Start saved")
         await controller.start()
     }
 }
@@ -1271,8 +1313,6 @@ private struct BarRoom: UIViewControllerRepresentable {
     }
 
     final class Setter: UIViewController {
-        private static let log = Logger(subsystem: "com.local.ammy", category: "bar")
-
         var height: CGFloat = 0 {
             didSet { if height != oldValue { apply() } }
         }
@@ -1307,14 +1347,14 @@ private struct BarRoom: UIViewControllerRepresentable {
             guard let page else {
                 let chain = sequence(first: self as UIViewController, next: \.parent)
                     .map { String(String(describing: type(of: $0)).prefix(40)) }
-                    .joined(separator: " < ")
-                Self.log.notice("bar room \(self.height, privacy: .public) pt: no page to give it to yet (\(chain, privacy: .public))")
+                    .joined(separator: " in ")
+                LogFile.write("[bar] bar room \(height) pt, with no page to give it to yet, \(chain)")
                 return
             }
             let old = page.additionalSafeAreaInsets.bottom
             guard old != height else { return }
             page.additionalSafeAreaInsets.bottom = height
-            Self.log.notice("bar room \(old, privacy: .public) -> \(self.height, privacy: .public) pt, page \(String(String(describing: type(of: page)).prefix(40)), privacy: .public)")
+            LogFile.write("[bar] bar room changed from \(old) to \(height) pt, page \(String(String(describing: type(of: page)).prefix(40)))")
         }
     }
 }

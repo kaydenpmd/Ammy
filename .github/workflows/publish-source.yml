@@ -130,7 +130,7 @@ jobs:
           fi
 
           if [ -z "$FOUND" ]; then
-            echo "::error::No .ipa under dist/ after download — see the listing above."
+            echo "::error::No .ipa under dist/ after download. See the listing above."
             exit 1
           fi
 
@@ -172,7 +172,7 @@ jobs:
           files: ${{ steps.ipa.outputs.path }}
           fail_on_unmatched_files: true
 
-      - name: Check out the source (kaydenpmd/apps)
+      - name: Check out the source's repository, kaydenpmd/apps
         uses: actions/checkout@v7
         with:
           repository: kaydenpmd/apps
@@ -187,8 +187,9 @@ jobs:
       # entries alone.
       #
       # Every app's CI pushes this same file, and Cloudflare Pages deploys each
-      # push. Each attempt starts from main's latest tip, and a push that lost
-      # the race is tried again, never forced.
+      # push. Each attempt starts from main's latest tip, and a push that is
+      # rejected because main moved in the meantime is tried again, never
+      # forced.
       - name: Add to the source
         working-directory: source-repo
         run: |
@@ -201,17 +202,9 @@ jobs:
             git fetch -q origin main
             git reset -q --hard origin/main
 
-            python3 - "$GITHUB_WORKSPACE/source.config.json" source.config.json "$RUNNER_TEMP/ammy-source-config.json" <<'EOF'
-          import json, sys
-          ammy = json.load(open(sys.argv[1], encoding="utf-8"))
-          merged = json.load(open(sys.argv[2], encoding="utf-8"))
-          merged["app"] = ammy["app"]
-          with open(sys.argv[3], "w", encoding="utf-8") as out:
-              json.dump(merged, out, indent=2, ensure_ascii=False)
-          EOF
-
             python3 scripts/build_source.py \
-              --config "$RUNNER_TEMP/ammy-source-config.json" \
+              --config source.config.json \
+              --app-config "$GITHUB_WORKSPACE/source.config.json" \
               --source public/source.json \
               --ipa "$GITHUB_WORKSPACE/${{ steps.ipa.outputs.path }}" \
               --version "${{ needs.build.outputs.marketing }}" \
@@ -230,7 +223,7 @@ jobs:
               echo "Pushed to kaydenpmd/apps on attempt $ATTEMPT."
               exit 0
             fi
-            echo "Push rejected (kaydenpmd/apps' main moved); trying again."
+            echo "kaydenpmd/apps' main moved, so the push was rejected. Trying again."
             sleep 5
           done
           echo "::error::Couldn't push source.json to kaydenpmd/apps after 3 attempts."

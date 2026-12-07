@@ -115,6 +115,17 @@ enum DeviceDiagnostics {
     /// The previous process's journal tail, until a push with it gets through.
     private static var previousRunPending = KeepAliveJournal.previousRun
 
+    /// Starts the launch clock and the memory warning count, from AmmyApp's
+    /// init. A static is set the first time something reads it, and before
+    /// this the first read was the first push's snapshot. `appUptime` then
+    /// counted from that push and not from the launch, and a memory warning
+    /// before it went uncounted.
+    @MainActor
+    static func start() {
+        _ = launchedAt
+        observeMemoryWarningsIfNeeded()
+    }
+
     /// Record what happened to a push. Called after every attempt, so the next
     /// snapshot describes what has actually been happening rather than what the
     /// app assumes.
@@ -142,13 +153,12 @@ enum DeviceDiagnostics {
             object: nil, queue: .main
         ) { _ in
             memoryWarnings += 1
+            LogFile.write("[app] memory warning, \(memoryWarnings) this launch, \(Int(availableMemoryMB())) MB left")
         }
     }
 
     @MainActor
     static func snapshot(keepAlive: KeepAliveDiagnostics) -> PushDiagnostics {
-        observeMemoryWarningsIfNeeded()
-
         let available = availableMemoryMB()
         if available >= 0 {
             lowestAvailable = min(lowestAvailable, available)
@@ -207,12 +217,6 @@ enum DeviceDiagnostics {
         )
     }
 
-    /// Physical footprint in MB, the number iOS actually uses when deciding
-    /// what to reclaim. `phys_footprint`, not `resident_size`. The latter reads
-    /// high and does not match what jetsam measures.
-    ///
-    /// Returns -1 rather than 0 on failure, so a broken read is distinguishable
-    /// from an app using no memory.
     /// How much more the app may allocate before iOS terminates it.
     ///
     /// This is the number the footprint alone cannot give you. Ammy using
@@ -231,6 +235,12 @@ enum DeviceDiagnostics {
         return Double(bytes) / (1024 * 1024)
     }
 
+    /// Physical footprint in MB, the number iOS actually uses when deciding
+    /// what to reclaim. `phys_footprint`, not `resident_size`. The latter reads
+    /// high and does not match what jetsam measures.
+    ///
+    /// Returns -1 rather than 0 on failure, so a broken read is distinguishable
+    /// from an app using no memory.
     static func memoryFootprintMB() -> Double {
         var info = task_vm_info_data_t()
         var count = mach_msg_type_number_t(
@@ -244,4 +254,10 @@ enum DeviceDiagnostics {
         guard result == KERN_SUCCESS else { return -1 }
         return Double(info.phys_footprint) / (1024 * 1024)
     }
+}
+
+extension Date {
+    /// Whole milliseconds from this moment to now, for the timings in the log
+    /// file.
+    var millisecondsAgo: Int { Int(-timeIntervalSinceNow * 1000) }
 }

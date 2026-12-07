@@ -35,9 +35,17 @@ final class SilenceWatchdog {
     private var authorized = false
 
     /// Ask once. Safe to call on every start, because iOS only prompts the first time
-    /// and returns the existing answer afterwards.
+    /// and returns the existing answer afterwards. The answer goes in the log
+    /// file, so a notice that never came can be told from one that wasn't
+    /// allowed.
     func requestAuthorizationIfNeeded() async {
-        authorized = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
+        do {
+            authorized = try await center.requestAuthorization(options: [.alert, .sound])
+            LogFile.write("[notifications] \(authorized ? "allowed" : "not allowed")")
+        } catch {
+            authorized = false
+            LogFile.write("[notifications] couldn't ask to send notifications. \(error.localizedDescription)")
+        }
     }
 
     /// Push the deadline back. Call after every successful push, including
@@ -46,14 +54,16 @@ final class SilenceWatchdog {
     func postpone() {
         guard authorized else { return }
 
-        // Short on purpose, because a notification is scanned, not read. And "isn't
-        // running" states the current fact without asserting a history the
+        // Short on purpose, because a notification is scanned, not read. And "Not
+        // Running" states the current fact without asserting a history the
         // watchdog cannot know. After a reboot the app never started at all,
         // so "stopped" would be wrong. Resist adding a guess at the cause;
         // force quit, a reboot and a dead battery all look identical from here.
+        // iOS shows Ammy's name and icon above it, so the words leave the
+        // name out, and the body is a sentence with no task (HIG, Notifications).
         let content = UNMutableNotificationContent()
-        content.title = "Ammy isn't running"
-        content.body = "Tap to open"
+        content.title = "Not Running"
+        content.body = "The endpoint isn’t getting updates."
         content.sound = .default
 
         let request = UNNotificationRequest(
@@ -62,7 +72,11 @@ final class SilenceWatchdog {
             trigger: UNTimeIntervalNotificationTrigger(timeInterval: Self.delay, repeats: false)
         )
 
-        center.add(request, withCompletionHandler: nil)
+        center.add(request) { error in
+            if let error {
+                LogFile.write("[notifications] couldn't schedule the notice for a silence. \(error.localizedDescription)")
+            }
+        }
     }
 
     /// Report that the session ended on its own, right now.
@@ -78,7 +92,10 @@ final class SilenceWatchdog {
     /// Only the last sentence differs. Opening Ammy is what retries from
     /// here, because coming to the front restarts a session that failed.
     func reportFailure(_ notice: FailureNotice) {
-        guard authorized else { return }
+        guard authorized else {
+            LogFile.write("[notifications] no notice for \(notice.summary), because notifications aren't allowed")
+            return
+        }
 
         let content = UNMutableNotificationContent()
         content.title = PushOutcome.failureTitle
@@ -86,16 +103,21 @@ final class SilenceWatchdog {
         content.sound = .default
 
         center.add(
-            UNNotificationRequest(identifier: Self.failureID, content: content, trigger: nil),
-            withCompletionHandler: nil
-        )
+            UNNotificationRequest(identifier: Self.failureID, content: content, trigger: nil)
+        ) { error in
+            if let error {
+                LogFile.write("[notifications] couldn't send the notice for \(notice.summary). \(error.localizedDescription)")
+            } else {
+                LogFile.write("[notifications] sent the notice for \(notice.summary)")
+            }
+        }
     }
 
     /// Stopping on purpose is not a failure, so clear the note.
     ///
     /// Delivered as well as pending, because once a notification has fired it stays in
     /// Notification Center until something removes it, and removePending alone
-    /// leaves it there saying Ammy isn't running long after it is.
+    /// leaves it there saying Not Running long after Ammy is.
     func cancel() {
         center.removePendingNotificationRequests(withIdentifiers: [Self.requestID])
         center.removeDeliveredNotifications(withIdentifiers: [Self.requestID])

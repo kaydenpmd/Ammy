@@ -23,7 +23,7 @@ struct LinkHistoryView: View {
                 ContentUnavailableView(
                     "Nothing Yet",
                     systemImage: "checkmark.circle",
-                    description: Text("Disconnects and failures will be listed here.")
+                    description: Text("Interruptions and failures appear here.")
                 )
             } else {
                 List {
@@ -62,11 +62,22 @@ struct LinkHistoryView: View {
         }
         .navigationTitle("History")
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { LogFile.write("[screen] History opened") }
+        .onDisappear { LogFile.write("[screen] History closed") }
+        .onChange(of: failuresOnly) { _, only in
+            LogFile.write("[screen] History shows \(only ? "Failures" : "All")")
+        }
+        // The dialog's Cancel is the system's, with no action to log it from.
+        // A close with no "Clear History pressed" line before it was a Cancel.
+        .onChange(of: confirmingClear) { _, shown in
+            if !shown { LogFile.write("[screen] Clear History dialog closed") }
+        }
         .toolbar {
             if !controller.events.entries.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Clear", role: .destructive) {
                         confirmingClear = true
+                        LogFile.write("[screen] Clear pressed")
                     }
                     // Clearing can't be undone, and the entries worth keeping
                     // are the failures nobody saw, so Clear asks first, as
@@ -77,6 +88,7 @@ struct LinkHistoryView: View {
                     .confirmationDialog("Clear History", isPresented: $confirmingClear) {
                         Button("Clear History", role: .destructive) {
                             controller.events.clear()
+                            LogFile.write("[screen] Clear History pressed")
                         }
                     }
                 }

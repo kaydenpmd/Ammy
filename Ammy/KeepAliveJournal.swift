@@ -39,6 +39,7 @@ enum KeepAliveJournal {
 
     static func note(_ text: String) {
         _ = previousRun // the previous run is read before this one adds to it
+        LogFile.write("[keepalive] \(text)")
         let line = "\(Date().formatted(.iso8601)) \(text)\n"
         queue.async {
             guard let handle = try? FileHandle(forWritingTo: logURL) else {
