@@ -488,7 +488,7 @@ private struct NowPlayingRow: View {
             //   in Text. Its doc says only "images within the view". If the
             //   E still overhangs on a device, that's the answer.
             MarqueeLine(
-                text: (explicit ? Text("\(title) \(Image(systemName: "e.square.fill"))") : Text(title))
+                text: (explicit ? Text("\(title) \(Text(Image(systemName: "e.square.fill")).accessibilityLabel("Explicit"))") : Text(title))
                     .font(.headline),
                 since: linesSince,
                 loopTravel: loopTravel)
@@ -612,9 +612,11 @@ private struct MediaAccessPrompt: View {
             switch monitor.access {
             // Never asked: the system's own question is the right one to show.
             case .notDetermined:
-                Button("Allow Access") {
+                // Continue, not Allow. The screen before the system's question
+                // gets one button with a term like Continue (HIG, Privacy).
+                Button("Continue") {
                     Task { await monitor.start() }
-                    LogFile.write("[screen] Allow Access pressed")
+                    LogFile.write("[screen] Continue pressed")
                 }
             // Refused: iOS won't ask twice, so the only way is Settings.
             case .denied:
@@ -635,9 +637,9 @@ private struct MediaAccessPrompt: View {
     private var detail: String {
         switch monitor.access {
         case .restricted:
-            return "Access is restricted on this device, so Ammy can't see what's playing."
+            return "Access is restricted on this device, so Ammy can’t see what’s playing."
         default:
-            return "Ammy needs it to see what's playing."
+            return "Ammy needs it to see what’s playing."
         }
     }
 }
@@ -702,10 +704,6 @@ struct ContentView: View {
     private var barRoom: CGFloat {
         max(0, bottomWithKeyboard - bottomSafeArea) + barHeight
     }
-
-    /// SwiftUI's own `.padding()` amount, spelled out because the bar subtracts
-    /// from it rather than simply applying it.
-    private static let barGap: CGFloat = 16
 
     /// From the buttons' bottom edge to the true screen edge, with no keyboard:
     /// where iOS puts its own wide bottom button, the Continue on its Welcome
@@ -939,7 +937,7 @@ struct ContentView: View {
             // autostarts while the alert is still up. It says whichever is true
             // when it is read.
             Text(controller.pendingFailure.map {
-                $0.explanation + (controller.isRunning ? " Ammy is trying again." : " Press Start to try again.")
+                $0.explanation + (controller.isRunning ? " Ammy is trying again." : " Tap Start to try again.")
             } ?? "")
         }
     }
@@ -1018,8 +1016,7 @@ struct ContentView: View {
                     }
                 }
             } footer: {
-                Text("Ammy sends your now-playing details to this address. "
-                     + "If you set a key, it's sent as a header.")
+                Text("Ammy sends your now-playing details to this address. If you set a key, Ammy sends it as a header.")
             }
 
             Section {
@@ -1083,25 +1080,24 @@ struct ContentView: View {
             // ButtonRole.confirm does NOT do this. It exists in iOS 26 but
             // does not produce the filled treatment.
             .keyboardShortcut(.defaultAction)
-            // "Ignore", not "Cancel": in iOS, Cancel usually means discard
-            // what you did, which here reads as though it might throw away
-            // the address just typed. This only declines the suggestion.
+            // Cancel, the name Apple gives the button that leaves an alert
+            // without acting (HIG, Alerts). The typed address stays in its
+            // field either way.
             //
             // The .cancel *role* stays regardless of the label. It sets the
             // button's placement and weight, answers the Escape key on a
             // hardware keyboard, and marks this as the dismissive action for
             // accessibility. (It does not add a swipe or tap-outside gesture, because
             // alerts are strictly modal. That is sheets.)
-            Button("Ignore", role: .cancel) {
+            Button("Cancel", role: .cancel) {
                 schemeToConfirm = nil
-                LogFile.write("[screen] Ignore pressed")
+                LogFile.write("[screen] Cancel pressed on the Use HTTPS? alert")
             }
         } message: { resolved in
             // HTTPS and HTTP are capitalised as prose; the scheme inside
             // the URL stays lowercase, because that is part of the address
             // rather than a word in a sentence.
-            Text("Ammy will send to \(resolved). Almost every endpoint needs "
-                 + "HTTPS, and iOS blocks plain HTTP.")
+            Text("iOS blocks plain HTTP, so Ammy will send to \(resolved).")
         }
     }
 
@@ -1191,13 +1187,11 @@ struct ContentView: View {
         // this one (five elements to two, with the widths changing
         // completely), so treat it as an upper bound rather than a
         // target; if this reads slow, shorten it.
-        // Duration measured; bounce is not.
-        // GUESS: bounce 0.15. The reference settles too smoothly to read
-        // overshoot off three-frame samples, so this is picked to be
-        // slightly springy without wobbling. Raise it for more overshoot.
-        .animation(.spring(duration: 0.4, bounce: 0.15), value: controller.isRunning)
-        .animation(.spring(duration: 0.4, bounce: 0.15), value: isEdited)
-        // The gap above the buttons is a constant. The gap below them
+        // Duration measured. The bounce is SwiftUI's snappy spring, 0.15 in
+        // SwiftUI's interface, the value guessed here before 7 Dec 2026.
+        .animation(.snappy(duration: 0.4), value: controller.isRunning)
+        .animation(.snappy(duration: 0.4), value: isEdited)
+        // The gap above the buttons is SwiftUI's own padding. The gap below them
         // targets `edgeGap` from the true screen edge on every device.
         // This subtracts whatever `bottomSafeArea` already provides, so
         // the two `bottomSafeArea` terms cancel and the total is pinned
@@ -1208,7 +1202,7 @@ struct ContentView: View {
         // that edge on every phone, and the buttons take their wider span,
         // `keyboardSideGap` from each side. One button or two, the rules are
         // the same.
-        .padding(.top, Self.barGap)
+        .padding(.top)
         .padding(.bottom, keyboardUp ? Self.keyboardGap : Self.edgeGap - bottomSafeArea)
         .padding(.horizontal, keyboardUp ? Self.keyboardSideGap : Self.sideGap)
     }

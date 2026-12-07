@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 import VisionKit
 
@@ -39,12 +40,13 @@ struct EndpointCode: Decodable, Equatable {
 }
 
 /// The scanning sheet: VisionKit's own scanner, the camera with the system's
-/// highlighting and guidance, under an inline title with Cancel, as a sheet
+/// highlighting and guidance, under an inline title with a close button, as a sheet
 /// in a system app would have it. Closes itself on the first code that is an
 /// endpoint's; every other code is ignored.
 struct CodeScannerSheet: View {
     let onFound: (EndpointCode) -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
 
     /// The scanner works on this device. VisionKit needs an A12 or later and
     /// a camera. The row that opens this is hidden where it's false.
@@ -61,22 +63,40 @@ struct CodeScannerSheet: View {
                     .ignoresSafeArea()
                 } else {
                     // isAvailable is false when camera access was turned off
-                    // for Ammy, or the camera is restricted.
-                    ContentUnavailableView(
-                        "Camera Not Available",
-                        systemImage: "camera",
-                        description: Text("Allow Ammy to use the camera in Settings to scan a code.")
-                    )
-                    .onAppear { LogFile.write("[screen] Scanner shows Camera Not Available") }
+                    // for Ammy, or the camera is restricted. Only the first
+                    // can be changed on Ammy's page in Settings, so only it
+                    // gets the button, as HIG, Writing asks.
+                    let restricted = AVCaptureDevice.authorizationStatus(for: .video) == .restricted
+                    ContentUnavailableView {
+                        Label("Camera Not Available", systemImage: "camera")
+                    } description: {
+                        Text(restricted
+                             ? "Access is restricted on this device, so Ammy can’t use the camera."
+                             : "Ammy needs the camera to scan a code.")
+                    } actions: {
+                        if !restricted {
+                            Button("Open Settings") {
+                                if let url = URL(string: UIApplication.openSettingsURLString) {
+                                    openURL(url)
+                                }
+                                LogFile.write("[screen] Open Settings pressed on the scanner")
+                            }
+                        }
+                    }
+                    .onAppear {
+                        LogFile.write("[screen] Scanner shows Camera Not Available, \(restricted ? "restricted" : "with Open Settings")")
+                    }
                 }
             }
             .navigationTitle("Scan QR Code")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
+                    // Apple's close button with its X, which VoiceOver reads
+                    // as "Close". The sheet saves nothing (HIG, Toolbars).
+                    Button(role: .close) {
                         dismiss()
-                        LogFile.write("[screen] Cancel pressed on the scanner")
+                        LogFile.write("[screen] Close pressed on the scanner")
                     }
                 }
             }

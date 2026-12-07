@@ -54,14 +54,16 @@ final class SilenceWatchdog {
     func postpone() {
         guard authorized else { return }
 
-        // Short on purpose, because a notification is scanned, not read. And "isn't
-        // running" states the current fact without asserting a history the
+        // Short on purpose, because a notification is scanned, not read. And "Not
+        // Running" states the current fact without asserting a history the
         // watchdog cannot know. After a reboot the app never started at all,
         // so "stopped" would be wrong. Resist adding a guess at the cause;
         // force quit, a reboot and a dead battery all look identical from here.
+        // iOS shows Ammy's name and icon above it, so the words leave the
+        // name out, and the body is a sentence with no task (HIG, Notifications).
         let content = UNMutableNotificationContent()
-        content.title = "Ammy isn't running"
-        content.body = "Tap to open"
+        content.title = "Not Running"
+        content.body = "The endpoint isn’t getting updates."
         content.sound = .default
 
         let request = UNNotificationRequest(
@@ -115,7 +117,7 @@ final class SilenceWatchdog {
     ///
     /// Delivered as well as pending, because once a notification has fired it stays in
     /// Notification Center until something removes it, and removePending alone
-    /// leaves it there saying Ammy isn't running long after it is.
+    /// leaves it there saying Not Running long after Ammy is.
     func cancel() {
         center.removePendingNotificationRequests(withIdentifiers: [Self.requestID])
         center.removeDeliveredNotifications(withIdentifiers: [Self.requestID])

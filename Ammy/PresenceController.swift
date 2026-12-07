@@ -107,7 +107,7 @@ final class PresenceController: ObservableObject {
         resolving = true
 
         // The app is alive and working, which is the only thing the watchdog
-        // claims to measure. Its notice says "Ammy isn't running", and firing
+        // claims to measure. Its notice says "Not Running", and firing
         // that mid-reconnect would be untrue. Postponing on liveness
         // rather than on success also stops it colliding with the give-up
         // notice at the end of the window.
@@ -317,7 +317,7 @@ final class PresenceController: ObservableObject {
         else {
             fail(FailureNotice(
                 summary: "Invalid Address",
-                explanation: "That URL can't be used. Check that it's a complete web address."))
+                explanation: "That URL can’t be used. Check that it’s a complete web address."))
             return
         }
 

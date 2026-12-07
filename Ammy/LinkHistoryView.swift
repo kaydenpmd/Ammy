@@ -23,7 +23,7 @@ struct LinkHistoryView: View {
                 ContentUnavailableView(
                     "Nothing Yet",
                     systemImage: "checkmark.circle",
-                    description: Text("Disconnects and failures will be listed here.")
+                    description: Text("Interruptions and failures appear here.")
                 )
             } else {
                 List {

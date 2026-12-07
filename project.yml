@@ -53,15 +53,16 @@ targets:
         # Deliberately says nothing about what the endpoint does with it. This
         # string is the iOS permission prompt and also appears in the source
         # listing's appPermissions, so it has to be true for any receiver.
-        NSAppleMusicUsageDescription: >-
-          Reads what you're currently playing so it can be sent to the endpoint
-          you choose.
+        NSAppleMusicUsageDescription: "Ammy reads what’s playing and sends it to the endpoint you choose."
         # Interface text, and receiver-agnostic like the line above.
-        NSCameraUsageDescription: >-
-          Scans a QR code to fill in the endpoint's address and key.
+        NSCameraUsageDescription: "Ammy scans a QR code to fill in the endpoint’s address and key."
         # Required for the silent-audio keepalive in KeepAlive.swift.
         UIBackgroundModes:
           - audio
+        # The log file, Documents/ammy.log (LogFile.swift), appears in the
+        # Files app under On My iPhone. The Files app needs both keys.
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
 
     settings:
       base:
