@@ -2,7 +2,7 @@
 
 Every push to `main` that can change the app is a release. `publish-source.yml` builds the app and publishes the build as a GitHub Release on this repository. Then it adds the build to Kayden's Source, the AltStore and SideStore source at `apps.kaydenpmd.net`.
 
-The source and its site have been in the private kaydenpmd/apps repository since 6 Dec 2026. Its `PUBLISHING.md` has the Cloudflare Pages settings, what people installing an app sign up for, and what to check when the live source looks wrong. This file has Ammy's side.
+The source and its site have been in the private kaydenpmd/apps repository since Dec 6, 2026. Its `PUBLISHING.md` has the Cloudflare Pages settings, what people installing an app sign up for, and what to check when the live source looks wrong. This file has Ammy's side.
 
 ---
 
@@ -14,7 +14,7 @@ The source and its site have been in the private kaydenpmd/apps repository since
 source.config.json                     Ammy's listing in the source
 ```
 
-`publish-source.yml` calls `build-ipa.yml`, which has a `workflow_call:` trigger and three job outputs for it. On 18 Sept 2026 the push trigger moved from `build-ipa.yml` to `publish-source.yml`, so a push to `main` makes one build and one release instead of two builds. The build number is a commit count, and `build-ipa.yml` uploads the `.ipa` a second time for the publish job. Troubleshooting says why for both. `workflow_dispatch` still runs `build-ipa.yml` by hand, for a build that isn't released. The publish workflow calls it instead of copying it, so the `xcodebuild` flags are in one place.
+`publish-source.yml` calls `build-ipa.yml`, which has a `workflow_call:` trigger and three job outputs for it. On Sept 18, 2026, the push trigger moved from `build-ipa.yml` to `publish-source.yml`, so a push to `main` makes one build and one release instead of two builds. The build number is a commit count, and `build-ipa.yml` uploads the `.ipa` a second time for the publish job. Troubleshooting says why for both. `workflow_dispatch` still runs `build-ipa.yml` by hand, for a build that isn't released. The publish workflow calls it instead of copying it, so the `xcodebuild` flags are in one place.
 
 ---
 
@@ -22,11 +22,11 @@ source.config.json                     Ammy's listing in the source
 
 ### 1. The deploy key
 
-The publish job pushes to kaydenpmd/apps with a deploy key there, "Ammy CI: publish to source.json", which can push to that repository and nothing else. Its private half is this repository's `SOURCE_DEPLOY_KEY` secret. Both were made on 6 Dec 2026. Without them the "Add to the source" step fails, after the build and its Release have gone out.
+The publish job pushes to kaydenpmd/apps with a deploy key there, "Ammy CI: publish to source.json", which can push to that repository and nothing else. Its private half is this repository's `SOURCE_DEPLOY_KEY` secret. Both were made on Dec 6, 2026. Without them the "Add to the source" step fails, after the build and its Release have gone out.
 
 ### 2. Fill in `source.config.json`
 
-Its `app` block is Ammy's listing. The subtitle is the block's `"subtitle"`, the owner's words of 25 Nov 2026. The description is one plain sentence on what Ammy does, with no list of features, as the owner asked on 7 Dec 2026 (CLAUDE.md, "What Ammy is, in anything a user reads"). The app's `iconURL` is `https://apps.kaydenpmd.net/ammy-icon.png?v=3`. kaydenpmd/apps' `public/ammy-icon.png` is a copy of the app icon's `AppIcon.png`, which `scripts/make_icon.py` draws. Copy it again whenever the icon is redrawn, and bump the `?v=`, because SideStore can keep showing a cached icon for as long as its address stays the same. It did after the icon changed on 28 Oct 2026.
+Its `app` block is Ammy's listing. The subtitle is the block's `"subtitle"`, the owner's words of Nov 25, 2026. The description is one plain sentence on what Ammy does, with no list of features, as the owner asked on Dec 7, 2026 (CLAUDE.md, "What Ammy is, in anything a user reads"). The app's `iconURL` is `https://apps.kaydenpmd.net/ammy-icon.png?v=3`. kaydenpmd/apps' `public/ammy-icon.png` is a copy of the app icon's `AppIcon.png`, which `scripts/make_icon.py` draws. Copy it again whenever the icon is redrawn, and bump the `?v=`, because SideStore can keep showing a cached icon for as long as its address stays the same. It did after the icon changed on Oct 28, 2026.
 
 `screenshots` is an empty list. AltStore shows screenshots on the app's page. iPad ones can be taken from the simulator build that `build-ipa.yml` makes, without an iPad.
 
@@ -38,7 +38,7 @@ Every push to `main` that can change the app is a release, with no separate step
 
 A push that touches only `**.md`, `scripts/**` or `source.config.json` doesn't release, because none of those change the app. The workflow's `paths-ignore` lists them. To publish anyway, such as after an edit to `source.config.json`, run **Publish to AltStore source** from the Actions tab. That publishes a new build, which subscribers are offered as an update. Its What's New is the message of the commit at the tip of `main`.
 
-The message of the newest commit in the push, `HEAD`, becomes the Release notes and the source's What's New, so it is what a subscriber reads. Its `Co-Authored-By:`, `Claude-Session:` and `Signed-off-by:` trailers are taken out first, in any capitalisation. Earlier commits in the same push don't appear. A message that is empty without its trailers becomes "Version <MARKETING_VERSION> (build N)", such as "Version 1.0 (build 117)".
+The message of the newest commit in the push, `HEAD`, becomes the Release notes and the source's What's New, so it is what a subscriber reads. Its `Co-Authored-By:`, `Claude-Session:` and `Signed-off-by:` trailers are taken out first, in any capitalization. Earlier commits in the same push don't appear. A message that is empty without its trailers becomes "Version <MARKETING_VERSION> (build N)", such as "Version 1.0 (build 117)".
 
 `MARKETING_VERSION` in `project.yml` is the only version number a human sets. A push that changes it publishes under the new number, and any other push publishes another build of the same version. The source keeps one entry per version, so it offers only the newest build of each.
 
@@ -48,11 +48,11 @@ The message of the newest commit in the push, `HEAD`, becomes the Release notes 
 
 ## What publishing doesn't change
 
-**The bundle identifier stays `com.local.ammy`.** `source.config.json` declares it, and it must keep matching `project.yml`. Publishing to a source is no reason to change it. Nothing on the listing shows a bundle ID, so it doesn't matter that it looks like a placeholder, and CLAUDE.md says the same. The rename of 8 Sept 2026 meant pairing the phone again, and a second rename would make every subscriber pair again.
+**The bundle identifier stays `com.local.ammy`.** `source.config.json` declares it, and it must keep matching `project.yml`. Publishing to a source is no reason to change it. Nothing on the listing shows a bundle ID, so it doesn't matter that it looks like a placeholder, and CLAUDE.md says the same. The rename of Sept 8, 2026, meant pairing the phone again, and a second rename would make every subscriber pair again.
 
-**Instructions name AltStore and SideStore both.** The owner said so on 7 Dec 2026: "don't name just sidestore. altstore and other sideloading methods exist too. in fact most people are probably using altstore currently". Both read the AltSource format, and the source's site has a button for each. Any other way to sideload can install the `.ipa` from the GitHub Release.
+**Instructions name AltStore and SideStore both.** The owner said so on Dec 7, 2026: "don't name just sidestore. altstore and other sideloading methods exist too. in fact most people are probably using altstore currently". Both read the AltSource format, and the source's site has a button for each. Any other way to sideload can install the `.ipa` from the GitHub Release.
 
-**Ammy needs iOS 26.** The floor is deliberate, and the comment beside `deploymentTarget` in `project.yml` says why. `minOSVersion` in `source.config.json` is `26.0`, so the sideloader shows the requirement instead of letting an install fail. On iOS 18 or earlier, Ammy is listed and greyed out.
+**Ammy needs iOS 26.** The floor is deliberate, and the comment beside `deploymentTarget` in `project.yml` says why. `minOSVersion` in `source.config.json` is `26.0`, so the sideloader shows the requirement instead of letting an install fail. On iOS 18 or earlier, Ammy is listed and grayed out.
 
 ---
 
@@ -68,7 +68,7 @@ Kayden's Source lists Albums too, from github.com/kaydenpmd/Albums, with the bun
 
 **The Release is out, but the source still offers the build before it.** The log of the publish job's "Add to the source" step says why. If git refused the key, the deploy key under One-time setup is gone or can't write. If the step pushed, kaydenpmd/apps' `PUBLISHING.md` says what to check on the live site.
 
-**The .ipa is uploaded twice, on purpose.** This was found on 18 Sept 2026, after two failed releases. `build-ipa.yml` uploads the plain artifact with `archive: false`, so a browser downloads the `.ipa` itself instead of a zip around it. Keep that, because it's the copy a person downloads. But `archive: false` uploads the bare file, and `download-artifact` treats it as an archive and unpacks it. An `.ipa` is a zip, so what arrives is `Payload/Ammy.app/...` and no `.ipa`. No job had downloaded that artifact before, so the flag had never been tested that way.
+**The .ipa is uploaded twice, on purpose.** This was found on Sept 18, 2026, after two failed releases. `build-ipa.yml` uploads the plain artifact with `archive: false`, so a browser downloads the `.ipa` itself instead of a zip around it. Keep that, because it's the copy a person downloads. But `archive: false` uploads the bare file, and `download-artifact` treats it as an archive and unpacks it. An `.ipa` is a zip, so what arrives is `Payload/Ammy.app/...` and no `.ipa`. No job had downloaded that artifact before, so the flag had never been tested that way.
 
 The `-release` copy is archived the default way. The upload puts it in a zip, the download takes it out again, and the `.ipa` arrives as it was. It is uploaded on every build, and `publish-source.yml` downloads that one. Don't merge the two uploads back into one.
 
@@ -76,14 +76,14 @@ The same problem had two earlier symptoms, which may come back. The artifact tha
 
 **Release notes come from the newest commit message in the push, without its trailers.** When releases were cut from tags, the notes came from the tag's annotation, and the first release that got all the way through went out with generated notes, for two reasons together. `actions/checkout` leaves a tag as a lightweight ref, so `%(contents:body)` returned the commit's message instead of the tag's, which for a one-line commit is a bare newline. That lasted until the step fetched the tag object again, the annotated-tag fix under It has run. And `[ -s file ]` passes for a file that contains only a newline, so neither of the two fallbacks caught it.
 
-**The build number is a commit count, not `github.run_number`.** That was also fixed on 18 Sept 2026. In a reusable workflow the `github` context is the caller's, so `run_number` inside `build-ipa.yml` was `publish-source.yml`'s counter, and the first release from a tag was built as `b1`. `git rev-list --count HEAD` gives the same number whichever workflow runs it. It needs `fetch-depth: 0`, because on the default shallow checkout it returns 1.
+**The build number is a commit count, not `github.run_number`.** That was also fixed on Sept 18, 2026. In a reusable workflow the `github` context is the caller's, so `run_number` inside `build-ipa.yml` was `publish-source.yml`'s counter, and the first release from a tag was built as `b1`. `git rev-list --count HEAD` gives the same number whichever workflow runs it. It needs `fetch-depth: 0`, because on the default shallow checkout it returns 1.
 
 ---
 
 ## It has run
 
-**The first release was on 18 Sept 2026.** It was tag `v1.0-beta`, published as a GitHub prerelease, with build 65, `Ammy-1.0-b65-76eea06.ipa`. The listing is live at `https://apps.kaydenpmd.net/source.json`, and a real sideloader accepted the listing built from `source.config.json`.
+**The first release was on Sept 18, 2026.** It was tag `v1.0-beta`, published as a GitHub prerelease, with build 65, `Ammy-1.0-b65-76eea06.ipa`. The listing is live at `https://apps.kaydenpmd.net/source.json`, and a real sideloader accepted the listing built from `source.config.json`.
 
 It took five runs of `publish-source.yml`, and the artifact hand-off failed, as this section had predicted. Run 1 failed at "Download the .ipa built above", and runs 2 and 3 at "Locate the .ipa". All three were the `archive: false` problem under Troubleshooting. Run 4 succeeded and published build 63. The tag was then moved to pick up the annotated-tag fix, and run 5 published build 65, which subscribers were offered. So Ammy's `git log` has two successful publishes, which is not a bug.
 
-Nothing has yet tested a mismatch between the source's `size` or `sha256` and the `.ipa`, because nobody has edited either by hand. Updates have been seen. Since 18 Sept 2026 every push that can change the app publishes another build of 1.0, and on 24 Sept 2026 SideStore offered build 111 over 109, the same version with a higher `buildVersion`.
+Nothing has yet tested a mismatch between the source's `size` or `sha256` and the `.ipa`, because nobody has edited either by hand. Updates have been seen. Since Sept 18, 2026, every push that can change the app publishes another build of 1.0, and on Sept 24, 2026, SideStore offered build 111 over 109, the same version with a higher `buildVersion`.
