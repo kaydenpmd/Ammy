@@ -102,6 +102,15 @@ final class NowPlayingMonitor: ObservableObject {
         authorized = (status == .authorized)
         guard authorized else { running = false; return }
 
+        // LAB (look-audit, Dec 16, 2026): the catalog's song in place of
+        // Music's, which the simulator doesn't have. LabSong.swift says why.
+        if LabSong.storeID != nil {
+            Task {
+                await LabSong.load()
+                refresh()
+            }
+        }
+
         pollTimer?.invalidate()
         player.beginGeneratingPlaybackNotifications()
         let nc = NotificationCenter.default
@@ -119,6 +128,14 @@ final class NowPlayingMonitor: ObservableObject {
     }
 
     @objc func refresh() {
+        // LAB (look-audit, Dec 16, 2026): see LabSong.swift.
+        if let song = LabSong.track {
+            isPlaying = true
+            track = song
+            artworkImage = LabSong.image
+            return
+        }
+
         isPlaying = (player.playbackState == .playing)
 
         guard let item = player.nowPlayingItem else {
