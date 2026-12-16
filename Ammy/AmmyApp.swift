@@ -944,15 +944,16 @@ struct ContentView: View {
 
     /// What you set up once, under the large title.
     ///
-    /// No section headers, since 2 Nov 2026, as on Settings' own top level: a
+    /// No section headers, since Nov 2, 2026, as on Settings' own top level: a
     /// large title over groups that space alone separates, the first of them
-    /// a picture card. Settings keeps its small grey headers for the pages
+    /// a picture card. Settings keeps its small gray headers for the pages
     /// beneath it, under an inline title or a header card, and the apps that
     /// do put headers under a large title, such as Files, Notes and Health,
     /// almost always use a bolder, larger kind. The rows here name
-    /// themselves: the cover and song, the URL and Key labels with the
-    /// footer beneath them, and the status rows. CLAUDE.md, "No section
-    /// headers", has the survey.
+    /// themselves: the cover and song, the URL and Key labels, and the
+    /// status rows. No footer either, since Dec 16, 2026, when the owner had
+    /// the one under URL and Key taken out. CLAUDE.md, "No section headers",
+    /// has the survey.
     private var form: some View {
         Form {
             if !controller.monitor.authorized {
@@ -982,7 +983,7 @@ struct ContentView: View {
             // is as long as the URL in practice.
             //
             // The visible label is hidden from VoiceOver and applied to the
-            // field instead, so it is announced once as a labelled control
+            // field instead, so it is announced once as a labeled control
             // rather than twice as loose text.
             // GUESS: spacing 4 between a field's label and its value. No
             // source; it was picked to look right when these rows were
@@ -1005,7 +1006,7 @@ struct ContentView: View {
                         .autocorrectionDisabled()
                         .accessibilityLabel("Key")
                 }
-                // A row that acts, in the tint colour, like Passwords' "Scan
+                // A row that acts, in the tint color, like Passwords' "Scan
                 // QR Code" for a verification code. Fills in both fields from
                 // a receiver's code (CodeScanner.swift); hidden on a device
                 // whose camera VisionKit can't scan with.
@@ -1015,8 +1016,6 @@ struct ContentView: View {
                         LogFile.write("[screen] Scan QR Code pressed")
                     }
                 }
-            } footer: {
-                Text("Ammy sends your now-playing details to this address. If you set a key, Ammy sends it as a header.")
             }
 
             Section {
