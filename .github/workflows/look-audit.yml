@@ -93,12 +93,13 @@ jobs:
             }
           grep -E "warning:|BUILD" ../out/build.log | sort -u | tail -40
 
+      # build-ipa.yml uploads the simulator build as a bare zip, with archive: false, and such an artifact is named after its file, .zip included (run 49919462557).
       - uses: actions/download-artifact@v7
         with:
-          name: ${{ needs.build.outputs.name }}-simulator
+          name: ${{ needs.build.outputs.name }}-simulator.zip
           path: ammy-download
 
-      # build-ipa.yml uploads the simulator build as a bare zip, which download-artifact may unpack. Either way Ammy.app ends up in ammy-app, with its program marked executable again.
+      # download-artifact may unpack the zip or keep it. Either way Ammy.app ends up in ammy-app, with its program marked executable again.
       - name: Unpack Ammy
         run: |
           set -euo pipefail
