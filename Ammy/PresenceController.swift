@@ -259,6 +259,21 @@ final class PresenceController: ObservableObject {
         keepAlive.stop()
     }
 
+    /// LAB (start-action-lab, Dec 16, 2026): waits up to 10 s for a start()
+    /// that was already under way when the Shortcuts action called its own.
+    /// Launching Ammy for the action also runs the screen's autostart, and a
+    /// second start() returns at once. On Dec 16, 2026, the action then said
+    /// Ammy couldn't start, while the autostart's session went on sending.
+    func waitForStartUnderWay() async {
+        guard starting else { return }
+        let began = Date()
+        LogFile.write("[intent] another start was under way, so the action waits for it")
+        while starting && began.timeIntervalSinceNow > -10 {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        LogFile.write("[intent] the other start \(starting ? "was still under way" : "ended") after \(began.millisecondsAgo) ms")
+    }
+
     let monitor = NowPlayingMonitor()
 
     /// Every failure that reached the status row, kept for the history screen.

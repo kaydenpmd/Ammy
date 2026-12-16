@@ -50,6 +50,7 @@ struct StartSendingIntent: AudioPlaybackIntent {
             throw StartSendingError.notInBackground
         }
         await controller.start()
+        await controller.waitForStartUnderWay()
         guard controller.isRunning else {
             // start() has already written why, and shown it where it can.
             LogFile.write("[intent] the session didn't start")
