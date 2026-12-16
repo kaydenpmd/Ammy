@@ -1172,3 +1172,52 @@ What turned the phone off isn't in these logs. A flat battery, a restart by hand
 **The phone stayed awake through every run.** `devup` is `ProcessInfo.systemUptime`, which Apple describes as the time the system has been awake since it last restarted. Within each run, the first push's time less its `devup` and the last push's time less its `devup` were within 3 s of each other, so the phone stayed awake for all 84 hours. Run D had no song from 23:58 to 12:00, and the phone stayed awake through that night too. With Ammy closed from 23:11:01 on Dec 11 to 10:33:48 on Dec 12, `devup` rose 17,220 s in 11:22:47, so the phone slept 6:35:47 of that time. The silence keeps the phone awake, and an awake phone uses more battery. Low Power Mode was on at two of the three restarts, and the battery ran flat on Sept 2, 2026, during the watchdog's test, so flat batteries may explain some of the restarts.
 
 **Open.** Whether the restarts were flat batteries, restarts by hand or crashes. Settings, then Battery, shows the battery level over the last day and Ammy's share of the battery, and Battery Health there says whether the phone has shut down because the battery couldn't supply enough power. A crash leaves a panic report in Analytics Data. Ammy's pushes don't include the battery level, so the next restart's line can't say either.
+
+## Dec 16, 2026: the battery behind the restarts, and Ammy's share of it
+
+After midnight on Dec 16, 2026, the owner sent screenshots from the phone that answer the Dec 15 entry's open question. About the restart at 16:59 the owner had said "i think the last stop was real", and to whether the phone had asked for the passcode around then, "not sure". The screenshots and the script that measured them are in `local/battery-2026-12-16/`.
+
+**A fifth stop.** Run E, launched at 17:15:03 on Dec 15, stopped too. The route went to the earpiece at 20:14:40 and back to the speaker at 20:15:12. An interruption began at 20:14:48, the silence played again within a second, and the journal has no event after 20:14:51. Low Power Mode came on at 20:16:16. The last push was at 20:40:51, and the 10 s stamp ran until 20:41:07. Issun's verdict was "the phone restarted", with `devup` going from 12,989 s to 5,426 s, so the phone booted by 21:49:34. Ammy was reopened at 23:20:00.
+
+**Analytics Data.** At 00:17, Analytics Data didn't list any report matching "panic" for the phone, so none of the four restarts was a kernel panic.
+
+**Battery Health.** At 01:28, Battery Health & Charging showed a maximum capacity of 99%. Peak Performance Capability had only its standing text, with no message about a shutdown because the battery couldn't give the peak power needed. Optimized Battery Charging and Clean Energy Charging were on. The screenshots are 750 by 1334 pixels with the status bar of a phone with a Home button, so the phone is an iPhone SE of the second or third generation, the only such phones that run iOS 26.
+
+**Battery Usage.** The page's daily chart gives each day's use as a share of a full charge. It read about 170% to 235% a day from Dec 9 to Dec 13, 180% on Dec 14, and 274% on Dec 15, which the page called more than usual. A day's hourly chart has one bar per hour: green while charging, gray while discharging, yellow in Low Power Mode and red when low. Claude measured the bars in pixels with `battery_bars.py`. Each bar fits the first reading in its hour. Low Power Mode went off at 00:00:02 and 04:00:24 on Dec 15, as it does by itself at 80% while charging, and those hours read 82% and 80%.
+
+| Hour | Dec 14 | Dec 15 |
+|---|---|---|
+| 0:00 | 31% | 82%, charging |
+| 1:00 | 19%, charging | 73% |
+| 2:00 | 37%, charging | 47%, Low Power Mode |
+| 3:00 | 81%, charging | 19%, charging |
+| 4:00 | 82%, charging | 80%, charging |
+| 5:00 | 91%, charging | 99%, charging |
+| 6:00 to 11:00 | 99% to 100%, charging | 100%, charging |
+| 12:00 | 100%, charging | 81% |
+| 13:00 | 98% | 35%, Low Power Mode |
+| 14:00 | 92% | 6%, charging |
+| 15:00 | 66% | 56%, charging |
+| 16:00 | 35%, Low Power Mode | 82% |
+| 17:00 | 8%, low | 10%, low |
+| 18:00 | 19%, charging | 10%, low |
+| 19:00 | 57%, Low Power Mode | 10%, low |
+| 20:00 | 47%, Low Power Mode | 10%, charging |
+| 21:00 | 40%, Low Power Mode | 21%, charging |
+| 22:00 | 23%, Low Power Mode | 80%, charging |
+| 23:00 | 32%, charging | 99% |
+
+**Each restart against the battery.**
+
+- B stopped at 17:56 on Dec 14. The battery read 35% at 16:00 and 8% at 17:00, and Low Power Mode came on at 16:38:35. The first reading after 18:00, which came after the boot, was 19% and charging. The battery ran out.
+- C stopped at 22:36 on Dec 14. The battery read 23% at 22:00, and the route had been on Bluetooth's hands-free profile, which calls use, since 21:55:36. The first reading after 23:00 was 32% and charging. The battery may have run out.
+- D stopped at 16:59 on Dec 15. The battery read 82% at 16:00, just after charging from 14:00, and 10% at the first reading after 17:00, which came after the boot, with no charging in between. No other hour of the two days fell more than 46 points, from 12:00 to 13:00 on Dec 15, so the phone's reading was wrong around the restart. It then read 10% at 18:00, 19:00 and 20:00. Issun's logs, the charts and Analytics Data don't say why the phone turned off at 16:59.
+- E stopped at 20:41 on Dec 15. The battery read 10% from 17:00 to 20:00, and 21% and charging at 21:00. The battery ran out.
+
+**Ammy's share.** Battery Usage by App put Ammy second to X on both days. On Dec 14 Ammy used 37% of a full charge, with 1 minute on screen and 12 hours 23 minutes in the background, and X used 50%. On Dec 15 Ammy used 46%, with "Background activity for 1h 59m longer" than usual, and X used 53%. Ammy was 21% of Dec 14's use and 17% of Dec 15's, about 3% of a full charge for each hour in the background. Apple's tech specs rate the iPhone SE's audio playback at up to 40 hours for the second generation and 50 hours for the third, 2.5% and 2% of a charge an hour. So the silence playing is most of Ammy's use, and the check-ins every 30 s and the rest are the remainder.
+
+**What this changes.** iOS hasn't ended Ammy since build 181. Since Dec 14 every stop has been the phone turning off, twice a day on Dec 14 and 15. Ammy can't run while the phone is off, and it can't save most of its own use without stopping the silence, which would let iOS suspend it. After each boot, Ammy was closed until the owner opened it, for at least 4, 50, 11 and 90 minutes. The relaunch shortcut in Open work, item 2, would reopen it the first time its automation runs after the phone is unlocked, and whether to build it is the owner's call. The battery explains every restart but the one at 16:59, and the phone's battery reading around that one was wrong.
+
+**The recheck against the rulebook of Dec 15, 2026.** The global CLAUDE.md moved "Interface text, and the rulebook it points to" to Dec 15, 2026, after Ammy's check of Dec 7, 2026, so the check came due with this change to the notes. The rulebook's only changes since Dec 7, 2026, are its section on Google's rules for Android apps, added on Dec 11 and 12 and checked against Google's pages on Dec 15 (Kayden's PC `HISTORY.md`, Dec 12 and 15, 2026). Ammy follows Apple's rules, so nothing in Ammy changed.
+
+**For next time.** At 01:38 on Dec 16, Settings, then Battery, showed each day from Dec 9 to Dec 16, and tapping a day shows its hourly chart, so a restart can be checked against the battery for about a week after it. `battery_bars.py` measures a screenshot of the chart: `python -I battery_bars.py <png> <row>`, where the row is a pixel row just above the chart's 0% line, 1158 or 1092 in these screenshots.
