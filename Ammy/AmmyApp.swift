@@ -9,7 +9,10 @@ extension Bundle {
     var displayVersion: String {
         let short = infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         let build = infoDictionary?["CFBundleVersion"] as? String ?? "?"
-        return "\(short) (\(build))"
+        // LAB (start-action-lab, Dec 16, 2026): marks the lab in the Version
+        // row, the journal and every push, so Issun's lines can't be taken for
+        // a main build with the same number.
+        return "\(short) (\(build)) lab"
     }
 
     /// The app's name as the Home Screen shows it: "Ammy". Sent with every push
@@ -23,7 +26,9 @@ extension Bundle {
 
 @main
 struct AmmyApp: App {
-    @StateObject private var controller = PresenceController()
+    // LAB (start-action-lab, Dec 16, 2026): the controller the Shortcuts
+    // action uses too.
+    @StateObject private var controller = PresenceController.shared
 
     init() {
         // The log file's first line, which says what is running, goes in
@@ -1241,6 +1246,9 @@ struct ContentView: View {
     /// there is no deep link to get wrong, no scheme to register, and no second
     /// code path that only runs when an automation fires. The one exception is
     /// a session the person stopped themselves.
+    ///
+    /// LAB (start-action-lab, Dec 16, 2026): StartSendingIntent.swift is a
+    /// second way in. It makes the same two checks and ignores a Stop.
     ///
     /// Deliberately does not prompt. Something launching Ammy unattended must
     /// not meet a modal it cannot answer, and by the time autostart matters the

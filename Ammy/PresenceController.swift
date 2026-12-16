@@ -4,6 +4,12 @@ import UIKit
 
 @MainActor
 final class PresenceController: ObservableObject {
+    /// LAB (start-action-lab, Dec 16, 2026): the one controller, for the
+    /// screen and for the Shortcuts action in StartSendingIntent.swift. The
+    /// action can run while Ammy has no screen, so it can't reach the
+    /// controller through the view.
+    static let shared = PresenceController()
+
     @Published var endpoint = UserDefaults.standard.string(forKey: "relay_endpoint") ?? ""
     /// ReceiverKey keeps it in the Keychain.
     @Published var key = ReceiverKey.load()
@@ -218,6 +224,39 @@ final class PresenceController: ObservableObject {
     /// the same fact.
     var configChanged: Bool {
         endpoint != activeEndpoint || key != activeKey
+    }
+
+    /// LAB (start-action-lab, Dec 16, 2026): for the Shortcuts action in
+    /// StartSendingIntent.swift, which starts the silence before the session,
+    /// so a start that iOS refuses in the background sends nothing.
+    ///
+    /// Starts the silence alone and tries it again a second apart, up to
+    /// `tries` times in all, and answers whether it's playing. If it never
+    /// plays, it stops it again.
+    func startSilenceAlone(tries: Int) async -> Bool {
+        keepAlive.start()
+        var tried = 1
+        while !keepAlive.isPlaying && tried < tries {
+            LogFile.write("[intent] the silence isn't playing after try \(tried), so Ammy tries again in 1 s")
+            try? await Task.sleep(for: .seconds(1))
+            keepAlive.verify()
+            tried += 1
+        }
+        guard keepAlive.isPlaying else {
+            LogFile.write("[intent] the silence didn't start in \(tried) tries")
+            stopSilenceAlone()
+            return false
+        }
+        LogFile.write("[intent] the silence is playing on try \(tried)")
+        return true
+    }
+
+    /// LAB (start-action-lab, Dec 16, 2026): stops a silence that
+    /// `startSilenceAlone` started, unless a session is running or starting,
+    /// because a session needs its silence.
+    func stopSilenceAlone() {
+        guard !isRunning, !starting else { return }
+        keepAlive.stop()
     }
 
     let monitor = NowPlayingMonitor()

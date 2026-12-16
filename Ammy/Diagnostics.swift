@@ -157,6 +157,18 @@ enum DeviceDiagnostics {
         }
     }
 
+    /// The app's state in ScenePhase's words, as each push sends it. The
+    /// Shortcuts action in StartSendingIntent.swift logs it too.
+    @MainActor
+    static var appState: String {
+        switch UIApplication.shared.applicationState {
+        case .active:     return "active"
+        case .inactive:   return "inactive"
+        case .background: return "background"
+        @unknown default: return "unknown"
+        }
+    }
+
     @MainActor
     static func snapshot(keepAlive: KeepAliveDiagnostics) -> PushDiagnostics {
         let available = availableMemoryMB()
@@ -171,20 +183,10 @@ enum DeviceDiagnostics {
             ? Date().timeIntervalSince(lastPushSuccessAt ?? launchedAt)
             : 0
 
-        let app = UIApplication.shared
-
-        let state: String
-        switch app.applicationState {
-        case .active:     state = "active"
-        case .inactive:   state = "inactive"
-        case .background: state = "background"
-        @unknown default: state = "unknown"
-        }
-
         // Returns .greatestFiniteMagnitude whenever the app is not actually
         // running down a background task, which is most of the time. Report
         // that as "not applicable" rather than as an absurd number.
-        let remaining = app.backgroundTimeRemaining
+        let remaining = UIApplication.shared.backgroundTimeRemaining
         let bg = (remaining.isFinite && remaining < 100_000) ? remaining : -1
 
         let thermal: String
@@ -198,7 +200,7 @@ enum DeviceDiagnostics {
 
         return PushDiagnostics(
             keepAlive: keepAlive,
-            appState: state,
+            appState: appState,
             backgroundTimeRemaining: bg,
             memoryMB: memoryFootprintMB(),
             availableMemoryMB: available,

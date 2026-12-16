@@ -197,13 +197,16 @@ final class KeepAlive {
         return diag
     }
 
+    /// Whether the silence is playing right now, read from the engine.
+    var isPlaying: Bool { engine.isRunning && node.isPlaying }
+
     /// Cheap "is it still up?" check that callers can invoke opportunistically.
     /// `PresenceController` calls this on every push, so the engine gets
     /// checked at least every 30s even if the timer is throttled while the app
     /// is in the background.
     func verify() {
         guard running else { return }
-        if !engine.isRunning || !node.isPlaying {
+        if !isPlaying {
             diag.selfHeals += 1
             if diag.downSince == nil { diag.downSince = Date() }
             KeepAliveJournal.note("verify: engine \(engine.isRunning ? "running, node silent" : "stopped")")
@@ -239,7 +242,7 @@ final class KeepAlive {
         for delay in restartsAfterBegan {
             let attemptNow = { [weak self] in
                 guard let self, self.running else { return }
-                guard !(self.engine.isRunning && self.node.isPlaying) else {
+                guard !self.isPlaying else {
                     KeepAliveJournal.note("after began +\(Int(delay))s: still playing")
                     return
                 }
@@ -267,7 +270,7 @@ final class KeepAlive {
     private func resume() -> Bool {
         // Already healthy. Don't schedule a second looping buffer onto a node
         // that is already playing one.
-        if engine.isRunning && node.isPlaying {
+        if isPlaying {
             recovered()
             refreshDiagnostics()
             return true
