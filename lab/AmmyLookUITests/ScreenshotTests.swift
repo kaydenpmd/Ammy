@@ -9,6 +9,8 @@ import XCTest
 ///
 /// `testReferences` photographs the Apple screens Ammy's are measured against: Settings' first page, also at the two larger text sizes, General, About, Add VPN Configuration, and Contacts' New Contact.
 ///
+/// Five more tests photograph the Apple screens that settle what the Dec 6, 2026, recheck left for the audit: `testSafariHistory` (History, its Clear and its empty list), `testFiles` (an empty Recents and Browse's rows), `testAccountForm` (Calendar's Add CalDAV Account), `testScreenTime` (a Week and Day control at the top of a pushed page) and `testWelcome` (first-run pages with iOS's own wide button).
+///
 /// The workflow runs each test once in dark mode and once in light, and says which in LAB_SUFFIX. It also runs a receiver on the Mac at https://localhost:8443 (lab/receiver.py) that answers as Issun does: 204 at /now-playing and 401 at /wrong-key/now-playing. Everything goes to LAB_OUT: a picture per step, each screen's accessibility tree, and a log of every step (seconds since 1970).
 final class ScreenshotTests: XCTestCase {
     private var outDir: String { ProcessInfo.processInfo.environment["LAB_OUT"] ?? NSTemporaryDirectory() }
@@ -142,13 +144,26 @@ final class ScreenshotTests: XCTestCase {
         return app
     }
 
-    /// Waits for the Endpoint row to read `status`, answering any system question on the way.
+    /// Drags the page up until its scroll bar reads 100%, or five times, so the picture shows the end of the page (run 49926508884's AX3 end stopped at 58%).
+    @MainActor
+    private func scrollToEnd(_ app: XCUIApplication) {
+        let bar = app.otherElements.matching(NSPredicate(format: "label BEGINSWITH 'Vertical scroll bar'")).firstMatch
+        for _ in 0..<5 {
+            scrollUp(app)
+            let value = bar.exists ? (bar.value as? String ?? "") : ""
+            log("scrolled, the scroll bar reads '\(value)'")
+            if value.isEmpty || value == "100%" { return }
+        }
+    }
+
+    /// Waits for the Endpoint row to read `status`, answering any system question on the way. VoiceOver reads the row as one element, "Endpoint, Connected" (run 49926508884).
     @MainActor
     @discardableResult
     private func waitForStatus(_ app: XCUIApplication, _ status: String, timeout: TimeInterval = 20) -> Bool {
+        let row = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", ", " + status)).firstMatch
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
-            if app.staticTexts[status].exists {
+            if row.exists {
                 log("Endpoint reads '\(status)'")
                 // The song's cover arrives after the song.
                 Thread.sleep(forTimeInterval: 1.5)
@@ -291,7 +306,7 @@ final class ScreenshotTests: XCTestCase {
             app = launch(endpoint: Self.sending, textSize: size)
             waitForStatus(app, "Connected")
             capture(app, "sending-" + name)
-            scrollUp(app)
+            scrollToEnd(app)
             capture(app, "sending-\(name)-end")
             app.terminate()
         }
@@ -331,12 +346,33 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
-    /// Taps the first button, cell or text whose label starts with `label`, scrolling down the page to find it. False when it never turns up.
+    /// Taps the first of these buttons on screen, by label or identifier, without scrolling. False when none comes within `wait` seconds.
     @MainActor
     @discardableResult
-    private func tapLabel(_ label: String, in app: XCUIApplication) -> Bool {
+    private func tapFirst(_ names: [String], in app: XCUIApplication, wait: TimeInterval = 3) -> Bool {
+        let deadline = Date().addingTimeInterval(wait)
+        repeat {
+            for name in names {
+                let button = app.buttons.matching(NSPredicate(format: "label == %@ OR identifier == %@", name, name)).firstMatch
+                if button.exists && button.isHittable {
+                    log("tapping '\(name)' at \(button.frame)")
+                    button.tap()
+                    Thread.sleep(forTimeInterval: 2.5)
+                    return true
+                }
+            }
+            Thread.sleep(forTimeInterval: 0.5)
+        } while Date() < deadline
+        log("none of \(names) to tap")
+        return false
+    }
+
+    /// Taps the first button, cell or text whose label starts with `label`, scrolling down the page to find it unless `scroll` is false, as in a menu that a drag would close. False when it never turns up.
+    @MainActor
+    @discardableResult
+    private func tapLabel(_ label: String, in app: XCUIApplication, scroll: Bool = true) -> Bool {
         let predicate = NSPredicate(format: "label BEGINSWITH %@", label)
-        for _ in 0..<6 {
+        for _ in 0..<(scroll ? 6 : 1) {
             for query in [app.buttons, app.cells, app.staticTexts] {
                 let match = query.matching(predicate).firstMatch
                 if match.exists && match.isHittable {
@@ -346,7 +382,7 @@ final class ScreenshotTests: XCTestCase {
                     return true
                 }
             }
-            scrollUp(app)
+            if scroll { scrollUp(app) }
         }
         log("no '\(label)' to tap")
         return false
@@ -424,6 +460,131 @@ final class ScreenshotTests: XCTestCase {
                 log("contacts: no Add button")
             }
             contacts.terminate()
+        }
+        log("done")
+    }
+
+    /// Safari's History, where Ammy's "Clear History" comes from: the list with one page in it, the question before Clear, and the list once cleared. The workflow opens https://localhost:8443/ in Safari first, so History has that page.
+    @MainActor
+    func testSafariHistory() {
+        logName = "safari\(suffix).txt"
+        guard let safari = open("com.apple.mobilesafari", "ref-safari") else { return }
+        walkWelcome(safari, "ref-safari")
+        capture(safari, "ref-safari")
+        if !tapFirst(["Bookmarks", "Show Bookmarks", "BookmarksButton"], in: safari) {
+            // The iPhone's compact layout keeps Bookmarks in the page menu.
+            if tapFirst(["More", "Page Menu", "PageMenuButton", "Menu", "More options"], in: safari) {
+                capture(safari, "ref-safari-menu")
+                if !tapLabel("Bookmarks", in: safari, scroll: false) {
+                    tapLabel("History", in: safari, scroll: false)
+                }
+            }
+        }
+        capture(safari, "ref-safari-bookmarks")
+        if tapFirst(["History", "HistoryButton"], in: safari) || safari.navigationBars["History"].exists {
+            capture(safari, "ref-safari-history")
+            if tapFirst(["Clear", "ClearHistoryButton"], in: safari) {
+                capture(safari, "ref-safari-clear")
+                tapFirst(["All history", "All History", "All time"], in: safari, wait: 1)
+                if tapFirst(["Clear History"], in: safari) {
+                    capture(safari, "ref-safari-history-empty")
+                }
+            }
+        }
+        safari.terminate()
+        log("done")
+    }
+
+    /// Files: its first page, Recents with nothing in it, and Browse, whose rows are a symbol and a name, as SwiftUI's Label draws them in a list.
+    @MainActor
+    func testFiles() {
+        logName = "files\(suffix).txt"
+        guard let files = open("com.apple.DocumentsApp", "ref-files") else { return }
+        walkWelcome(files, "ref-files")
+        capture(files, "ref-files")
+        if tapFirst(["Recents"], in: files) {
+            capture(files, "ref-files-recents")
+        }
+        if tapFirst(["Browse"], in: files) {
+            // Browse opens on the folder it showed last, and its back button leads to the list of places.
+            backTo("Browse", in: files)
+            capture(files, "ref-files-browse")
+        }
+        files.terminate()
+        log("done")
+    }
+
+    /// An account form in Settings, for the URL and Key rows: Calendar's Add CalDAV Account, a grouped form of text fields with Required in the empty ones.
+    @MainActor
+    func testAccountForm() {
+        logName = "account\(suffix).txt"
+        guard let settings = open("com.apple.Preferences", "ref-account") else { return }
+        backTo("Settings", in: settings)
+        if tapLabel("Apps", in: settings) {
+            capture(settings, "ref-apps")
+            if tapLabel("Calendar", in: settings) {
+                capture(settings, "ref-calendar-settings")
+                if tapLabel("Calendar Accounts", in: settings) || tapLabel("Accounts", in: settings) {
+                    capture(settings, "ref-calendar-accounts")
+                    if tapLabel("Add Account", in: settings), tapLabel("Other", in: settings) {
+                        capture(settings, "ref-add-account-other")
+                        if tapLabel("Add CalDAV Account", in: settings) {
+                            capture(settings, "ref-caldav")
+                            let first = settings.textFields.firstMatch
+                            if first.exists {
+                                first.tap()
+                                Thread.sleep(forTimeInterval: 2)
+                                capture(settings, "ref-caldav-keyboard")
+                            }
+                            tapFirst(["Cancel"], in: settings)
+                        }
+                    }
+                }
+            }
+        }
+        settings.terminate()
+        log("done")
+    }
+
+    /// Screen Time's activity page, whose Week and Day control sits at the top of a pushed page, where History puts its filter. The simulator starts with App & Website Activity off, so the test turns it on first.
+    @MainActor
+    func testScreenTime() {
+        logName = "screentime\(suffix).txt"
+        guard let settings = open("com.apple.Preferences", "ref-screentime") else { return }
+        backTo("Settings", in: settings)
+        guard tapLabel("Screen Time", in: settings) else {
+            settings.terminate()
+            return
+        }
+        capture(settings, "ref-screentime")
+        if !tapLabel("See All App & Website Activity", in: settings, scroll: false) {
+            if tapLabel("App & Website Activity", in: settings) {
+                capture(settings, "ref-screentime-activity")
+                if tapLabel("Turn On App & Website Activity", in: settings) {
+                    capture(settings, "ref-screentime-turned-on")
+                    walkWelcome(settings, "ref-screentime")
+                    tapFirst(["This is My iPhone", "This Is My iPhone", "This is My iPad", "This Is My iPad"], in: settings, wait: 1)
+                }
+                backTo("Screen Time", in: settings)
+            }
+            tapLabel("See All App & Website Activity", in: settings)
+        }
+        capture(settings, "ref-screentime-week")
+        if tapFirst(["Day"], in: settings) {
+            capture(settings, "ref-screentime-day")
+        }
+        settings.terminate()
+        log("done")
+    }
+
+    /// First-run pages, which have iOS's own wide button at their foot, for the weight of Start's label and the button's place.
+    @MainActor
+    func testWelcome() {
+        logName = "welcome\(suffix).txt"
+        for (bundle, tag) in [("com.apple.Health", "ref-health"), ("com.apple.news", "ref-news")] {
+            guard let app = open(bundle, tag) else { continue }
+            capture(app, tag)
+            app.terminate()
         }
         log("done")
     }

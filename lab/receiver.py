@@ -5,6 +5,7 @@ A receiver for the look audit's simulators, at https://localhost:8443. It answer
 - POST /now-playing answers 204.
 - POST /wrong-key/now-playing answers 401, as Issun does for a wrong key.
 - GET /health answers "ok".
+- GET / answers a page titled Look Audit, for Safari's History.
 - Anything else answers 404.
 
 Usage: python3 receiver.py CERT KEY LOG
@@ -61,6 +62,15 @@ class Receiver(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/health":
             self.answer(200, "ok")
+        elif self.path == "/":
+            # A page with a title, which Safari's History lists for the reference pictures.
+            body = b"<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width'><title>Look Audit</title></head><body><h1>Look Audit</h1></body></html>"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            note("GET / for Safari's History")
         else:
             self.answer(404, "no such path")
 

@@ -17,14 +17,18 @@ jobs:
     needs: build
     strategy:
       fail-fast: false
+      # ammy names the appearances Ammy's own screens are photographed in, and refs the tests of Apple's screens, each run in dark and in light. Run 49926508884 photographed everything once. This run repeats the SE's dark pass, whose notifications question never came, and adds the references that settle the Dec 6, 2026, recheck's questions.
       matrix:
         include:
           - tag: se
             device: "iPhone SE (3rd generation)"
+            ammy: "dark"
           - tag: 17e
             device: "iPhone 17e"
+            ammy: ""
           - tag: ipad
             device: "iPad Air 11"
+            ammy: ""
     runs-on: xcode-27
     timeout-minutes: 90
 
@@ -136,6 +140,8 @@ jobs:
         env:
           UDID: ${{ steps.sim.outputs.udid }}
           APPS: ${{ steps.sim.outputs.apps }}
+          AMMY_MODES: ${{ matrix.ammy }}
+          REFS: testSafariHistory testFiles testAccountForm testScreenTime testWelcome
         run: |
           # A test that fails still leaves its pictures and logs, so nothing here stops the step.
           set +e
@@ -157,26 +163,50 @@ jobs:
               if grep -q "' passed" "$LOG"; then break; fi
             done
           }
-          for MODE in dark light; do
-            xcrun simctl ui "$UDID" appearance "$MODE"
-            # Each pass starts from a fresh install, so the light pass sees what the dark one saw: no settings, no History, no key, and no answers to the system's questions.
+          reboot_simulator() {
+            xcrun simctl shutdown "$UDID"
+            xcrun simctl boot "$UDID"
+            xcrun simctl bootstatus "$UDID" -b > /dev/null
+            xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
+          }
+          # ammy_pass MODE: Ammy's screens in one appearance, from a fresh install, so each pass sees what a first launch sees: no settings, no History, no key, and no answers to the system's questions.
+          ammy_pass() {
+            xcrun simctl ui "$UDID" appearance "$1"
             xcrun simctl uninstall "$UDID" com.local.ammy
             xcrun simctl keychain "$UDID" reset
             xcrun simctl keychain "$UDID" add-root-cert certs/ca.pem || echo "the certificate authority wasn't added"
             xcrun simctl install "$UDID" ammy-app/Ammy.app || echo "Ammy wasn't installed"
             xcrun simctl privacy "$UDID" reset media-library com.local.ammy
             sleep 2
-            run_test testAccess "$MODE" 1
+            run_test testAccess "$1" 1
             xcrun simctl privacy "$UDID" grant media-library com.local.ammy
-            run_test testScreens "$MODE" 2
+            run_test testScreens "$1" 2
             DATA=$(xcrun simctl get_app_container "$UDID" com.local.ammy data)
-            cp "$DATA/Documents/ammy.log" "out/ammy-$MODE.log"
+            cp "$DATA/Documents/ammy.log" "out/ammy-$1.log"
+          }
+          for MODE in $AMMY_MODES; do
+            ammy_pass "$MODE"
+            # On the SE's first pass in run 49926508884, iOS never showed the question about notifications, so no session started. A restarted simulator gets one more try.
+            if ! grep -q "Send You Notifications" "out/screens-$MODE.txt"; then
+              echo "no notifications question in the $MODE pass; restarting the simulator and trying once more"
+              mkdir -p "out/first-try-$MODE"
+              mv out/screens-"$MODE".txt out/ammy-"$MODE".log out/*-"$MODE".png out/*-"$MODE"__tree.txt "out/first-try-$MODE/" 2>/dev/null
+              reboot_simulator
+              ammy_pass "$MODE"
+            fi
           done
-          # Apple's apps come after every picture of Ammy, because a question one of them raises can stay up over whatever is photographed next (Barq's run 46332420134).
+          # Apple's apps come after every picture of Ammy, because a question one of them raises can stay up over whatever is photographed next (Barq's run 46332420134). Safari's History needs the page the receiver serves, so the simulator trusts the receiver's certificate authority first.
+          xcrun simctl keychain "$UDID" add-root-cert certs/ca.pem || echo "the certificate authority wasn't added"
           for MODE in dark light; do
             xcrun simctl ui "$UDID" appearance "$MODE"
             sleep 2
-            run_test testReferences "$MODE" 1
+            for TEST in $REFS; do
+              if [ "$TEST" = testSafariHistory ]; then
+                xcrun simctl openurl "$UDID" https://localhost:8443/ || echo "Safari didn't open the page"
+                sleep 8
+              fi
+              run_test "$TEST" "$MODE" 1
+            done
           done
           find out -type f | wc -l
 
