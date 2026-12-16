@@ -245,9 +245,11 @@ Issun is at `%LOCALAPPDATA%\Programs\Issun\Issun.exe`. It starts in the tray fro
 
 ## Where things stand
 
-**On the owner's phone.** Build 296 has been there since Dec 11, 2026, installed with iloader, and it checked in with Issun at 15:58 that day (HISTORY.md, Dec 11, 2026). Its free signature runs out about Dec 18, 2026, so iloader installs it again before then, unless SideStore's sign-in works by then. Build 184 last checked in on Nov 21, 2026, at 22:59. From Nov 16, 2026, to that check-in, the log's verdicts on 184's gaps were four phone restarts, one "it died" (Nov 21, 2026, 00:59) and five "the path failed, not the app".
+**On the owner's phone.** Build 296 has been there since Dec 11, 2026, installed with iloader (HISTORY.md, Dec 11, 2026). Its free signature runs out about Dec 18, 2026, so iloader installs it again before then, unless SideStore's sign-in works by then.
 
-**The next step is to read Issun's log after build 296 has run for a few days.** On a death line, check `devup` first. A death's `[keepalive] journal:` lines show how far it got. If deaths end between `.began` and a restart's outcome, that's the evidence for a short background-task hold, built with the lab's guards.
+**iOS hasn't ended Ammy since build 181** (Nov 14, 2026), which restarts the silence when an interruption begins. In build 296's first 84 hours, to Dec 15, 2026, Ammy stopped four times: once most likely closed from the app switcher, and three times when the phone restarted (HISTORY.md, Dec 15, 2026). On a new death line, check `devup` first, then its `[keepalive] journal:` lines. If deaths end between `.began` and a restart's outcome, that's the evidence for a short background-task hold, built with the lab's guards.
+
+**While Ammy runs, the phone never sleeps.** `devup` kept pace with the clock through every run of build 296, music or not, and with Ammy closed overnight the phone slept 6.6 of 11.4 hours. The next step is to find out whether the restarts were flat batteries, and how much of the battery Ammy uses (HISTORY.md, Dec 15, 2026).
 
 **Not yet seen on a device.** Each of these was checked only in the simulator or not at all:
 - the bar above the keyboard (fixed Nov 12, 2026), and iPad's floating and hardware keyboards

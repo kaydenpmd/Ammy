@@ -1141,3 +1141,34 @@ The PC side was fine all night. It didn't sleep, WARP stayed off, and requests f
 **Issun restarted during the silence, so this gap has no verdict.** Issun build 225 replaced 219 at 09:39:45. The new process had no record of the phone, so it took the 10:33:48 check-in as a first report. `uptime.log` has the stop at 23:12:31 and Issun's start at 09:39:45, and nothing for the phone's return. The journal still reached `issun.log`, after the line `[keepalive] previous run last ran 2026-12-11T23:11:00 engine=yes`.
 
 **iOS recorded no crash or memory kill.** At 10:45 the owner searched the phone's Analytics Data for 2026-12-11-23, which lists every report from 23:00 to 23:59 that night. It found three, none of them Ammy's: SiriSearchFeedback at 23:11:04, xp_amp_skad_perf at 23:17:02 and AccessoryCrash at 23:38:21. There was no report named after Ammy and no JetsamEvent. So Ammy was most likely closed from the app switcher, which the owner doesn't remember doing. The SiriSearchFeedback report may mean the phone was in use for a search three seconds after Ammy's last push. Count this gap as a close on the phone unless `ammy.log` says otherwise.
+
+## Dec 15, 2026: four days of build 296, with no kills and a phone that never sleeps
+
+On Dec 15, 2026, the owner asked: "Can you look at Ammy's logs and tell me if we can reduce it being killed any further?" Claude read Issun's `uptime.log` and `issun.log` from Dec 11, 2026, to 17:53 on Dec 15.
+
+**Build 296's runs.** Build 296 ran four times before the run that started at 17:15:03 on Dec 15, for 84 hours in all. One push failed in those 84 hours, in run B.
+
+| Run | Launched | Last push | Hours | Ended |
+|---|---|---|---|---|
+| A | Dec 11, 15:58:39 | Dec 11, 23:11:01 | 7.2 | most likely closed from the app switcher (Dec 12 entry) |
+| B | Dec 12, 10:33:47 | Dec 14, 17:56:11 | 55.4 | the phone restarted, and booted by 18:08:18 |
+| C | Dec 14, 18:12:05 | Dec 14, 22:36:01 | 4.4 | the phone restarted, and booted by 23:08:02 |
+| D | Dec 14, 23:58:24 | Dec 15, 16:59:42 | 17.0 | the phone restarted, and booted by 17:04:23 |
+
+Issun's verdict on B, C and D was "the phone restarted", with `devup` going from 288,203 s to 236 s, from 16,064 s to 3,025 s, and from 64,302 s to 643 s. Each stop line has `engine=yes want=yes`, and each journal ends with the silence playing. A boot time here is the next run's first push less its `devup`. That is the boot if the phone stayed awake from the boot to the launch, and later than the boot if it slept, so each boot came at or before the time given.
+
+- In run B, Low Power Mode had been on since 16:38:35, and the route was the speaker. The journal's last event was at 14:10:35, and the 10 s stamp ran until 17:56:07.
+- In run C, Low Power Mode was on, and the route had been BluetoothHFP since 21:55:36. An interruption began at 22:07:47 with no `.ended`. The footprint was 107 MB, where every other stop line since Dec 11 has 25 or 26 MB, and `avail` was 1,991 MB, so memory wasn't short. The 10 s stamp ran until 22:36:27.
+- In run D, Low Power Mode had gone off at 15:28:43. Interruptions began at 16:59:24 and 16:59:30, the silence played again within a second each time, and by 16:59:42 the route was the earpiece (Receiver), as when a call starts. The last stamp was at 16:59:46, and the journal's last line is a configuration change at 16:59:47.
+
+What turned the phone off isn't in these logs. A flat battery, a restart by hand and a crash would all read the same.
+
+**Ammy was reopened right after the silence notice twice.** SilenceWatchdog's "Not Running" notice falls due 15 minutes after the last push. Ammy was reopened 54 s after it fell due after run B, and 21 s after it after run D. After run C the phone was still off when it fell due at 22:51:01, and Ammy was reopened at 23:58:24, 50 minutes after the boot at the latest.
+
+**No kills since build 181.** Build 181 (Nov 14, 2026) restarts the silence the moment an interruption begins. Before it, deaths on the same boot came about one every two days (Nov 16 entry). Since then `local/reboot_census.ps1` confirms none. Build 184's week has one it can't settle, the gap of 27:52:11 that ended at 00:59:38 on Nov 21, and build 296's four days have none. The background-task hold waits for a death that ended between `.began` and a restart's outcome, and there hasn't been one.
+
+**Refused restarts recover by the next push.** Restarts failed 27 times in run B, at most 3 in a row, and 24 times in run D, at most 2 in a row. Each failure that the logs show in full is `setActive` refused with '!int' (560557684, `cannotInterruptOthers`). Issun logged the engine stopped at three pushes in run D, at 03:47:03, 15:19:17 and 15:31:51, and each time the next push, 32 or 33 s later, found it playing. `.began` outnumbered `.ended` in every run, 46 to 25 in run B, so at least 21 of run B's interruptions had no `.ended` to restart the silence after them.
+
+**The phone stayed awake through every run.** `devup` is `ProcessInfo.systemUptime`, which Apple describes as the time the system has been awake since it last restarted. Within each run, the first push's time less its `devup` and the last push's time less its `devup` were within 3 s of each other, so the phone stayed awake for all 84 hours. Run D had no song from 23:58 to 12:00, and the phone stayed awake through that night too. With Ammy closed from 23:11:01 on Dec 11 to 10:33:48 on Dec 12, `devup` rose 17,220 s in 11:22:47, so the phone slept 6:35:47 of that time. The silence keeps the phone awake, and an awake phone uses more battery. Low Power Mode was on at two of the three restarts, and the battery ran flat on Sept 2, 2026, during the watchdog's test, so flat batteries may explain some of the restarts.
+
+**Open.** Whether the restarts were flat batteries, restarts by hand or crashes. Settings, then Battery, shows the battery level over the last day and Ammy's share of the battery, and Battery Health there says whether the phone has shut down because the battery couldn't supply enough power. A crash leaves a panic report in Analytics Data. Ammy's pushes don't include the battery level, so the next restart's line can't say either.
