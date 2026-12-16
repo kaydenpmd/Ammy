@@ -110,6 +110,7 @@ A receiver relies on these fields of every push:
 
 **The main screen.**
 - No section headers under the large title, the owner's choice of Nov 2, 2026 (HISTORY.md, "No section headers on the main screen").
+- The URL and Key section has no footer, the owner's choice of Dec 16, 2026: "also can we just remove this pls thx".
 - VoiceOver reads the song card as "Now Playing, <title>, <artist>", from `accessibilityLabel(content:)` straight after `.accessibilityElement(children: .combine)`.
 - Glass button styles are already interactive, so don't add `.glassEffect(.regular.interactive())`. Stop and Start or Restart morph in a `GlassEffectContainer`. **When a question is about how something feels, build it and touch it.**
 
@@ -245,7 +246,7 @@ Issun is at `%LOCALAPPDATA%\Programs\Issun\Issun.exe`. It starts in the tray fro
 
 ## Where things stand
 
-**On the owner's phone.** Build 296 has been there since Dec 11, 2026, installed with iloader (HISTORY.md, Dec 11, 2026). Its free signature runs out about Dec 18, 2026, so iloader installs it again before then, unless SideStore's sign-in works by then.
+**On the owner's phone.** Build 296 has been there since Dec 11, 2026, installed with iloader (HISTORY.md, Dec 11, 2026). Its free signature runs out about Dec 18, 2026, so iloader installs again before then, unless SideStore's sign-in works by then. Build 303, released on Dec 16, 2026, has no note under URL and Key, and the lab's build 304 adds a Shortcuts action to it (Open work, item 8).
 
 **iOS hasn't ended Ammy since build 181** (Nov 14, 2026), which restarts the silence when an interruption begins. Through Dec 15, 2026, build 296 stopped five times: once most likely closed from the app switcher, and four times when the phone turned off. Three of those came with the battery low, and at the fourth the phone's battery reading fell from 82% to 10% across the restart (HISTORY.md, Dec 15 and 16, 2026). On a new death line, check `devup` first, then its `[keepalive] journal:` lines, then that hour of the battery chart in the phone's Settings, which keeps about a week. If deaths end between `.began` and a restart's outcome, that's the evidence for a short background-task hold, built with the lab's guards.
 
@@ -285,6 +286,7 @@ The **Scan QR Code** row under URL and Key opens VisionKit's scanner (`CodeScann
 5. **tvOS.** The reading side ports to tvOS 14 and later. Whether the keepalive keeps running there is unknown. Test it with a stub target.
 6. **Last.fm, an idea.** On Dec 1, 2026, the owner asked for Last.fm in Ammy or Issun "somehow". Nothing is designed yet. HISTORY.md, Dec 1 and 6, 2026, has the possible designs and the open questions. Issun already receives every play over the push, so it could scrobble from the PC without changing the phone.
 7. **A look audit of the app's own screens, chosen and not started.** On Nov 28, 2026, the owner chose a CI simulator run to capture Ammy's and Albums' screens, which are then measured against Apple's apps. The branch `wide-bar-check` has a workflow and UI tests to start from. The plan is in `C:\Users\links\Repos\Kayden's PC\HISTORY.md`, Dec 2, 2026.
+8. **Sending only around music.** Music was 14.4 of Ammy's 90.2 hours from Dec 11 to 16, 2026 (HISTORY.md, Dec 16, 2026). On the iPhone, Shortcuts can't stop an app, and Music's only trigger runs when Music is opened or closed. A lab on branch `start-action-lab`, build 304, shown as "1.0 (304) lab", adds a Shortcuts action, Start Sending, that starts Ammy in the background without opening it, for an automation that runs when Music opens. It starts the silence first and the session only once the silence plays. The lab tests whether iOS lets the silence start in the background. Its IPA is `Ammy-1.0-b304-3943fa7.ipa`, from run 49762853850. Ammy stopping itself after 30 minutes with nothing playing waits for the owner: "ok so hold that thought".
 
 ## Working with the owner
 

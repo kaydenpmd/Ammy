@@ -1221,3 +1221,58 @@ After midnight on Dec 16, 2026, the owner sent screenshots from the phone that a
 **The recheck against the rulebook of Dec 15, 2026.** The global CLAUDE.md moved "Interface text, and the rulebook it points to" to Dec 15, 2026, after Ammy's check of Dec 7, 2026, so the check came due with this change to the notes. The rulebook's only changes since Dec 7, 2026, are its section on Google's rules for Android apps, added on Dec 11 and 12 and checked against Google's pages on Dec 15 (Kayden's PC `HISTORY.md`, Dec 12 and 15, 2026). Ammy follows Apple's rules, so nothing in Ammy changed.
 
 **For next time.** At 01:38 on Dec 16, Settings, then Battery, showed each day from Dec 9 to Dec 16, and tapping a day shows its hourly chart, so a restart can be checked against the battery for about a week after it. `battery_bars.py` measures a screenshot of the chart: `python -I battery_bars.py <png> <row>`, where the row is a pixel row just above the chart's 0% line, 1158 or 1092 in these screenshots.
+
+## Dec 16, 2026: a Shortcuts action to start Ammy, and no note under URL and Key
+
+**Whether the phone sleeps with Ammy running.** The owner asked "you said the phone can't sleep with ammy running?", and it doesn't, because the phone's processor stays awake while the silence plays. `devup`, the phone's uptime, stops while the phone sleeps, and through every run of build 296 it kept pace with the clock. Overnight from Dec 11 to 12, with Ammy closed, it fell 6 hours 36 minutes behind the clock, the time the phone slept.
+
+**How much of Ammy's time is music.** The owner asked "is it worth trying to work out a shortcut to only launch ammy when music starts playing, and close it when music is done". `music_time.py`, in `local/battery-2026-12-16/`, reads `issun.log` for build 296's runs. A `[rpc]` line with a song starts music, and `[rpc] cleared` ends it. At 02:03 on Dec 16, it found 14.4 hours of music in Ammy's 90.2 hours, in 41 stretches over 3.8 days.
+
+| Run | Hours | Music | Idle |
+|---|---|---|---|
+| A | 7.2 | 0.9 | 6.3 |
+| B | 55.4 | 7.4 | 48.0 |
+| C | 4.4 | 2.7 | 1.7 |
+| D | 17.0 | 2.2 | 14.8 |
+| E | 3.4 | 0.0 | 3.4 |
+| F, to 02:03 on Dec 16 | 2.7 | 1.2 | 1.6 |
+| All | 90.2 | 14.4 | 75.8 |
+
+An Ammy that stopped itself after a time with nothing playing would have run this much less, and would have been stopped this many times when music started again:
+
+| Stop after | Hours saved | Share | Music starts with Ammy stopped | A day |
+|---|---|---|---|---|
+| 5 minutes | 74.2 | 82% | 11 | 2.9 |
+| 15 minutes | 71.8 | 80% | 10 | 2.7 |
+| 30 minutes | 68.6 | 76% | 8 | 2.1 |
+| 60 minutes | 63.2 | 70% | 7 | 1.9 |
+| 120 minutes | 54.5 | 61% | 6 | 1.6 |
+
+Of the ten times music started after more than 15 minutes with nothing playing, five came within 2 minutes of headphones connecting: Dec 12 at 14:21, Dec 13 at 15:13, Dec 14 at 16:56 and 19:20, and Dec 15 at 12:58. The rest came with Bluetooth already connected, on Dec 11 at 17:15 and Dec 15 at 12:03, on the speaker, on Dec 11 at 23:09 and Dec 13 at 04:04, and on Bluetooth's hands-free profile, on Dec 14 at 22:19.
+
+**What Shortcuts can do.** The owner asked whether Music has the triggers for it, and "i think i can start ammy fine but can i kill it with shortcuts too". Music's only trigger is the App trigger, which runs when Music is opened or closed, not when music starts or stops. Closed includes switching to another app while music plays on. The triggers iOS 27 added, for notifications, the keyboard and screenshots, don't help, and neither does iOS 27.2's for opening and closing an iPhone Duo. Shortcuts on the iPhone has no action that quits an app. Quit App is in Shortcuts on the Mac only. The owner: "otherwise i guess i do a timed shortcut that kills ammy if music is done. if i can still start it from music effectively / i just want that toward the bottom of my list since a constant check from a shortcut sounds counterintuitive to trying to let the iphone sleep".
+
+**Ammy stopping itself, on hold.** Claude offered to have Ammy end its session after 30 minutes with nothing playing, from the table above. The owner: "ok so hold that thought".
+
+**A Shortcuts action instead.** The owner's idea, from SideStore's refresh action: "can we make an app intent(?) to be triggered from shortcuts to launch ammy in the background without ever switching the screen over to it". On when it would run: "the launch would probably only be attempted after unlock since today we're establishing that i maybe don't want ammy running at every fucking moment / so i would say, trigger it when you open the apple music app, for example. while the phone is unlocked". What Claude found:
+
+- Since iOS 26, an App Intent can declare `supportedModes` as `.background`, which Apple's page for `IntentModes` describes as an action that can run in the background. It replaces `openAppWhenRun`, which is deprecated.
+- `AudioPlaybackIntent`, from iOS 17, marks an action that plays, pauses or changes audio playback. Apple doesn't say whether an app may start audio from an action that runs in the background, and Apple didn't answer the forum thread of 2023 that asks (thread 730542).
+- App Intents don't need an entitlement. A free signature works, and SideStore's own actions work in a sideloaded app.
+- An app can't be opened over the Lock Screen, so "Music is opened" runs only on an unlocked phone. Whether the phone is unlocked is the trigger's condition, not the action's. Ammy can read its key from the Keychain whenever the phone has been unlocked once since it started (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`).
+
+The owner: "yes do the test build".
+
+**The lab, build 304.** The branch `start-action-lab` has a Shortcuts action, Start Sending, in `StartSendingIntent.swift`. It's built on main's build 303, so it has no note under URL and Key either. Its worktree is `local/start-action-lab`, and it shows its version as "1.0 (304) lab". GitHub built it without releasing it, in run 49762853850, as `Ammy-1.0-b304-3943fa7.ipa`. The action:
+
+1. Does nothing if Ammy is already sending.
+2. Refuses, with a message in Shortcuts, when no endpoint is saved or the URL or key changed after the last Start. These are the checks Ammy makes when it opens, except that the action ignores a Stop pressed in Ammy, because the person ran the action to start Ammy.
+3. Starts the silence alone, and tries again twice, a second apart, if it isn't playing.
+4. If the silence never plays, stops it before any push and says "Ammy couldn’t start in the background. Open Ammy to start it."
+5. Otherwise starts a session with what the last Start saved.
+
+The action writes an `[intent]` line to `ammy.log` at each step. The controller is one shared instance, `PresenceController.shared`, because the action can run while Ammy has no screen. The /simplify review moved the silence ahead of the session. As first written, the action started the session first, which pushes the song and its cover. A refused silence would then have sent the goodbye push, and Discord would have shown the song for about 2 s every time Music opened. The review also gave the app's state one definition, `DeviceDiagnostics.appState`, which the push and the action's log share, and gave KeepAlive's check for playing silence one name, `isPlaying`.
+
+**To try it.** Install the IPA with iloader. In Shortcuts, add a personal automation: App, Music, Is Opened, Run Immediately, with Ammy's Start Sending action. Close Ammy from the app switcher, then open Music. `ammy.log` says whether the silence played and on which try, and Issun's log shows the check-in. If iOS refuses, the line is "the silence didn't start in 3 tries", and the `[keepalive]` line before it, "failed, N in a row", has iOS's error.
+
+**No note under URL and Key.** At 3:05, the owner sent a screenshot of the main screen with the footer under URL and Key circled, "Ammy sends your now-playing details to this address. If you set a key, Ammy sends it as a header.", and said "also can we just remove this pls thx". The footer had been there since Sept 10, 2026 (9b60be7), and the recheck changed its last sentence on Dec 7, 2026 (A8 in that day's entry). Build 303 (e6dcb7f) takes it out, and GitHub released it at 03:15. No other project has that text. The correction is in the interface-text rulebook's "Mistakes found". The comments beside the change use American spelling and dates now, because the global CLAUDE.md changes them with a real change to that code.
