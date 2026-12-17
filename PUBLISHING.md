@@ -14,7 +14,7 @@ The source and its site have been in the private kaydenpmd/apps repository since
 source.config.json                     Ammy's listing in the source
 ```
 
-`publish-source.yml` calls `build-ipa.yml`, which has a `workflow_call:` trigger and three job outputs for it. On Sept 18, 2026, the push trigger moved from `build-ipa.yml` to `publish-source.yml`, so a push to `main` makes one build and one release instead of two builds. The build number is a commit count, and `build-ipa.yml` uploads the `.ipa` a second time for the publish job. Troubleshooting says why for both. `workflow_dispatch` still runs `build-ipa.yml` by hand, for a build that isn't released. The publish workflow calls it instead of copying it, so the `xcodebuild` flags are in one place.
+`publish-source.yml` calls `build-ipa.yml`, which has a `workflow_call:` trigger and three job outputs for it. On Sept 18, 2026, the push trigger moved from `build-ipa.yml` to `publish-source.yml`, so a push to `main` makes one build and one release instead of two builds. `build-ipa.yml` uploads the `.ipa` a second time for the publish job, and Troubleshooting says why. `workflow_dispatch` still runs `build-ipa.yml` by hand, for a build that isn't released. The publish workflow calls it instead of copying it, so the `xcodebuild` flags are in one place.
 
 ---
 
@@ -34,15 +34,15 @@ Its `app` block is Ammy's listing. The subtitle is the block's `"subtitle"`, the
 
 ## Cutting a release
 
-Every push to `main` that can change the app is a release, with no separate step. `publish-source.yml` publishes each build as a GitHub Release tagged `v<version>-b<build>`. Then it adds the build to kaydenpmd/apps' `public/source.json` with that repository's `scripts/build_source.py` and commits there as `source: publish Ammy <version> (build N)`. Cloudflare Pages deploys that commit.
+Every push to `main` that can change the app is a release, with no separate step. `publish-source.yml` publishes each build as a GitHub Release tagged `v<version>-<commit>`, such as `v2026.12.17-dev-5f3f61d`. Then it adds the build to kaydenpmd/apps' `public/source.json` with that repository's `scripts/build_source.py` and commits there as `source: publish Ammy <version> (<commit>)`. Cloudflare Pages deploys that commit.
 
 A push that touches only `**.md`, `scripts/**` or `source.config.json` doesn't release, because none of those change the app. The workflow's `paths-ignore` lists them. To publish anyway, such as after an edit to `source.config.json`, run **Publish to AltStore source** from the Actions tab. That publishes a new build, which subscribers are offered as an update. Its What's New is the message of the commit at the tip of `main`.
 
-The message of the newest commit in the push, `HEAD`, becomes the Release notes and the source's What's New, so it is what a subscriber reads. Its `Co-Authored-By:`, `Claude-Session:` and `Signed-off-by:` trailers are taken out first, in any capitalization. Earlier commits in the same push don't appear. A message that is empty without its trailers becomes "Version <MARKETING_VERSION> (build N)", such as "Version 1.0 (build 117)".
+The message of the newest commit in the push, `HEAD`, becomes the Release notes and the source's What's New, so it is what a subscriber reads. Its `Co-Authored-By:`, `Claude-Session:` and `Signed-off-by:` trailers are taken out first, in any capitalization. Earlier commits in the same push don't appear. A message that is empty without its trailers becomes "Version <version>", such as "Version 2026.12.17-dev".
 
-`MARKETING_VERSION` in `project.yml` is the only version number a human sets. A push that changes it publishes under the new number, and any other push publishes another build of the same version. The source keeps one entry per version, so it offers only the newest build of each.
+No human sets a version. Since Dec 17, 2026, `build-ipa.yml` makes it from the built commit's date and the label after the hyphen in `project.yml`'s `MARKETING_VERSION`, `0.0.0-dev`, which is the only part a person sets. A day's first push that can change the app publishes a new version, and each later push that day publishes another build of it. The source keeps one entry per version, so it offers only the newest build of each. A day's builds have the same version in the source, so AltStore and SideStore don't offer a day's later builds to someone who has that day's first.
 
-`version` and `buildVersion` in the source come from the same build job outputs that `xcodebuild` receives as `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`, so the source and the app's Info.plist always match. AltStore's source format asks for that. Its `version` is `CFBundleShortVersionString` and its `buildVersion` is `CFBundleVersion`, each exactly as in the Info.plist. The build number is the count of commits reachable from the built commit, not the run number. Troubleshooting says why.
+`version` in the source comes from the same build job output that `xcodebuild` receives as `MARKETING_VERSION`, so the source and the app's Info.plist always match, as AltStore's source format asks. Its `version` is `CFBundleShortVersionString`, exactly as in the Info.plist. Since Dec 17, 2026, the source has no `buildVersion`, which AltStore's format leaves optional, because Ammy has no build number. The bundle's `CFBundleVersion` is the date alone, such as `2026.12.17`.
 
 ---
 
@@ -76,8 +76,6 @@ The same problem had two earlier symptoms, which may come back. The artifact tha
 
 **Release notes come from the newest commit message in the push, without its trailers.** When releases were cut from tags, the notes came from the tag's annotation, and the first release that got all the way through went out with generated notes, for two reasons together. `actions/checkout` leaves a tag as a lightweight ref, so `%(contents:body)` returned the commit's message instead of the tag's, which for a one-line commit is a bare newline. That lasted until the step fetched the tag object again, the annotated-tag fix under It has run. And `[ -s file ]` passes for a file that contains only a newline, so neither of the two fallbacks caught it.
 
-**The build number is a commit count, not `github.run_number`.** That was also fixed on Sept 18, 2026. In a reusable workflow the `github` context is the caller's, so `run_number` inside `build-ipa.yml` was `publish-source.yml`'s counter, and the first release from a tag was built as `b1`. `git rev-list --count HEAD` gives the same number whichever workflow runs it. It needs `fetch-depth: 0`, because on the default shallow checkout it returns 1.
-
 ---
 
 ## It has run
@@ -86,4 +84,4 @@ The same problem had two earlier symptoms, which may come back. The artifact tha
 
 It took five runs of `publish-source.yml`, and the artifact hand-off failed, as this section had predicted. Run 1 failed at "Download the .ipa built above", and runs 2 and 3 at "Locate the .ipa". All three were the `archive: false` problem under Troubleshooting. Run 4 succeeded and published build 63. The tag was then moved to pick up the annotated-tag fix, and run 5 published build 65, which subscribers were offered. So Ammy's `git log` has two successful publishes, which is not a bug.
 
-Nothing has yet tested a mismatch between the source's `size` or `sha256` and the `.ipa`, because nobody has edited either by hand. Updates have been seen. Since Sept 18, 2026, every push that can change the app publishes another build of 1.0, and on Sept 24, 2026, SideStore offered build 111 over 109, the same version with a higher `buildVersion`.
+Nothing has yet tested a mismatch between the source's `size` or `sha256` and the `.ipa`, because nobody has edited either by hand. Updates have been seen. From Sept 18 to Dec 17, 2026, every push that can change the app published another build of 1.0, and on Sept 24, 2026, SideStore offered build 111 over 109, the same version with a higher `buildVersion`.
