@@ -144,7 +144,10 @@ private struct MarqueeLine: View {
                         .fixedSize()
                         .offset(x: -x)
                         .frame(width: boxWidth, alignment: .leading)
-                        .mask { edges(leading: leadingFade(x: x, travel: travel)) }
+                        // `leading` is 0 at rest and while the repeat
+                        // arrives, so a first letter is faded only as it
+                        // leaves.
+                        .mask { FadedEdges(width: Self.fade, leading: leadingFade(x: x, travel: travel)) }
                     }
                 }
             }
@@ -186,16 +189,22 @@ private struct MarqueeLine: View {
             value = max(value, nextValue())
         }
     }
+}
 
-    /// Opaque in the middle, fading at each end. `leading` is 0 at rest and
-    /// while the repeat arrives, so a first letter is faded only as it leaves.
-    private func edges(leading: CGFloat) -> some View {
+/// A mask, opaque in the middle, that fades to nothing over `width` at each
+/// end in a straight ramp. `leading` sets how strongly the leading end
+/// fades, from 0 for not at all to 1 for all the way.
+private struct FadedEdges: View {
+    let width: CGFloat
+    var leading: Double = 1
+
+    var body: some View {
         HStack(spacing: 0) {
             LinearGradient(colors: [.black.opacity(1 - leading), .black], startPoint: .leading, endPoint: .trailing)
-                .frame(width: Self.fade)
+                .frame(width: width)
             Rectangle()
             LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
-                .frame(width: Self.fade)
+                .frame(width: width)
         }
     }
 }
@@ -331,33 +340,86 @@ private struct NowPlayingRow: View {
 
     /// Music's slide when the song changes, the owner's request of Dec 17,
     /// 2026 ("same slide animation as apple music when a song changes"),
-    /// measured from their screen recording of Music's mini player that day,
-    /// on an iPhone SE with iOS 27.2 or later (design library,
-    /// apple/ios-music-mini-player-song-change).
+    /// measured from their two screen recordings of Music's mini player that
+    /// day, on an iPhone SE with iOS 27.2 or later (design library,
+    /// apple/ios-music-mini-player-song-change). In the second they skipped
+    /// with AirPods, so no touch moved the player, at both of its widths.
     /// The title and artist leave toward the leading edge as the new ones come
     /// in from the trailing edge, together, by the whole width of the text's
-    /// column, which is clipped at the cover's edge and at its own end. Nothing
-    /// fades, and the cover changes at once. Four skips fit one spring
-    /// released from rest, 43.8 rad/s with a damping ratio of 0.80. It passes
-    /// its place by 1.5% of the distance at 0.12 s and has settled by 0.2 s.
-    /// None of SwiftUI's named springs has these numbers. .smooth, .snappy and
-    /// .bouncy default to 0.5 s, and .interactiveSpring, at 0.15 s, damps at
-    /// 0.86, which overshoots a third as far.
-    private static let songChange = Animation.spring(duration: 0.143, bounce: 0.2)
+    /// column: 185 pt in the wide player and 91 pt in the narrow one. A step
+    /// back to the song before goes the other way (`linesTransition`). The cover
+    /// changes at once. The second recording's 13 changes, at both widths
+    /// alike, fit one spring released from rest, 44.5 rad/s with a damping
+    /// ratio of 0.80. It passes its place by 1.5% of the distance at 0.12 s
+    /// and has settled by 0.2 s. The first recording, skipped by touching the
+    /// player, gave 43.8 rad/s from four changes. None of SwiftUI's named
+    /// springs has these numbers. .smooth, .snappy and .bouncy default to
+    /// 0.5 s, and .interactiveSpring, at 0.15 s, damps at 0.86, which
+    /// overshoots a third as far.
+    private static let songChange = Animation.spring(duration: 0.141, bounce: 0.2)
 
-    /// The slide, where a change of song has one. With Reduce Motion on, the
-    /// lines change in place, as before. SwiftUI's own answer would be to
-    /// fade a transition that moves, but what Music does there isn't
-    /// measured. In the background they change in place too, because the
-    /// keepalive keeps the app running there, nobody can see the row, and
-    /// the marquee pauses as well.
+    /// Music's change of song with Reduce Motion on, from the second
+    /// recording: the lines stay where they are, the old ones fading out as
+    /// the new ones fade in, and the cover changes at once. Nine changes, at
+    /// both widths, fit ease-in-ease-out over 0.23 to 0.25 s each, and their
+    /// median, 0.235 s, fits all nine within 0.8% (rms). The best straight
+    /// line is off by 3.6%.
+    private static let songFade = Animation.easeInOut(duration: 0.235)
+
+    /// How far the text's column fades at each end. Music's column stays put
+    /// while its lines slide and fades over its last 8 pt at either end, so a
+    /// line fades as it passes either edge. Measured from the second
+    /// recording as straight ramps, 8.1, 8.2 and 8.6 pt wide at three of the
+    /// ends, and 9.6 pt at the wide player's trailing end, whose fit is the
+    /// noisiest. Its text rests just past the leading ramp, so nothing at
+    /// rest is faded.
+    /// Here the leading ramp falls inside the 12 pt gap before the text, and
+    /// the trailing ramp past the end of the lines, for the same reason.
+    private static let edgeFade: CGFloat = 8
+
+    /// What the lines show: what's playing, one update late. SwiftUI can
+    /// take a leaving view's transition from the last update that drew it,
+    /// so in the update where a new song arrives, the old lines are drawn
+    /// once more, facing the way the new song slides (`linesTransition`),
+    /// and they leave that way in the next.
+    @State private var shown: Lines
+
+    init(monitor: NowPlayingMonitor) {
+        self.monitor = monitor
+        _shown = State(initialValue: Self.makeLines(for: monitor))
+    }
+
+    /// The change of song: a slide, a fade with Reduce Motion on, and
+    /// nothing in the background, where the lines change in place because
+    /// the keepalive keeps the app running there, nobody can see the row,
+    /// and the marquee pauses as well.
     private var songChangeAnimation: Animation? {
-        reduceMotion || scenePhase == .background ? nil : Self.songChange
+        if scenePhase == .background {
+            nil
+        } else {
+            reduceMotion ? Self.songFade : Self.songChange
+        }
+    }
+
+    /// Two moves rather than SwiftUI's push, which fades the whole line as
+    /// it moves. Music's lines fade only where they pass the column's ends
+    /// (`edgeFade`). Toward the leading edge for the next song, and toward
+    /// the trailing edge for a step back to the one before
+    /// (NowPlayingMonitor.steppedBack). With Reduce Motion on, a fade in
+    /// place.
+    private var linesTransition: AnyTransition {
+        if reduceMotion {
+            .opacity
+        } else if monitor.steppedBack {
+            .asymmetric(insertion: .move(edge: .leading), removal: .move(edge: .trailing))
+        } else {
+            .asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading))
+        }
     }
 
     var body: some View {
         // No spacing: the Lock Screen's 12 pt between the artwork and the
-        // text is inside the text's column, which clips the slide.
+        // text is inside the text's column, whose ends fade the slide.
         HStack(spacing: 0) {
             // The artwork, or the empty square, rounded and edged at its own
             // size, then centred in the square it's given, so a cover that
@@ -376,35 +438,42 @@ private struct NowPlayingRow: View {
             // Control Center centres it where the song and artist would be, and
             // the row keeps its height when music starts or stops.
             ZStack(alignment: .leading) {
-                lines(title: "Title", subtitle: "Artist", explicit: false)
+                lines(Lines(title: "Title", subtitle: "Artist"))
                     .hidden()
                     .accessibilityHidden(true)
-                lines(title: title, subtitle: subtitle, explicit: explicit)
+                lines(shown)
                     // The 12 pt gap is part of what moves, so the slide
                     // travels the gap and the column together, and a leaving
                     // line has cleared the artwork's edge when it goes, as
-                    // Music's text has cleared the cover's.
+                    // Music's text has cleared the cover's. So is the
+                    // column's trailing ramp, past the end of the lines, so
+                    // the slide travels the column's whole width, as Music's
+                    // does.
                     .padding(.leading, Self.lockScreenGap)
-                    .id(song)
-                    // Two moves rather than SwiftUI's push, which fades as it
-                    // moves, and Music's text doesn't.
-                    .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)))
+                    .padding(.trailing, Self.edgeFade)
+                    .id(shown.edition)
+                    .transition(linesTransition)
             }
-            .clipped()
+            .mask { FadedEdges(width: Self.edgeFade) }
+            // The column reaches past the lines into the row's margin by its
+            // trailing ramp, so the lines keep the width they had.
+            .padding(.trailing, -Self.edgeFade)
             // Only a change from one song straight to another slides.
             // Starting, pausing and stopping also change whether there's a
             // song at all, and the modifier nearer the lines decides, so those
             // change the lines in place, as before: Music's mini player keeps
             // a paused song on screen and has no slide for them to copy.
-            .animation(nil, value: song.isEmpty)
-            .animation(songChangeAnimation, value: song)
+            .animation(nil, value: shown.edition.isEmpty)
+            .animation(songChangeAnimation, value: shown.edition)
             .onPreferenceChange(MarqueeLine.Travel.self) { loopTravel = $0 }
-            .onChange(of: song) { old, new in
+            .onChange(of: nowPlaying) { _, playing in shown = playing }
+            .onChange(of: shown.edition) { old, new in
                 linesSince = Date()
                 guard !old.isEmpty, !new.isEmpty, scenePhase != .background else { return }
+                let back = monitor.steppedBack
                 LogFile.write(reduceMotion
-                    ? "[screen] Now Playing changed songs without sliding, because Reduce Motion is on"
-                    : "[screen] Now Playing slid to the next song")
+                    ? "[screen] Now Playing faded to the \(back ? "previous" : "next") song, because Reduce Motion is on"
+                    : back ? "[screen] Now Playing slid back to the previous song" : "[screen] Now Playing slid to the next song")
             }
         }
         // The Lock Screen's 14 pt is the list's own inset moved by the
@@ -535,7 +604,7 @@ private struct NowPlayingRow: View {
     /// Both lines loop from `linesSince`, so a new track by the same artist
     /// doesn't leave the artist line mid-scroll beside a title that has
     /// started again from rest, and over `loopTravel`, so they stay together.
-    private func lines(title: String, subtitle: String?, explicit: Bool) -> some View {
+    private func lines(_ content: Lines) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             // An explicit track gets Music's E after a space, in the title's
             // own colour, the way the Lock Screen's player shows it. Small
@@ -555,11 +624,11 @@ private struct NowPlayingRow: View {
             //   in Text. Its doc says only "images within the view". If the
             //   E still overhangs on a device, that's the answer.
             MarqueeLine(
-                text: (explicit ? Text("\(title) \(Image(systemName: "e.square.fill"))") : Text(title))
+                text: (content.explicit ? Text("\(content.title) \(Image(systemName: "e.square.fill"))") : Text(content.title))
                     .font(.headline),
                 since: linesSince,
                 loopTravel: loopTravel,
-                label: explicit ? Text("\(title), Explicit") : nil)
+                label: content.explicit ? Text("\(content.title), Explicit") : nil)
                 .imageScale(.small)
             // The same size as the title, lighter and secondary. Measured: the
             // Lock Screen draws both lines at 17 pt (cap height 12 pt on each)
@@ -567,7 +636,7 @@ private struct NowPlayingRow: View {
             // weight and colour rather than size. Documented, HIG
             // "Typography": Headline is 17 pt Semibold and Body 17 pt Regular
             // at the default Dynamic Type size, the same pair.
-            if let subtitle {
+            if let subtitle = content.subtitle {
                 MarqueeLine(
                     text: Text(subtitle)
                         .font(.body)
@@ -622,36 +691,33 @@ private struct NowPlayingRow: View {
     private static let emptyFill = Color(uiColor: .tertiarySystemFill)
 
     /// Something Ammy would send right now.
-    private var playing: Bool {
-        monitor.authorized && monitor.isPlaying && monitor.track != nil
+    private var playing: Bool { !nowPlaying.edition.isEmpty }
+
+    /// What the lines say, and which song that is.
+    private struct Lines: Equatable {
+        /// Which edition of which song the lines show (Track.edition), empty
+        /// for none. It's the lines' identity, so a new one slides in and
+        /// both lines restart together on it. Moving between a song's clean
+        /// and explicit editions adds or takes away the title's E, which
+        /// changes its width and can change the loop both lines share.
+        /// Without a new start, the lines would jump partway through a
+        /// scroll.
+        var edition = ""
+        var title: String
+        var subtitle: String?
+        var explicit = false
     }
 
-    private var title: String {
+    /// What's playing, for the lines.
+    private var nowPlaying: Lines { Self.makeLines(for: monitor) }
+
+    private static func makeLines(for monitor: NowPlayingMonitor) -> Lines {
         // The access prompt at the top says why; this row only says what it sees.
-        guard monitor.authorized else { return "Not Available" }
+        guard monitor.authorized else { return Lines(title: "Not Available") }
         // Control Center's words for the same moment.
-        guard playing, let track = monitor.track else { return "Not Playing" }
-        return track.title
-    }
-
-    private var subtitle: String? {
-        playing ? monitor.track?.artist : nil
-    }
-
-    /// Which track the lines are showing. It's the lines' identity, so a new
-    /// one slides in and both lines restart together on it. `explicit` beside
-    /// the key, as PresenceController compares it. A song's clean and explicit
-    /// editions share a title, artist and album, but moving from one to the
-    /// other adds or takes away the title's E, which changes its width and can
-    /// change the loop both lines share. Without a new start, the lines would
-    /// jump partway through a scroll.
-    private var song: String {
-        guard playing, let track = monitor.track else { return "" }
-        return "\(track.key)|\(track.explicit)"
-    }
-
-    private var explicit: Bool {
-        playing && monitor.track?.explicit == true
+        guard monitor.isPlaying, let track = monitor.track else { return Lines(title: "Not Playing") }
+        return Lines(edition: track.edition, title: track.title,
+                     subtitle: track.artist, explicit: track.explicit)
     }
 }
 

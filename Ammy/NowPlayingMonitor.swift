@@ -30,6 +30,14 @@ struct Track: Equatable {
 
     /// Identity for change detection, so elapsed is excluded on purpose.
     var key: String { "\(title)|\(artist)|\(album)" }
+
+    /// Which edition of the song this is: the key, and whether it's marked
+    /// explicit. A song's clean and explicit editions share a title, artist
+    /// and album, so the key alone would take a move from one to the other
+    /// for no change. A new edition is pushed at once (PresenceController),
+    /// and the Now Playing row slides to it. The key stays what the cover is
+    /// cached by.
+    var edition: String { "\(key)|\(explicit)" }
 }
 
 @MainActor
@@ -53,6 +61,15 @@ final class NowPlayingMonitor: ObservableObject {
     /// decoded back out of the JPEG on every 5s refresh. Nil with no track or
     /// no cover.
     @Published private(set) var artworkImage: UIImage?
+
+    /// Whether the latest change of song went to the song before it in
+    /// Music's queue, as Previous does. The Now Playing row slides the other
+    /// way then, as Music's mini player does.
+    @Published private(set) var steppedBack = false
+
+    /// Where the song playing is in Music's queue, from MediaPlayer, or nil
+    /// where it has no answer.
+    private var queueIndex: Int?
 
     private let player = MPMusicPlayerController.systemMusicPlayer
     private var pollTimer: Timer?
@@ -139,6 +156,7 @@ final class NowPlayingMonitor: ObservableObject {
         guard let item = player.nowPlayingItem else {
             track = nil
             artworkImage = nil
+            queueIndex = nil
             log("nothing playing")
             return
         }
@@ -160,7 +178,7 @@ final class NowPlayingMonitor: ObservableObject {
         let jpeg = artwork(for: item, key: "\(title)|\(artist)|\(album)")
         artworkImage = jpeg == nil ? nil : artworkSource
 
-        track = Track(
+        let next = Track(
             title: title,
             artist: artist,
             album: album,
@@ -171,8 +189,25 @@ final class NowPlayingMonitor: ObservableObject {
             live: live,
             explicit: item.isExplicitItem
         )
+
+        // Previous moves back one place in the queue. Everything else counts
+        // as going forward: a skip, the end of a song, a new queue, and any
+        // change MediaPlayer gives no place for.
+        let reported = player.indexOfNowPlayingItem
+        let index = reported == NSNotFound ? nil : reported
+        if next.edition != track?.edition {
+            if let index, let queueIndex {
+                steppedBack = index == queueIndex - 1
+            } else {
+                steppedBack = false
+            }
+        }
+        queueIndex = index
+        track = next
+
         log("\(isPlaying ? "playing" : "paused") \(title) by \(artist), album \(album.isEmpty ? "none" : album), "
-            + "store ID \(item.playbackStoreID)\(live ? ", live" : "")\(item.isExplicitItem ? ", explicit" : "")")
+            + "store ID \(next.storeID)\(live ? ", live" : "")\(next.explicit ? ", explicit" : ""), "
+            + (index.map { "queue index \($0)" } ?? "no queue index"))
     }
 
     /// What the log file was last told about the music, so a line goes in
