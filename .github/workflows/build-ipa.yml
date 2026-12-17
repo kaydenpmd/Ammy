@@ -12,16 +12,24 @@ on:
   # The one place the xcodebuild flags are defined, called rather than duplicated so
   # a manually-forced build and a released one can't be built differently.
   workflow_call:
+    inputs:
+      ref:
+        description: "The tag, branch or commit to build, such as a release's tag. Empty builds the commit the run is for."
+        type: string
+        default: ""
     outputs:
       name:
         description: "Artifact name, which is also the .ipa filename minus the extension."
         value: ${{ jobs.build.outputs.name }}
       marketing:
-        description: "The version, the commit's date with the dev label, such as 2026.12.17-dev."
+        description: "The version, the commit's date with, from a day's second release on, its number, and the dev label, such as 2026.12.17-dev or 2026.12.17.1-dev."
         value: ${{ jobs.build.outputs.marketing }}
       commit:
-        description: "The short SHA of the commit built, which tells two builds of one day apart."
+        description: "The short SHA of the commit built."
         value: ${{ jobs.build.outputs.commit }}
+      tag:
+        description: "The release's tag, such as v2026.12.17.1-dev-a1b2c3d, which .github/day-number.sh reads back."
+        value: ${{ jobs.build.outputs.tag }}
 
 jobs:
   build:
@@ -32,9 +40,12 @@ jobs:
       name: ${{ steps.ver.outputs.name }}
       marketing: ${{ steps.ver.outputs.marketing }}
       commit: ${{ steps.ver.outputs.commit }}
+      tag: ${{ steps.ver.outputs.tag }}
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
 
       # Build identity comes from CI, not from anyone remembering to bump a
       # number. Since Dec 17, 2026, the version is the date of the commit being
@@ -42,10 +53,12 @@ jobs:
       # owner's apps carries, such as 2026.12.17-dev: "change all my versioning
       # to yyyy.mm.dd with a dev label on all my apps. no build number, at least
       # not right there in the version number". Later that day the owner took
-      # the build number out altogether: "take the build number OUT". Two
-      # builds of one day share the version, and the short SHA tells them apart
-      # and ties an installed build back to its commit. The bundle version,
-      # which takes only numbers, is the date alone, such as 2026.12.17.
+      # the build number out altogether, "take the build number OUT", and asked
+      # for a number after the date for a day's later releases, "i want
+      # 2026.12.17.1-dev", so the day's second release is 2026.12.17.1-dev
+      # (.github/day-number.sh). The bundle version, which takes only numbers,
+      # is the date and that number, such as 2026.12.17 or 2026.12.17.1. The
+      # short SHA ties an installed build back to its commit.
       - name: Work out the version
         id: ver
         run: |
@@ -58,12 +71,17 @@ jobs:
           fi
           LABEL=${VALUE#0.0.0}
           DATE=$(git log -1 --format=%cd --date=format:%Y.%m.%d HEAD)
-          MARKETING="${DATE}${LABEL}"
           SHA=$(git rev-parse --short HEAD)
+          NUMBER=$(bash .github/day-number.sh v "$DATE" "$LABEL" "$SHA")
+          BUNDLE=$DATE
+          if [ "$NUMBER" -gt 0 ]; then BUNDLE="${DATE}.${NUMBER}"; fi
+          MARKETING="${BUNDLE}${LABEL}"
           NAME="Ammy-${MARKETING}-${SHA}"
           echo "marketing=${MARKETING}" >> "$GITHUB_OUTPUT"
-          echo "bundle=${DATE}" >> "$GITHUB_OUTPUT"
+          echo "bundle=${BUNDLE}" >> "$GITHUB_OUTPUT"
           echo "commit=${SHA}" >> "$GITHUB_OUTPUT"
+          # The release's tag, which day-number.sh reads back for the day's next release.
+          echo "tag=v${MARKETING}-${SHA}" >> "$GITHUB_OUTPUT"
           echo "name=${NAME}" >> "$GITHUB_OUTPUT"
           echo "Building ${NAME}"
 

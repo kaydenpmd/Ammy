@@ -1,4 +1,4 @@
-"""A receiver for the listing pictures' simulators (listing-pictures.yml). It answers Ammy's pushes as a receiver does, at the address the pictures show, https://example.com/now-playing, which the runner's /etc/hosts sends here:
+"""A receiver for the listing pictures' simulators (listing-pictures.yml). It answers Ammy's pushes as a receiver does, at the address the pictures show, https://issun-pc.example-tailnet.ts.net/now-playing, which the runner's /etc/hosts sends here:
 
 - POST /now-playing answers 204.
 - GET /health answers "ok".

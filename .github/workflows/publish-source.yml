@@ -15,19 +15,16 @@ name: Publish to AltStore source
 # "Add to the source" step fails.
 #
 # No human sets a version. build-ipa.yml makes it from the date of the commit
-# it builds, with the dev label, such as 2026.12.17-dev, since Dec 17, 2026. A
-# day's first release is a new version, and each later one that day is another
-# build of it, told apart by its commit alone, because there's no build number.
-# build_source.py keeps only an app's newest build in source.json; the GitHub
-# Release for every build before it still exists, just not linked from there.
-# A day's builds have the same version in the source, so AltStore and
-# SideStore don't offer a day's later builds to someone who has that day's
-# first.
+# it builds, with the dev label, such as 2026.12.17-dev, since Dec 17, 2026,
+# and a day's later releases add their number after the date, such as
+# 2026.12.17.1-dev (.github/day-number.sh). Every release has a version of its
+# own, so AltStore and SideStore offer each one as an update. build_source.py
+# keeps only an app's newest build in source.json; the GitHub Release for every
+# build before it still exists, just not linked from there.
 #
-# The release's own tag (v<marketing>-<commit>) exists purely so GitHub has
-# somewhere to attach the asset. Nothing reads it back. The version and the
-# commit come from the build job (build-ipa.yml), not from parsing this
-# string.
+# The release's tag, v<marketing>-<commit>, such as v2026.12.17.1-dev-a1b2c3d,
+# comes from the build job (build-ipa.yml), and .github/day-number.sh reads the
+# tags back to number a day's releases.
 
 on:
   push:
@@ -76,14 +73,6 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
-
-      # GitHub Releases need a tag, but there's no human-authored one anymore.
-      # Synthesize a unique one from the version and the commit the build job
-      # already worked out.
-      - name: Work out the release tag
-        id: tag
-        run: |
-          echo "tag=v${{ needs.build.outputs.marketing }}-${{ needs.build.outputs.commit }}" >> "$GITHUB_OUTPUT"
 
       # The "-release" artifact, not the plain one. build-ipa.yml uploads the
       # .ipa twice. The plain artifact uses archive: false so that a browser
@@ -167,7 +156,7 @@ jobs:
       - name: Create the GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ steps.tag.outputs.tag }}
+          tag_name: ${{ needs.build.outputs.tag }}
           # The version alone, with no build number, as people see it.
           name: Ammy ${{ needs.build.outputs.marketing }}
           body_path: changelog.txt
@@ -198,7 +187,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          DOWNLOAD_URL="https://github.com/${{ github.repository }}/releases/download/${{ steps.tag.outputs.tag }}/${{ needs.build.outputs.name }}.ipa"
+          DOWNLOAD_URL="https://github.com/${{ github.repository }}/releases/download/${{ needs.build.outputs.tag }}/${{ needs.build.outputs.name }}.ipa"
 
           for ATTEMPT in 1 2 3; do
             git fetch -q origin main
@@ -229,3 +218,26 @@ jobs:
           done
           echo "::error::Couldn't push source.json to kaydenpmd/apps after 3 attempts."
           exit 1
+
+      # Since Dec 17, 2026, when the owner said yes to each release putting its
+      # build on the app's AppDrop link, each release replaces the build on the
+      # link Ammy's page on apps.kaydenpmd.net offers, read from the site's
+      # public/site.json, as the page reads it. The owner's own links stay as
+      # they are. AppDrop's command reads the link's key from
+      # APPDROP_MANAGE_KEY, a repository secret, and keeps the key out of what
+      # it prints. Version 0.12.0 was read before it was used here, so read a
+      # newer one before moving to it. Albums and Nuzzle have the same step.
+      - name: Put the build on AppDrop
+        # An upload takes seconds. A stalled one would hold up the releases
+        # queued behind this one.
+        timeout-minutes: 5
+        env:
+          APPDROP_MANAGE_KEY: ${{ secrets.APPDROP_MANAGE_KEY }}
+        run: |
+          set -euo pipefail
+          LINK=$(jq -r '.appdrop.ammy // empty' source-repo/public/site.json)
+          if [ -z "$LINK" ]; then
+            echo "::notice::The site's public/site.json has no AppDrop link for Ammy, so no build went to AppDrop."
+            exit 0
+          fi
+          npx --yes appdrop@0.12.0 "${{ steps.ipa.outputs.path }}" --update "$LINK"

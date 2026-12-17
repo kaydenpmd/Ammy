@@ -2,7 +2,7 @@ import XCTest
 
 /// Takes Ammy's pictures for its listing: the main screen while Ammy sends a song.
 ///
-/// listing-pictures.yml installs Ammy as a release is built and runs a receiver on the Mac for https://example.com, which the simulator reaches through the Mac's /etc/hosts. It passes in LISTING_SONG, the catalog ID of the song Ammy shows (Ammy/DemoSong.swift), LISTING_TITLE, that song's title, and LISTING_OUT, the folder for the pictures, each picture's accessibility tree and a log of every step. On an iPad it also passes LISTING_CLOCK, for the date in the status bar (withDemoClock).
+/// listing-pictures.yml installs Ammy as a release is built and runs a receiver on the Mac for the address in its HOST, the PC in Issun's own pictures, which the simulator reaches through the Mac's /etc/hosts. It passes in LISTING_SONG, the catalog ID of the song Ammy shows (Ammy/DemoSong.swift), LISTING_TITLE, that song's title, and LISTING_OUT, the folder for the pictures, each picture's accessibility tree and a log of every step. On an iPad it also passes LISTING_CLOCK, for the date in the status bar (withDemoClock).
 ///
 /// Albums' pictures/ListingUITests/ListingTests.swift has the same log, capture, withDemoClock and testFullScreenApps, and Nuzzle's the same log and capture. A fix to one of them goes to all three.
 final class ListingTests: XCTestCase {
@@ -10,7 +10,6 @@ final class ListingTests: XCTestCase {
     private var outDir: URL { environment["LISTING_OUT"].map { URL(filePath: $0) } ?? .temporaryDirectory }
 
     private static let ammy = "com.local.ammy"
-    private static let endpoint = "https://example.com/now-playing"
 
     override func setUp() {
         continueAfterFailure = true
@@ -130,23 +129,26 @@ final class ListingTests: XCTestCase {
     func testMainScreen() {
         let song = environment["LISTING_SONG"] ?? ""
         let title = environment["LISTING_TITLE"] ?? ""
-        guard !song.isEmpty, !title.isEmpty else {
-            XCTFail("LISTING_SONG and LISTING_TITLE name the song to show")
+        let host = environment["LISTING_HOST"] ?? ""
+        guard !song.isEmpty, !title.isEmpty, !host.isEmpty else {
+            XCTFail("LISTING_SONG and LISTING_TITLE name the song to show, and LISTING_HOST the receiver")
             return
         }
+        // The path Issun answers on.
+        let endpoint = "https://\(host)/now-playing"
         let app = XCUIApplication(bundleIdentifier: Self.ammy)
         // A saved address makes Ammy start sending by itself.
-        app.launchArguments = ["-relay_endpoint", Self.endpoint, "-demoStoreID", song]
+        app.launchArguments = ["-relay_endpoint", endpoint, "-demoStoreID", song]
         app.launch()
         _ = app.wait(for: .runningForeground, timeout: 20)
         log("launched with \(app.launchArguments)")
 
-        // VoiceOver reads the status row as one element, "Endpoint, Connected", and the song card as "Now Playing, <title>, <artist>".
+        // VoiceOver reads the status row as one element, "Status, Connected", and the song card as "Now Playing, <title>, <artist>".
         let connected = waitFor(app, NSPredicate(format: "label ENDSWITH %@", ", Connected"), "the status", timeout: 30)
         let playing = waitFor(app, NSPredicate(format: "label BEGINSWITH 'Now Playing' AND label CONTAINS %@", title), "the song card", timeout: 30)
         guard connected, playing else {
             capture(app, "unfinished")
-            XCTFail("Ammy didn't show \(title) sending to \(Self.endpoint)")
+            XCTFail("Ammy didn't show \(title) sending to \(endpoint)")
             return
         }
         // The row draws the cover a moment after the card's text.

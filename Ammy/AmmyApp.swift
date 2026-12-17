@@ -5,8 +5,9 @@ import UIKit
 extension Bundle {
     /// The version people see, such as "2026.12.17-dev": the date of the
     /// commit CI built, with the dev label every one of the owner's apps
-    /// carries (build-ipa.yml). It has no build number, the owner's choice of
-    /// Dec 17, 2026, so two builds of one day show the same version.
+    /// carries (build-ipa.yml). A day's later releases have their number after
+    /// the date, such as "2026.12.17.1-dev". There's no build number, the
+    /// owner's choice of Dec 17, 2026.
     var displayVersion: String {
         infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
     }
@@ -768,7 +769,7 @@ struct ContentView: View {
             ? (isEdited ? "Stop and Restart" : "Stop")
             : (canAutoStart ? "Start" : "Start, disabled")
         return [
-            "Endpoint = \(controller.resolving ? "spinner" : controller.linkStatus)",
+            "Status = \(controller.resolving ? "spinner" : controller.linkStatus)",
             "Buttons = \(buttons)",
             "Access prompt = \(controller.monitor.authorized ? "not shown" : "shown")",
             "Connection Failed = \(controller.pendingFailure?.summary ?? "not shown")",
@@ -964,10 +965,10 @@ struct ContentView: View {
     /// beneath it, under an inline title or a header card, and the apps that
     /// do put headers under a large title, such as Files, Notes and Health,
     /// almost always use a bolder, larger kind. The rows here name
-    /// themselves: the cover and song, the URL and Key labels, and the
-    /// status rows. No footer either, since Dec 16, 2026, when the owner had
-    /// the one under URL and Key taken out. CLAUDE.md, "No section headers",
-    /// has the survey.
+    /// themselves: the cover and song, the Status, URL and Key labels, and
+    /// the Version row. No footer either, since Dec 16, 2026, when the owner
+    /// had the one under URL and Key taken out. CLAUDE.md, "No section
+    /// headers", has the survey.
     private var form: some View {
         Form {
             if !controller.monitor.authorized {
@@ -978,9 +979,9 @@ struct ContentView: View {
                 NowPlayingRow(monitor: controller.monitor)
             }
 
-            // The relay's /now-playing path stays out of the placeholder, for
-            // the reason the status row says Endpoint and not Relay. That
-            // path is one receiver's convention, not a rule of the app.
+            // The relay's /now-playing path stays out of the placeholder,
+            // because that path is one receiver's convention, not a rule of
+            // the app.
             //
             // Labels persist where placeholders vanish, so the rows' names
             // are above their fields and each placeholder shows only
@@ -1003,6 +1004,22 @@ struct ContentView: View {
             // source; it was picked to look right when these rows were
             // stacked and has never been checked against anything.
             Section {
+                // The connection's state leads the address it's about, since
+                // Dec 17, 2026, as the owner asked: "move 'endpoint' card to
+                // the top of the second section and rename it to 'status'".
+                // Issun's pairing cards start with a Status card the same way.
+                //
+                // A spinner rather than a word until the first push comes
+                // back, because until then there is no answer to show,
+                // only the wait for one.
+                LabeledContent("Status") {
+                    if controller.resolving {
+                        ProgressView()
+                    } else {
+                        Text(controller.linkStatus)
+                    }
+                }
+                .animation(.default, value: controller.resolving)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("URL")
                         .accessibilityHidden(true)
@@ -1032,26 +1049,6 @@ struct ContentView: View {
                 }
             }
 
-            Section {
-                // "Endpoint", not "Relay": a relay forwards what it receives,
-                // and nothing here requires that. Ammy posts JSON to an
-                // address; whether that address passes it on, renders it, or
-                // files it away doesn't matter to the app.
-                //
-                // A spinner rather than a word until the first push comes
-                // back, because until then there is no answer to show,
-                // only the wait for one.
-                LabeledContent("Endpoint") {
-                    if controller.resolving {
-                        ProgressView()
-                    } else {
-                        Text(controller.linkStatus)
-                    }
-                }
-                .animation(.default, value: controller.resolving)
-                LabeledContent("Version", value: Bundle.main.displayVersion)
-            }
-
             // A group of its own: it is a way out of this screen rather than
             // another fact about the current one.
             Section {
@@ -1064,6 +1061,12 @@ struct ContentView: View {
                 }
             }
 
+            // A section of its own at the very bottom, since Dec 17, 2026, as
+            // the owner asked: "move 'version' to its own section at the very
+            // bottom".
+            Section {
+                LabeledContent("Version", value: Bundle.main.displayVersion)
+            }
         }
         .navigationTitle("Ammy")
         .sheet(isPresented: $scanning, onDismiss: { LogFile.write("[screen] Scanner closed") }) {
