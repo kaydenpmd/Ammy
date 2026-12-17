@@ -153,18 +153,10 @@ final class ListingTests: XCTestCase {
         }
         // The row draws the cover a moment after the card's text.
         Thread.sleep(forTimeInterval: 2)
-        // On a short screen, such as the iPhone SE's, History starts under the bar's Stop button. The list is dragged up about as far as History is under Stop, with no fling, and iOS settles the large title folded into the bar, with the song card below the bar and History above Stop. A swipe scrolled the list to its end in run 49964679992, which put the song's title under the bar.
+        // The picture shows the screen as Ammy opens it, with no scrolling, as the owner asked on Dec 17, 2026: "for ammy's se screenshot don't scroll down at all please". On the iPhone SE, History is then under the bar's Stop button.
         let history = app.buttons["History"].firstMatch
         let stop = app.buttons["Stop"].firstMatch
-        if history.exists, stop.exists, history.frame.maxY > stop.frame.minY {
-            let distance = history.frame.maxY - stop.frame.minY + 8
-            log("History at \(history.frame) is under Stop at \(stop.frame), so the list is dragged up \(distance) pt")
-            let from = app.collectionViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -distance)), withVelocity: .slow, thenHoldForDuration: 0.5)
-            Thread.sleep(forTimeInterval: 2)
-            let card = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Now Playing'")).firstMatch
-            log("after the drag, History is at \(history.frame), the song card at \(card.frame) and the navigation bar at \(app.navigationBars.firstMatch.frame)")
-        }
+        log("History is at \(history.frame) and Stop at \(stop.frame)")
         withDemoClock { capture(app, "main") }
         app.terminate()
         log("done")
