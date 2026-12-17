@@ -49,7 +49,7 @@ jobs:
             pattern: 'iPad Pro 11-inch.*'
             os: "27"
             size: 1668x2420
-          # The 10.5-inch and 9.7-inch classes' last iPads stop at iPadOS 26.
+          # The 10.5-inch and 9.7-inch classes' last iPads stop at iPadOS 26. The xcode-27 runner has no Xcode 26 and no iOS 26 runtime, so these two run on macos-26, the runner Ammy's own build uses, with its Xcode 26 and iOS 26 simulators.
           - tag: ipad-10.5
             pattern: 'iPad Air \(3rd generation\)'
             os: "26"
@@ -58,7 +58,7 @@ jobs:
             pattern: 'iPad mini \(5th generation\)'
             os: "26"
             size: 1536x2048
-    runs-on: xcode-27
+    runs-on: ${{ matrix.os == '26' && 'macos-26' || 'xcode-27' }}
     timeout-minutes: 45
     env:
       # "Don't Chart" by Cardi B, from Grand Theft Auto VI: The Album, which the owner offered for Ammy's pictures on Dec 16, 2026. The catalog marks it explicit, so the picture shows the E after its title.
@@ -71,7 +71,7 @@ jobs:
       - name: Select Xcode
         run: |
           ls -d /Applications/Xcode*.app
-          X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1 || true)
+          X=$(ls -d /Applications/Xcode_${{ matrix.os }}*.app 2>/dev/null | grep -vi beta | sort -V | tail -1 || true)
           [ -n "$X" ] || X=/Applications/Xcode.app
           sudo xcode-select -s "$X"
           xcodebuild -version
