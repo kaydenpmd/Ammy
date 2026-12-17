@@ -6,9 +6,12 @@
 
 From the look audit's receiver of Dec 16, 2026, on the look-audit branch.
 
-Usage: python3 receiver.py CERT KEY LOG PORT
+While pictures/demo_clock.sh has the runner's clock at April 1, 2026, a new connection gets DEMO_CERT, a certificate valid then (pictures/receiver_certs.sh), and otherwise CERT.
+
+Usage: python3 receiver.py CERT KEY LOG PORT [DEMO_CERT DEMO_KEY]
 """
 
+import calendar
 import http.server
 import json
 import socket
@@ -17,6 +20,9 @@ import sys
 import time
 
 CERT, KEY, LOG, PORT = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
+DEMO_CERT, DEMO_KEY = (sys.argv[5], sys.argv[6]) if len(sys.argv) > 6 else (None, None)
+# The clock is before this only while demo_clock.sh has moved it.
+DEMO_UNTIL = calendar.timegm((2026, 6, 1, 0, 0, 0))
 
 
 def note(line):
@@ -81,6 +87,16 @@ class Server(http.server.ThreadingHTTPServer):
 
 context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 context.load_cert_chain(CERT, KEY)
+if DEMO_CERT:
+    demo = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    demo.load_cert_chain(DEMO_CERT, DEMO_KEY)
+
+    def pick(connection, name, _):
+        if time.time() < DEMO_UNTIL:
+            connection.context = demo
+            note(f"handshake for {name} with the certificate for April 1, 2026")
+
+    context.sni_callback = pick
 server = Server(("::", PORT), Receiver)
 server.socket = context.wrap_socket(server.socket, server_side=True)
 note(f"listening on port {PORT}")
