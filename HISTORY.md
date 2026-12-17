@@ -1414,3 +1414,7 @@ The owner's note of that day asked for the "same slide animation as apple music 
 - `.clipped()` also clips the text's top and bottom. A resting title whose accents rise above its line box is now cut there, as a scrolling one already was by its fade's mask.
 
 **Not measured.** Music with Reduce Motion on, a change to the previous song, and any iPhone wider than the SE.
+
+## Dec 17, 2026: the SE's picture as Ammy opens it
+
+Run 50129360232's picture for the iPhone SE shows the screen as Ammy opens it, with no scrolling, as the owner asked. History is above the Stop button, and the Version row is under it. The entry "Status first, Version on its own, the day's number and AppDrop from CI" said History would be under the button. That was wrong, because Version has had a section of its own at the foot of the screen since 273d420.
