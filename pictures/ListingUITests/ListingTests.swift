@@ -6,7 +6,6 @@ import XCTest
 final class ListingTests: XCTestCase {
     private let environment = ProcessInfo.processInfo.environment
     private var outDir: String { environment["LISTING_OUT"] ?? NSTemporaryDirectory() }
-    private var lines: [String] = []
 
     private static let ammy = "com.local.ammy"
     private static let endpoint = "https://example.com/now-playing"
@@ -19,10 +18,18 @@ final class ListingTests: XCTestCase {
         try? text.write(toFile: (outDir as NSString).appendingPathComponent(name), atomically: true, encoding: .utf8)
     }
 
+    /// Adds a line to log.txt, which every try and every test of the run adds to.
     private func log(_ line: String) {
-        lines.append(String(format: "%.3f ", Date().timeIntervalSince1970) + line)
         print("[listing] \(line)")
-        write(lines.joined(separator: "\n") + "\n", to: "log.txt")
+        let text = String(format: "%.3f ", Date().timeIntervalSince1970) + line + "\n"
+        let url = URL(fileURLWithPath: outDir).appendingPathComponent("log.txt")
+        if let handle = try? FileHandle(forWritingTo: url) {
+            handle.seekToEndOfFile()
+            handle.write(Data(text.utf8))
+            try? handle.close()
+        } else {
+            try? text.write(to: url, atomically: true, encoding: .utf8)
+        }
     }
 
     /// A picture of the screen and the app's accessibility tree, under one name.
@@ -64,6 +71,39 @@ final class ListingTests: XCTestCase {
         }
         log("no \(what) in \(Int(timeout)) s")
         return false
+    }
+
+    /// On an iPad, chooses Full Screen Apps in Settings' Multitasking & Gestures, so Ammy fills the screen without the grip that a window has in its corner. It photographs Settings as it leaves it.
+    @MainActor
+    func testFullScreenApps() {
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        settings.launch()
+        let labeled = { (label: String) in settings.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch }
+        // The row is in the sidebar, which a swipe in the middle of the screen doesn't scroll.
+        let row = labeled("Multitasking & Gestures")
+        let sidebar = [settings.collectionViews.firstMatch, settings.tables.firstMatch].first(where: \.exists) ?? settings
+        var swipes = 0
+        while !(row.exists && row.isHittable) && swipes < 6 {
+            sidebar.swipeUp()
+            swipes += 1
+        }
+        guard row.exists && row.isHittable else {
+            capture(settings, "settings")
+            XCTFail("Settings has no Multitasking & Gestures row after \(swipes) swipes")
+            return
+        }
+        row.tap()
+        let fullScreen = labeled("Full Screen Apps")
+        guard fullScreen.waitForExistence(timeout: 5) else {
+            capture(settings, "settings")
+            XCTFail("Multitasking & Gestures has no Full Screen Apps")
+            return
+        }
+        fullScreen.tap()
+        Thread.sleep(forTimeInterval: 1)
+        log("chose Full Screen Apps in Multitasking & Gestures")
+        capture(settings, "settings")
+        settings.terminate()
     }
 
     @MainActor

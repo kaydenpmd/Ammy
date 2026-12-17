@@ -1,6 +1,6 @@
 name: Listing pictures
 
-# Ammy's pictures for its listing, on apps.kaydenpmd.net and in AltStore and SideStore: the main screen while Ammy sends a song, at the iPhone and iPad sizes the App Store asks for (6.9-inch and 13-inch), in dark mode, with the status bar at Apple's own 9:41 AM on Tuesday, Jan 9. Ammy is built as a release is built (build-ipa.yml). The song comes from Apple's catalog as the run goes (Ammy/DemoSong.swift), because the simulator has no Music app. A receiver on the runner answers at https://example.com/now-playing, which the simulator reaches through the runner's /etc/hosts. Run it after anything Ammy shows changes, and copy the pictures to the site in kaydenpmd/apps. It releases nothing.
+# Ammy's pictures for its listing, on apps.kaydenpmd.net and in AltStore and SideStore: the main screen while Ammy sends a song, at the iPhone and iPad sizes the App Store asks for (6.9-inch and 13-inch), in dark mode, with the status bar at Apple's own 9:41 AM on Tuesday, Jan 9 (pictures/status_bar.sh). Ammy is built as a release is built (build-ipa.yml). The song comes from Apple's catalog as the run goes (Ammy/DemoSong.swift), because the simulator has no Music app. A receiver on the runner answers at https://example.com/now-playing, which the simulator reaches through the runner's /etc/hosts. Run it after anything Ammy shows changes, and copy the pictures to the site in kaydenpmd/apps. It releases nothing.
 #
 # From the look audit's lab of Dec 16, 2026, on the look-audit branch, which photographs every screen.
 
@@ -76,9 +76,8 @@ jobs:
             sleep 10
           done
           xcrun simctl ui "$UDID" appearance dark
-          # Apple's own 9:41 AM on Tuesday, Jan 9, 2007, with a full battery and full bars. The runner keeps UTC, so the time is in UTC.
-          xcrun simctl status_bar "$UDID" override --time "2007-01-09T09:41:00Z" --batteryState discharging --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
           { echo "device type: $TYPE"; echo "runtime: $RUNTIME"; echo "UI test built and run with:"; xcodebuild -version; } > out/device.txt
+          bash pictures/status_bar.sh "$UDID" >> out/device.txt
           cat out/device.txt
 
       # A certificate for example.com from a certificate authority made here, which the simulator trusts as a root. The runner's /etc/hosts sends example.com to the receiver, on port 443 so the address has no port in it.
@@ -145,22 +144,35 @@ jobs:
           set -uo pipefail
           TITLE=$(curl -sS "https://itunes.apple.com/lookup?id=$SONG&country=us" | python3 -c 'import json, sys; print(json.load(sys.stdin)["results"][0]["trackName"])')
           echo "song $SONG: $TITLE" | tee -a out/device.txt
-          # A fresh install, as someone who just installed Ammy has, with Media & Apple Music allowed.
-          xcrun simctl keychain "$UDID" add-root-cert certs/ca.pem || echo "the certificate authority wasn't added"
-          xcrun simctl install "$UDID" ammy-app/Ammy.app || echo "Ammy wasn't installed"
-          xcrun simctl privacy "$UDID" grant media-library com.local.ammy
-          for attempt in 1 2; do
-            LOG="out/xcodebuild-$attempt.log"
+          # run_test TEST LOG runs one test of ListingTests, and succeeds when the test passed.
+          run_test() {
             TEST_RUNNER_LISTING_OUT="$PWD/out" TEST_RUNNER_LISTING_SONG="$SONG" TEST_RUNNER_LISTING_TITLE="$TITLE" xcodebuild test-without-building \
               -project pictures/AmmyListingPictures.xcodeproj -scheme Host \
               -destination "id=$UDID" \
               -derivedDataPath pictures/dd \
-              -only-testing:ListingUITests/ListingTests/testMainScreen \
-              CODE_SIGNING_ALLOWED=NO > "$LOG" 2>&1 || echo "xcodebuild exited $?"
-            xcrun simctl terminate "$UDID" com.local.ammy > /dev/null 2>&1
-            grep -E "Test Case|error:" "$LOG" | tail -10
+              -only-testing:"ListingUITests/ListingTests/$1" \
+              CODE_SIGNING_ALLOWED=NO > "$2" 2>&1 || echo "$1: xcodebuild exited $?"
+            grep -E "Test Case|error:" "$2" | tail -10
+            grep -q "' passed" "$2"
+          }
+          # A fresh install, as someone who just installed Ammy has, with Media & Apple Music allowed.
+          xcrun simctl keychain "$UDID" add-root-cert certs/ca.pem || echo "the certificate authority wasn't added"
+          xcrun simctl install "$UDID" ammy-app/Ammy.app || echo "Ammy wasn't installed"
+          xcrun simctl privacy "$UDID" grant media-library com.local.ammy
+          # The iPad showed Ammy in a window, with a grip in its corner, until Full Screen Apps was chosen (run 49941084614).
+          if [ "${{ matrix.tag }}" = ipad ]; then run_test testFullScreenApps out/xcodebuild-settings.log; fi
+          for attempt in 1 2 3; do
             # A launch that XCUITest loses fails the test at once, so only a pass ends the tries.
-            if grep -q "' passed" "$LOG"; then break; fi
+            run_test testMainScreen "out/xcodebuild-$attempt.log" && break
+            xcrun simctl terminate "$UDID" com.local.ammy > /dev/null 2>&1
+            # In run 49941084614 the iPhone never asked about notifications, on either try, so Ammy waited for the answer and never sent. A restarted simulator asked in the look audit (run 49926508884), so each later try starts from one.
+            if [ "$attempt" -lt 3 ]; then
+              echo "restarting the simulator"
+              xcrun simctl shutdown "$UDID"
+              xcrun simctl boot "$UDID"
+              xcrun simctl bootstatus "$UDID" -b > /dev/null
+              bash pictures/status_bar.sh "$UDID"
+            fi
           done
           DATA=$(xcrun simctl get_app_container "$UDID" com.local.ammy data)
           cp "$DATA/Documents/ammy.log" out/ammy.log
