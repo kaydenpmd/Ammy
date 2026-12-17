@@ -68,6 +68,10 @@ final class NowPlayingMonitor: ObservableObject {
     /// joins rather than skips.
     private var starting: Task<Void, Never>?
 
+    /// The catalog's song, shown in place of Music's while Ammy runs with
+    /// `-demoStoreID` (DemoSong.swift).
+    private var demo: (track: Track, image: UIImage?)?
+
     /// Idempotent. The view starts the monitor when it appears and again on
     /// coming to the front, the access prompt starts it, and
     /// PresenceController.start() asks again for every session, including
@@ -102,13 +106,8 @@ final class NowPlayingMonitor: ObservableObject {
         authorized = (status == .authorized)
         guard authorized else { running = false; return }
 
-        // The catalog's song in place of Music's, for pictures taken in the
-        // simulator, which has no Music app. DemoSong.swift says more.
-        if DemoSong.storeID != nil {
-            Task {
-                await DemoSong.load()
-                refresh()
-            }
+        if let id = DemoSong.storeID {
+            Task { await showDemo(id) }
         }
 
         pollTimer?.invalidate()
@@ -128,11 +127,10 @@ final class NowPlayingMonitor: ObservableObject {
     }
 
     @objc func refresh() {
-        // See DemoSong.swift.
-        if let song = DemoSong.track {
+        if let demo {
             isPlaying = true
-            track = song
-            artworkImage = DemoSong.image
+            track = demo.track
+            artworkImage = demo.image
             return
         }
 
@@ -382,6 +380,27 @@ final class NowPlayingMonitor: ObservableObject {
         } catch {
             return .failure(.init(description: error.localizedDescription, final: false))
         }
+    }
+
+    // MARK: - The demo song
+
+    /// Shows the catalog's song in place of Music's, for pictures taken in the
+    /// simulator, which has no Music app. The cover comes from catalogCover,
+    /// as a streamed song's does when iOS has none, and the row shows the song
+    /// once both have arrived.
+    private func showDemo(_ id: String) async {
+        guard var song = await DemoSong.track(id) else { return }
+        var image: UIImage?
+        switch await Self.catalogCover(storeID: id) {
+        case .success(let cover):
+            song.artworkJPEG = cover.jpeg
+            image = cover.image
+            LogFile.write("[demo] cover from the catalog for store ID \(id), \(cover.jpeg.count / 1024) KB")
+        case .failure(let failure):
+            LogFile.write("[demo] no cover from the catalog for store ID \(id), \(failure.description)")
+        }
+        demo = (song, image)
+        refresh()
     }
 
     /// Live read, not the snapshot stored on `track`. Immediately after a

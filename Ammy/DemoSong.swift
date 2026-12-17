@@ -1,30 +1,26 @@
 import Foundation
-import UIKit
 
 /// Ammy started with `-demoStoreID <catalog ID>` shows that song in the Now
 /// Playing row as if Music were playing it, for pictures taken in the
 /// simulator, which has no Music app (listing-pictures.yml). The song's title,
-/// artist, album and cover come from Apple's catalog when Ammy starts, so
-/// nothing of the song is in the repository. Nobody passes the argument on a
-/// phone, and without it nothing here runs.
+/// artist and album come from Apple's catalog when Ammy starts, and
+/// NowPlayingMonitor.showDemo gets its cover the way it gets a streamed song's
+/// when iOS has none, so nothing of the song is in the repository. Nobody
+/// passes the argument on a phone, and without it nothing here runs.
 ///
 /// From the look audit's lab of Dec 16, 2026, on the look-audit branch, where
 /// it is LabSong.
-@MainActor
 enum DemoSong {
+    /// The catalog ID passed with `-demoStoreID`, or nil without one.
     static var storeID: String? {
         let id = UserDefaults.standard.string(forKey: "demoStoreID") ?? ""
         return id.isEmpty ? nil : id
     }
 
-    private(set) static var track: Track?
-    private(set) static var image: UIImage?
-
-    /// Looks the song and its cover up once, and writes a line either way.
-    static func load() async {
-        guard let id = storeID, track == nil,
-              let lookup = URL(string: "https://itunes.apple.com/lookup?id=\(id)&country=us")
-        else { return }
+    /// The song as Music would describe it, from iTunes Lookup, with no cover.
+    /// It writes a line either way.
+    static func track(_ id: String) async -> Track? {
+        guard let lookup = URL(string: "https://itunes.apple.com/lookup?id=\(id)&country=us") else { return nil }
         do {
             let (data, _) = try await URLSession.shared.data(from: lookup)
             guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -33,30 +29,22 @@ enum DemoSong {
                   let artist = song["artistName"] as? String
             else {
                 LogFile.write("[demo] the catalog has no song \(id)")
-                return
+                return nil
             }
-            var jpeg: Data?
-            if let small = song["artworkUrl100"] as? String,
-               let url = URL(string: small.replacingOccurrences(of: "100x100bb", with: "600x600bb")) {
-                let (cover, _) = try await URLSession.shared.data(from: url)
-                if let picture = UIImage(data: cover) {
-                    image = picture
-                    jpeg = picture.jpegData(compressionQuality: 0.8)
-                }
-            }
-            track = Track(
+            LogFile.write("[demo] showing \(title) by \(artist), store ID \(id)")
+            return Track(
                 title: title,
                 artist: artist,
                 album: song["collectionName"] as? String ?? "",
                 duration: (song["trackTimeMillis"] as? Double ?? 0) / 1000,
-                elapsed: 42,
+                elapsed: 0,
                 storeID: id,
-                artworkJPEG: jpeg,
+                artworkJPEG: nil,
                 explicit: (song["trackExplicitness"] as? String) == "explicit"
             )
-            LogFile.write("[demo] showing \(title) by \(artist), store ID \(id), \(image == nil ? "with no cover" : "with its cover")")
         } catch {
             LogFile.write("[demo] the catalog lookup for \(id) failed: \(error)")
+            return nil
         }
     }
 }
