@@ -248,7 +248,7 @@ Since Dec 16, 2026, Ammy's page on the site shows pictures of the main screen, o
 
 ## The receiver on the PC
 
-Issun is at `%LOCALAPPDATA%\Programs\Issun\Issun.exe`. It starts in the tray from the HKCU Run key, and its settings are in `%APPDATA%\Issun\settings.json`. An update follows Issun's CLAUDE.md, "Updating the installed copy" (`tools/install-local.ps1` there), which keeps the build it replaced beside it as `Issun.exe.<commit>.bak`. **Updating stops the receiver for a few seconds, so get a yes first.**
+Issun is at `%LOCALAPPDATA%\Programs\Issun\Issun.exe`. It starts in the tray from the HKCU Run key, and its settings are in `%APPDATA%\Issun\settings.json`. An update follows Issun's CLAUDE.md, "Updating the installed copy" (`tools/install-local.ps1` there), which keeps the build it replaced beside it as `Issun.exe.<commit>.bak`. Updating stops the receiver for a few seconds, and since Dec 17, 2026, Claude updates it without asking first, as the owner asked (Issun's CLAUDE.md, "Updating the installed copy").
 
 - **The key** comes from Issun (first run or **New key**) and must match the app's **Key** field. Ammy keeps it in the Keychain, readable on that phone only (`ReceiverKey.swift`). It can't be read from a backup, and a new phone needs it scanned or typed again.
 - Issun builds in one Discord application ID, the owner's, named Issun, so nobody makes their own. Its name shows only when a source sends no `activity_name`.
