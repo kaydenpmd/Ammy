@@ -1,0 +1,224 @@
+name: Listing lab
+
+# A lab for the listing's pictures, Dec 17, 2026. It looks for a date an iPad's status bar shows correctly on iOS 27.2 and iOS 26.5, and for how the iPhone Duo simulator moves between its outer and inner displays, with Ammy built by Xcode 27. It releases nothing and runs only on the branch listing-lab.
+
+on:
+  push:
+    branches: [listing-lab]
+
+jobs:
+  ios27:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Select Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1 || true)
+          [ -n "$X" ] || X=/Applications/Xcode.app
+          sudo xcode-select -s "$X"
+          mkdir -p out
+          { xcodebuild -version; sw_vers; } | tee out/machine.txt
+
+      - name: Read simctl's help and the iPhone Duo's profile
+        run: |
+          set -uo pipefail
+          xcrun simctl help > out/simctl-help.txt 2>&1
+          for c in io ui status_bar boot create; do xcrun simctl help $c > out/simctl-help-$c.txt 2>&1; done
+          grep -iE "fold|posture|hinge|display|screen|duo" out/simctl-help*.txt | tee out/simctl-grep.txt || true
+          xcrun simctl list devicetypes -j > out/devicetypes.json
+          xcrun simctl list runtimes -j > out/runtimes.json
+          xcrun simctl list runtimes | tee out/runtimes.txt
+          python3 - <<'PY' | tee out/duo-types.txt
+          import json, subprocess
+          for t in json.load(open("out/devicetypes.json"))["devicetypes"]:
+              if "Duo" in t["name"]:
+                  print(t["name"], t["identifier"], t.get("bundlePath"))
+                  profile = t.get("bundlePath", "") + "/Contents/Resources/profile.plist"
+                  print(subprocess.run(["plutil", "-p", profile], capture_output=True, text=True).stdout)
+          PY
+
+      - name: Build Ammy for the simulator with Xcode 27
+        run: |
+          set -euo pipefail
+          brew install xcodegen > /dev/null
+          xcodegen generate
+          xcodebuild -project Ammy.xcodeproj -scheme Ammy -configuration Release -sdk iphonesimulator -derivedDataPath build-sim \
+            MARKETING_VERSION=2026.12.17-dev CURRENT_PROJECT_VERSION=$(git rev-list --count HEAD) \
+            CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO > out/build.log 2>&1 || { grep -E "error|warning: " out/build.log | head -60; exit 1; }
+          grep -E "warning: " out/build.log | sort -u | head -40 || true
+          plutil -p build-sim/Build/Products/Release-iphonesimulator/Ammy.app/Info.plist | grep -E "DTSDKName|DTXcode\"|CFBundleShortVersionString|CFBundleVersion"
+
+      - name: iPhone Duo and the iPad Pro
+        run: |
+          set -uo pipefail
+          # Every iOS 27 runtime, device-specific ones too, newest first.
+          RUNTIMES=$(python3 -c '
+          import json
+          rs = [r for r in json.load(open("out/runtimes.json"))["runtimes"] if r["platform"] == "iOS" and r["isAvailable"] and r["version"].startswith("27.")]
+          rs.sort(key=lambda r: [int(p) for p in r["version"].split(".") if p.isdigit()], reverse=True)
+          print("\n".join(r["identifier"] for r in rs))')
+          echo "runtimes: $RUNTIMES"
+          make_device() {  # NAME PATTERN
+            TYPES=$(PATTERN="$2" python3 -c '
+          import json, os, re
+          ts = [t for t in json.load(open("out/devicetypes.json"))["devicetypes"] if re.fullmatch(os.environ["PATTERN"], t["name"])]
+          print("\n".join(t["identifier"] for t in ts))')
+            for R in $RUNTIMES; do for T in $TYPES; do
+              if U=$(xcrun simctl create "$1" "$T" "$R" 2>/dev/null); then echo "$1: $T on $R" >> out/devices.txt; echo "$U"; return 0; fi
+            done; done
+            echo "no device for $2" >> out/devices.txt
+            return 1
+          }
+          date_forms() {  # UDID PREFIX
+            i=0
+            for F in "9:41" "2028-01-09T09:41:00Z" "2028-01-09T09:41:00+00:00" "2028-01-09T09:41:00.000Z" "2028-01-09T03:41:00-06:00" "2007-01-09T09:41:00Z" "2026-06-09T09:41:00Z"; do
+              i=$((i + 1))
+              xcrun simctl status_bar "$1" clear
+              if xcrun simctl status_bar "$1" override --time "$F" --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState discharging --batteryLevel 100 > "out/$2-time-$i.txt" 2>&1; then R=ok; else R="exit $?"; fi
+              echo "$2 $i '$F' $R $(tr '\n' ' ' < "out/$2-time-$i.txt")" | tee -a out/forms.txt
+              sleep 4
+              xcrun simctl io "$1" screenshot "out/$2-time-$i.png" > /dev/null 2>&1
+            done
+          }
+          menus() {  # FILE
+            osascript > "$1" 2>&1 <<'OSA'
+          tell application "System Events" to tell process "Simulator"
+            set res to {}
+            repeat with mbi in menu bar items of menu bar 1
+              set mname to name of mbi as text
+              try
+                repeat with mi in menu items of menu 1 of mbi
+                  set end of res to mname & " > " & (name of mi as text)
+                  try
+                    repeat with smi in menu items of menu 1 of mi
+                      set end of res to mname & " > " & (name of mi as text) & " > " & (name of smi as text)
+                    end repeat
+                  end try
+                end repeat
+              end try
+            end repeat
+            set AppleScript's text item delimiters to linefeed
+            return res as text
+          end tell
+          OSA
+          }
+
+          IPAD=$(make_device "Lab iPad" 'iPad Pro 13-inch.*')
+          xcrun simctl bootstatus "$IPAD" -b > /dev/null
+          xcrun simctl ui "$IPAD" appearance dark
+          date_forms "$IPAD" ipad27
+          xcrun simctl shutdown "$IPAD"
+
+          DUO=$(make_device "Lab Duo" '.*Duo.*') || exit 0
+          xcrun simctl bootstatus "$DUO" -b > /dev/null
+          xcrun simctl ui "$DUO" appearance dark
+          open -a Simulator --args -CurrentDeviceUDID "$DUO"
+          sleep 25
+          xcrun simctl io "$DUO" enumerate > out/duo-io.txt 2>&1
+          xcrun simctl io "$DUO" screenshot out/duo-1-booted.png
+          screencapture -x out/mac-1-booted.png
+          menus out/simulator-menus.txt
+          cat out/simulator-menus.txt
+          date_forms "$DUO" duo
+          xcrun simctl status_bar "$DUO" override --time "9:41"
+          xcrun simctl install "$DUO" build-sim/Build/Products/Release-iphonesimulator/Ammy.app
+          xcrun simctl privacy "$DUO" grant media-library com.local.ammy
+          xcrun simctl launch "$DUO" com.local.ammy -demoStoreID 6812477308
+          sleep 20
+          xcrun simctl io "$DUO" screenshot out/duo-2-ammy.png
+          screencapture -x out/mac-2-ammy.png
+          # Any menu item that folds, unfolds or changes posture, clicked in turn, with a picture after each.
+          grep -iE "fold|posture|hinge|close device|open device" out/simulator-menus.txt | while IFS= read -r LINE; do
+            MENU=$(echo "$LINE" | awk -F' > ' '{print $1}')
+            ITEM=$(echo "$LINE" | awk -F' > ' '{print $2}')
+            SUB=$(echo "$LINE" | awk -F' > ' '{print $3}')
+            N=$(echo "$LINE" | tr -c 'A-Za-z0-9' '_')
+            if [ -n "$SUB" ]; then
+              osascript -e "tell application \"System Events\" to tell process \"Simulator\" to click menu item \"$SUB\" of menu 1 of menu item \"$ITEM\" of menu 1 of menu bar item \"$MENU\" of menu bar 1" > "out/click-$N.txt" 2>&1
+            else
+              osascript -e "tell application \"System Events\" to tell process \"Simulator\" to click menu item \"$ITEM\" of menu 1 of menu bar item \"$MENU\" of menu bar 1" > "out/click-$N.txt" 2>&1
+            fi
+            echo "clicked '$LINE': $(cat "out/click-$N.txt")" | tee -a out/clicks.txt
+            sleep 8
+            xcrun simctl io "$DUO" screenshot "out/duo-click-$N.png" > /dev/null 2>&1
+            screencapture -x "out/mac-click-$N.png"
+            xcrun simctl io "$DUO" enumerate > "out/duo-io-$N.txt" 2>&1
+          done
+          ls -l out
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: lab-ios27
+          path: out
+
+  ios26:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - name: The iPad Air (3rd generation) on iOS 26
+        run: |
+          set -uo pipefail
+          mkdir -p out
+          { xcodebuild -version; sw_vers; } | tee out/machine.txt
+          xcrun simctl list runtimes -j > out/runtimes.json
+          RUNTIME=$(python3 -c '
+          import json, re
+          rs = [r for r in json.load(open("out/runtimes.json"))["runtimes"] if r["platform"] == "iOS" and r["isAvailable"] and r["version"].startswith("26.") and re.search(r"\.iOS-\d+-\d+$", r["identifier"])]
+          rs.sort(key=lambda r: [int(p) for p in r["version"].split(".") if p.isdigit()], reverse=True)
+          print(rs[0]["identifier"])')
+          TYPE=$(xcrun simctl list devicetypes -j | python3 -c 'import json, sys; print([t["identifier"] for t in json.load(sys.stdin)["devicetypes"] if t["name"] == "iPad Air (3rd generation)"][0])')
+          U=$(xcrun simctl create "Lab iPad Air" "$TYPE" "$RUNTIME")
+          echo "iPad Air: $TYPE on $RUNTIME" | tee out/devices.txt
+          xcrun simctl bootstatus "$U" -b > /dev/null
+          xcrun simctl ui "$U" appearance dark
+          i=0
+          for F in "9:41" "2028-01-09T09:41:00Z" "2028-01-09T09:41:00+00:00" "2028-01-09T09:41:00.000Z" "2028-01-09T03:41:00-06:00" "2007-01-09T09:41:00Z" "2026-06-09T09:41:00Z"; do
+            i=$((i + 1))
+            xcrun simctl status_bar "$U" clear
+            if xcrun simctl status_bar "$U" override --time "$F" --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState discharging --batteryLevel 100 > "out/ipad26-time-$i.txt" 2>&1; then R=ok; else R="exit $?"; fi
+            echo "ipad26 $i '$F' $R $(tr '\n' ' ' < "out/ipad26-time-$i.txt")" | tee -a out/forms.txt
+            sleep 4
+            xcrun simctl io "$U" screenshot "out/ipad26-time-$i.png" > /dev/null 2>&1
+          done
+          # The Mac's own clock set to Jan 9, 2028, 9:41 UTC, then put back from NTP, or from the monotonic clock if NTP doesn't answer.
+          python3 -c 'import time; print(time.time(), time.monotonic())' > out/t0.txt
+          sudo systemsetup -setusingnetworktime off > out/clock.txt 2>&1 || true
+          sudo date -u 010909412028 >> out/clock.txt 2>&1
+          date -u >> out/clock.txt
+          xcrun simctl status_bar "$U" clear
+          xcrun simctl status_bar "$U" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState discharging --batteryLevel 100
+          sleep 6
+          xcrun simctl io "$U" screenshot out/ipad26-clock-a.png
+          xcrun simctl spawn "$U" notifyutil -p com.apple.system.clock_set >> out/clock.txt 2>&1 || true
+          xcrun simctl spawn "$U" notifyutil -p SignificantTimeChangeNotification >> out/clock.txt 2>&1 || true
+          sleep 5
+          xcrun simctl io "$U" screenshot out/ipad26-clock-b.png
+          xcrun simctl shutdown "$U"
+          xcrun simctl boot "$U"
+          xcrun simctl bootstatus "$U" > /dev/null
+          xcrun simctl status_bar "$U" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState discharging --batteryLevel 100
+          sleep 8
+          xcrun simctl io "$U" screenshot out/ipad26-clock-c.png
+          date -u >> out/clock.txt
+          if ! sudo sntp -sS time.apple.com >> out/clock.txt 2>&1; then
+            NOW=$(python3 -c '
+          import time
+          t0, m0 = map(float, open("out/t0.txt").read().split())
+          print(time.strftime("%m%d%H%M%Y.%S", time.gmtime(t0 + time.monotonic() - m0)))')
+            sudo date -u "$NOW" >> out/clock.txt 2>&1
+          fi
+          sudo systemsetup -setusingnetworktime on >> out/clock.txt 2>&1 || true
+          date -u >> out/clock.txt
+          cat out/clock.txt
+          ls -l out
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: lab-ios26
+          path: out
