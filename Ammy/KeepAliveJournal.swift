@@ -23,14 +23,15 @@ enum KeepAliveJournal {
 
     /// The previous process's last lines and last stamp, read once, before this
     /// process writes anything. Then the file is trimmed and this run starts
-    /// with a header line (version, build, date and time).
+    /// with a header line that gives the version, the commit, the date and the
+    /// time.
     static let previousRun: (tail: [String], lastAlive: String?)? = {
         let fm = FileManager.default
         try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
         let lines = ((try? String(contentsOf: logURL, encoding: .utf8)) ?? "")
             .split(separator: "\n").map(String.init)
         let alive = try? String(contentsOf: aliveURL, encoding: .utf8)
-        let header = "\(Date().formatted(.iso8601)) --- launch, Ammy \(Bundle.main.displayVersion)"
+        let header = "\(Date().formatted(.iso8601)) --- launch, Ammy \(Bundle.main.displayVersion), commit \(Bundle.main.commit)"
         let kept = (lines.suffix(keepLines) + [header]).joined(separator: "\n") + "\n"
         try? kept.write(to: logURL, atomically: true, encoding: .utf8)
         guard !lines.isEmpty || alive != nil else { return nil }

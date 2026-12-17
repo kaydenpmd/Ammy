@@ -1,6 +1,6 @@
 name: Listing pictures
 
-# Ammy's pictures for its listing on apps.kaydenpmd.net: the main screen while Ammy sends a song, one picture for each of the App Store's screenshot classes that a device running iOS 26 or iPadOS 26, Ammy's minimum, belongs to, in dark mode, with the status bar at Apple's own 9:41 (pictures/status_bar.sh). An iPad's shows the day the pictures are taken too. On a screen too short for the whole list above the Stop button, the list is dragged up until the large title folds into the bar (pictures/ListingUITests/ListingTests.swift). Ammy is built as a release is built (build-ipa.yml). The song comes from Apple's catalog as the run goes (Ammy/DemoSong.swift), because the simulator has no Music app. A receiver on the runner answers at https://example.com/now-playing, which the simulator reaches through the runner's /etc/hosts. Run it on main after anything Ammy shows changes has been released, so the pictures show the released build's number, and copy the pictures to the site in kaydenpmd/apps (its scripts/screenshots.py). A job with no picture fails, and gh run rerun --failed runs only that class again, on a fresh runner. It releases nothing.
+# Ammy's pictures for its listing on apps.kaydenpmd.net: the main screen while Ammy sends a song, one picture for each of the App Store's screenshot classes that a device running iOS 26 or iPadOS 26, Ammy's minimum, belongs to, in dark mode, with the status bar at Apple's own 9:41 (pictures/status_bar.sh). An iPad's status bar shows the date too, and it shows the date Apple stages, Wednesday, April 1, 2026, from the runner's clock, which moves there for the moment the picture is taken (pictures/demo_clock.sh). On a screen too short for the whole list above the Stop button, the list is dragged up until the large title folds into the bar (pictures/ListingUITests/ListingTests.swift). Ammy is built as a release is built (build-ipa.yml). The song comes from Apple's catalog as the run goes (Ammy/DemoSong.swift), because the simulator has no Music app. A receiver on the runner answers at https://example.com/now-playing, which the simulator reaches through the runner's /etc/hosts. Run it on main after anything Ammy shows changes has been released, so the pictures show the released build's number, and copy the pictures to the site in kaydenpmd/apps (its scripts/screenshots.py). A job with no picture fails, and gh run rerun --failed runs only that class again, on a fresh runner. It releases nothing.
 #
 # From the look audit's lab of Dec 16, 2026, on the look-audit branch, which photographs every screen.
 
@@ -52,7 +52,7 @@ jobs:
             pattern: 'iPad Pro 11-inch.*'
             os: "27"
             size: 1668x2420
-          # The 10.5-inch and 9.7-inch classes' last iPads stop at iPadOS 26. The xcode-27 runner has no Xcode 26 and no iOS 26 runtime, so these two run on macos-26, the runner Ammy's own build uses, with its Xcode 26 and iOS 26 simulators.
+          # The 10.5-inch and 9.7-inch classes' last iPads stop at iPadOS 26. The xcode-27 runner has no Xcode 26 and no iOS 26 runtime, so these two run on macos-26, with its Xcode 26 and iOS 26 simulators. Ammy itself is built with Xcode 27 there too (build-ipa.yml), as it is for any iPad on iPadOS 26.
           - tag: ipad-10.5
             pattern: 'iPad Air \(3rd generation\)'
             os: "26"
@@ -71,13 +71,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # The newest release, never a beta or a release candidate.
       - name: Select Xcode
         run: |
           ls -d /Applications/Xcode*.app
-          X=$(ls -d /Applications/Xcode_${{ matrix.os }}*.app 2>/dev/null | grep -vi beta | sort -V | tail -1 || true)
-          [ -n "$X" ] || X=/Applications/Xcode.app
-          sudo xcode-select -s "$X"
-          xcodebuild -version
+          bash .github/select-xcode.sh ${{ matrix.os }}
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -129,21 +127,11 @@ jobs:
           bash pictures/status_bar.sh "$UDID" >> out/device.txt
           cat out/device.txt
 
-      # A certificate for example.com from a certificate authority made here, which the simulator trusts as a root. The runner's /etc/hosts sends example.com to the receiver, on port 443 so the address has no port in it.
+      # A certificate for example.com from a certificate authority made here, which the simulator trusts as a root, valid both today and on the date demo_clock.sh moves the clock to (pictures/receiver_certs.sh). The runner's /etc/hosts sends example.com to the receiver, on port 443 so the address has no port in it.
       - name: Start the receiver
         run: |
           set -euo pipefail
-          OPENSSL="$(brew --prefix openssl@3 2>/dev/null || true)/bin/openssl"
-          [ -x "$OPENSSL" ] || { brew install openssl@3; OPENSSL="$(brew --prefix openssl@3)/bin/openssl"; }
-          mkdir -p certs
-          cd certs
-          "$OPENSSL" req -x509 -newkey rsa:2048 -nodes -sha256 -days 30 -keyout ca.key -out ca.pem \
-            -subj "/CN=Ammy listing pictures CA" \
-            -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign"
-          "$OPENSSL" req -newkey rsa:2048 -nodes -sha256 -keyout server.key -out server.csr -subj "/CN=$HOST"
-          printf '%s\n' "basicConstraints=CA:FALSE" "keyUsage=critical,digitalSignature,keyEncipherment" "extendedKeyUsage=serverAuth" "subjectAltName=DNS:$HOST" > server.ext
-          "$OPENSSL" x509 -req -in server.csr -CA ca.pem -CAkey ca.key -CAcreateserial -sha256 -days 30 -extfile server.ext -out server.pem
-          cd ..
+          bash pictures/receiver_certs.sh certs "$HOST" | tee -a out/device.txt
           printf '127.0.0.1 %s\n::1 %s\n' "$HOST" "$HOST" | sudo tee -a /etc/hosts
           sudo dscacheutil -flushcache
           sudo killall -HUP mDNSResponder || true
@@ -182,7 +170,7 @@ jobs:
           if [ -n "$ZIP" ]; then ditto -x -k "$ZIP" ammy-app; else ditto ammy-download ammy-app; fi
           EXE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' ammy-app/Ammy.app/Info.plist)
           chmod +x "ammy-app/Ammy.app/$EXE"
-          { echo "Ammy: ${{ needs.build.outputs.name }}, built by build-ipa.yml with:"; plutil -p ammy-app/Ammy.app/Info.plist | grep -E "DTSDKName|DTXcode\"|DTPlatformVersion|CFBundleVersion|CFBundleShortVersionString"; } | tee -a out/device.txt
+          { echo "Ammy: ${{ needs.build.outputs.name }}, built by build-ipa.yml with:"; plutil -p ammy-app/Ammy.app/Info.plist | grep -E "DTSDKName|DTXcode\"|DTPlatformVersion|CFBundleVersion|CFBundleShortVersionString|GitCommit"; } | tee -a out/device.txt
 
       - name: Photograph
         env:
@@ -218,10 +206,18 @@ jobs:
             DATA=$(xcrun simctl get_app_container "$UDID" com.local.ammy data) && cp "$DATA/Documents/ammy.log" "$1"
           }
           xcrun simctl keychain "$UDID" add-root-cert certs/ca.pem || echo "the certificate authority wasn't added"
-          install_ammy
-          # The iPad showed Ammy in a window, with a grip in its corner, until Full Screen Apps was chosen (run 49941084614). XCTest runs a class's tests in the order of their names, so Settings goes first, in the same xcodebuild.
+          WATCH=""
           TESTS="testMainScreen"
-          case "${{ matrix.tag }}" in ipad-*) TESTS="testFullScreenApps testMainScreen" ;; esac
+          case "${{ matrix.tag }}" in ipad-*)
+            # An iPad's status bar shows the date, which comes from the runner's clock. The test asks for the clock to move while it takes the picture (withDemoClock in ListingTests.swift).
+            bash pictures/demo_clock.sh out > out/clock.log 2>&1 &
+            WATCH=$!
+            export TEST_RUNNER_LISTING_CLOCK=1
+            # The iPad showed Ammy in a window, with a grip in its corner, until Full Screen Apps was chosen (run 49941084614). XCTest runs a class's tests in the order of their names, so Settings goes first, in the same xcodebuild.
+            TESTS="testFullScreenApps testMainScreen"
+            ;;
+          esac
+          install_ammy
           if ! run_tests out/xcodebuild-1.log $TESTS; then
             # One more try, with Ammy installed again, for a launch that XCUITest lost, which fails the test at once. A simulator that never asked about notifications, so that Ammy waited for the answer and never sent, asked on a later try in two runs. In the look audit's run 49926508884 it asked after a restart, and in run 49974919170 on the third try, after two restarts and reinstalls. In runs 49941084614, 49964679992 and 49970427005 it never did. Such a job fails below and runs again on a fresh runner.
             xcrun simctl terminate "$UDID" com.local.ammy > /dev/null 2>&1
@@ -231,6 +227,12 @@ jobs:
             run_tests out/xcodebuild-2.log testMainScreen
           fi
           save_log out/ammy.log
+          if [ -n "$WATCH" ]; then
+            # Puts the clock back if a test stopped during its picture.
+            kill "$WATCH"
+            wait "$WATCH"
+            cat out/clock.log
+          fi
           tail -5 out/receiver.log
           ls out
           [ -f out/main.png ] || { echo "::error::No picture of the main screen. gh run rerun --failed runs this class again."; exit 1; }

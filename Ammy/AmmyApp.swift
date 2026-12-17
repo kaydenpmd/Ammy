@@ -3,13 +3,21 @@ import SwiftUI
 import UIKit
 
 extension Bundle {
-    /// For example, "1.0 (47)". The build number is the commit count CI built the IPA
-    /// from, so this is the quickest way to tell whether the phone is actually
-    /// running the build you just pushed. The artifact is named to match.
+    /// The version people see, such as "2026.12.17-dev": the date of the
+    /// commit CI built, with the dev label every one of the owner's apps
+    /// carries (build-ipa.yml). It has no build number, the owner's choice of
+    /// Dec 17, 2026, so two builds of one day show the same version.
     var displayVersion: String {
-        let short = infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
-        let build = infoDictionary?["CFBundleVersion"] as? String ?? "?"
-        return "\(short) (\(build))"
+        infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+    }
+
+    /// The short SHA of the commit CI built, such as "8291f46", or "local"
+    /// for a build made outside CI. It tells two builds of one day apart,
+    /// because Ammy has no build number, the owner's choice of Dec 17, 2026.
+    /// The log and the push carry it beside the version, and the IPA is named
+    /// with it.
+    var commit: String {
+        infoDictionary?["GitCommit"] as? String ?? "local"
     }
 
     /// The app's name as the Home Screen shows it: "Ammy". Sent with every push
@@ -63,6 +71,11 @@ private struct MarqueeLine: View {
     /// eases into its stop, and the shorter one, moving at the same pace,
     /// stops where it runs out. 0 for a line on its own.
     var loopTravel: CGFloat = 0
+    /// What VoiceOver reads, where the text alone doesn't say it. A symbol in
+    /// `text` loses its own label when the text becomes this line's label:
+    /// VoiceOver read an explicit title as "Don't Chart" and left out
+    /// "Explicit" (the listing pictures' accessibility trees, Dec 16, 2026).
+    var label: Text?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -139,7 +152,7 @@ private struct MarqueeLine: View {
             .preference(key: Travel.self, value: scrolls ? textWidth + Self.gap : 0)
             // Read once, as the text, however many copies are on screen.
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(text)
+            .accessibilityLabel(label ?? text)
     }
 
     /// How far the line has scrolled: the plain marquee's position at the
@@ -488,10 +501,11 @@ private struct NowPlayingRow: View {
             //   in Text. Its doc says only "images within the view". If the
             //   E still overhangs on a device, that's the answer.
             MarqueeLine(
-                text: (explicit ? Text("\(title) \(Text(Image(systemName: "e.square.fill")).accessibilityLabel("Explicit"))") : Text(title))
+                text: (explicit ? Text("\(title) \(Image(systemName: "e.square.fill"))") : Text(title))
                     .font(.headline),
                 since: linesSince,
-                loopTravel: loopTravel)
+                loopTravel: loopTravel,
+                label: explicit ? Text("\(title), Explicit") : nil)
                 .imageScale(.small)
             // The same size as the title, lighter and secondary. Measured: the
             // Lock Screen draws both lines at 17 pt (cap height 12 pt on each)

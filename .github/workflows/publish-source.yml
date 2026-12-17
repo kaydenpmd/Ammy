@@ -14,27 +14,27 @@ name: Publish to AltStore source
 # If it is ever removed or rotated, the Release still publishes and only the
 # "Add to the source" step fails.
 #
-# MARKETING_VERSION in project.yml is still the only version number a human
-# sets. Bump it there and push, and that push publishes under the new number;
-# leave it alone and every push publishes another build of the same version,
-# distinguished only by build number, which is a commit count. build_source.py
-# already replaces the previous entry for a given version rather than piling
-# up one per build, so source.json only ever offers the newest build of "1.0";
-# the GitHub Release for every build before it still exists, just not linked
-# from there.
+# No human sets a version. build-ipa.yml makes it from the date of the commit
+# it builds, with the dev label, such as 2026.12.17-dev, since Dec 17, 2026. A
+# day's first release is a new version, and each later one that day is another
+# build of it, told apart by its commit alone, because there's no build number.
+# build_source.py keeps only an app's newest build in source.json; the GitHub
+# Release for every build before it still exists, just not linked from there.
+# A day's builds have the same version in the source, so AltStore and
+# SideStore don't offer a day's later builds to someone who has that day's
+# first.
 #
-# The release's own tag (v<marketing>-b<build>) exists purely so GitHub has
-# somewhere to attach the asset. Nothing reads it back. The version numbers
-# that matter come from project.yml and the build job's commit count, not
-# from parsing this string.
+# The release's own tag (v<marketing>-<commit>) exists purely so GitHub has
+# somewhere to attach the asset. Nothing reads it back. The version and the
+# commit come from the build job (build-ipa.yml), not from parsing this
+# string.
 
 on:
   push:
     branches: [main]
     # Only build (and release) when something that can change the app
-    # changes. Moved here from build-ipa.yml on 18 Sept 2026 along with the
-    # trigger itself. The build number is a commit count, so skipped commits
-    # still advance it and published builds skip numbers, which is harmless.
+    # changes. Moved here from build-ipa.yml on Sept 18, 2026, along with the
+    # trigger itself.
     paths-ignore:
       - '**.md'
       - 'scripts/**'
@@ -76,15 +76,14 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0   # so the commit message below is readable
 
       # GitHub Releases need a tag, but there's no human-authored one anymore.
-      # Synthesize a unique one from numbers the build job already computed.
+      # Synthesize a unique one from the version and the commit the build job
+      # already worked out.
       - name: Work out the release tag
         id: tag
         run: |
-          echo "tag=v${{ needs.build.outputs.marketing }}-b${{ needs.build.outputs.build }}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${{ needs.build.outputs.marketing }}-${{ needs.build.outputs.commit }}" >> "$GITHUB_OUTPUT"
 
       # The "-release" artifact, not the plain one. build-ipa.yml uploads the
       # .ipa twice. The plain artifact uses archive: false so that a browser
@@ -141,9 +140,8 @@ jobs:
           echo "Using $FOUND ($(stat -c%s "$FOUND") bytes)"
 
       # No tag to read an annotation from anymore. The commit that triggered
-      # this build already says what changed, so use that. HEAD is already the
-      # pushed commit; fetch-depth: 0 up top isn't needed for this specifically
-      # but is cheap and was already there for the version-number history.
+      # this build already says what changed, so use that. HEAD is the pushed
+      # commit, which the checkout's one commit is.
       - name: Write the changelog from the commit
         run: |
           set -euo pipefail
@@ -158,7 +156,7 @@ jobs:
           # message of nothing but trailers leaves a file that isn't empty yet
           # says nothing. Only a non-blank character counts as notes.
           if ! grep -q '[^[:space:]]' changelog.txt; then
-            echo "Version ${{ needs.build.outputs.marketing }} (build ${{ needs.build.outputs.build }})" > changelog.txt
+            echo "Version ${{ needs.build.outputs.marketing }}" > changelog.txt
           fi
           echo "--- changelog ---"
           cat changelog.txt
@@ -170,7 +168,8 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.tag.outputs.tag }}
-          name: ${{ steps.tag.outputs.tag }}
+          # The version alone, with no build number, as people see it.
+          name: Ammy ${{ needs.build.outputs.marketing }}
           body_path: changelog.txt
           files: ${{ steps.ipa.outputs.path }}
           fail_on_unmatched_files: true
@@ -211,7 +210,6 @@ jobs:
               --source public/source.json \
               --ipa "$GITHUB_WORKSPACE/${{ steps.ipa.outputs.path }}" \
               --version "${{ needs.build.outputs.marketing }}" \
-              --build-version "${{ needs.build.outputs.build }}" \
               --download-url "$DOWNLOAD_URL" \
               --changelog-file "$GITHUB_WORKSPACE/changelog.txt"
 
@@ -220,7 +218,7 @@ jobs:
               echo "source.json unchanged; nothing to push."
               exit 0
             fi
-            git commit -q -m "source: publish Ammy ${{ needs.build.outputs.marketing }} (build ${{ needs.build.outputs.build }})"
+            git commit -q -m "source: publish Ammy ${{ needs.build.outputs.marketing }} (${{ needs.build.outputs.commit }})"
             # Cloudflare Pages redeploys in a minute or two.
             if git push -q origin HEAD:main; then
               echo "Pushed to kaydenpmd/apps on attempt $ATTEMPT."

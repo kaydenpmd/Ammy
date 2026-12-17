@@ -261,16 +261,20 @@ actor PresenceRelay {
 
     @discardableResult
     func push(track: Track?, playing: Bool, diag: PushDiagnostics? = nil) async -> PushOutcome {
-        // The relay stamps this onto every uptime entry. Whether the app
+        // The receiver stamps this onto every uptime entry. Whether the app
         // survives backgrounding is decided by code in *this* build, so the
-        // build number is the axis worth attributing gaps to. Without it the
-        // log can't tell a regression from ordinary noise.
+        // build is the axis worth attributing gaps to. Without it the log
+        // can't tell a regression from ordinary noise.
         var body: [String: Any] = [
             "playing": playing && track != nil,
             "app_version": Bundle.main.displayVersion,
-            // Who is sending, beside which build. A receiver can then show
-            // "Ammy 1.0 (97)" rather than a bare number. A fact about this app,
-            // not about any receiver, so it keeps Ammy receiver-agnostic.
+            // The version is the commit's date since Dec 17, 2026, so two
+            // builds of one day share it, and the commit goes beside it.
+            "app_commit": Bundle.main.commit,
+            // Who is sending, beside which version. A receiver can then show
+            // "Ammy 2026.12.17-dev" rather than a bare number. A fact about
+            // this app, not about any receiver, so it keeps Ammy
+            // receiver-agnostic.
             "app_name": Bundle.main.displayName,
             // Where the music is playing: what a receiver shows after
             // "Listening to" (Issun puts it on Discord's card since 14 Nov

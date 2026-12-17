@@ -2,7 +2,7 @@ import XCTest
 
 /// Takes Ammy's pictures for its listing: the main screen while Ammy sends a song.
 ///
-/// listing-pictures.yml installs Ammy as a release is built and runs a receiver on the Mac for https://example.com, which the simulator reaches through the Mac's /etc/hosts. It passes in LISTING_SONG, the catalog ID of the song Ammy shows (Ammy/DemoSong.swift), LISTING_TITLE, that song's title, and LISTING_OUT, the folder for the pictures, each picture's accessibility tree and a log of every step.
+/// listing-pictures.yml installs Ammy as a release is built and runs a receiver on the Mac for https://example.com, which the simulator reaches through the Mac's /etc/hosts. It passes in LISTING_SONG, the catalog ID of the song Ammy shows (Ammy/DemoSong.swift), LISTING_TITLE, that song's title, and LISTING_OUT, the folder for the pictures, each picture's accessibility tree and a log of every step. On an iPad it also passes LISTING_CLOCK, for the date in the status bar (withDemoClock).
 final class ListingTests: XCTestCase {
     private let environment = ProcessInfo.processInfo.environment
     private var outDir: URL { URL(fileURLWithPath: environment["LISTING_OUT"] ?? NSTemporaryDirectory()) }
@@ -35,6 +35,28 @@ final class ListingTests: XCTestCase {
         try? data.write(to: outDir.appendingPathComponent(name + ".png"))
         try? app.debugDescription.write(to: outDir.appendingPathComponent(name + "__tree.txt"), atomically: true, encoding: .utf8)
         log("picture \(name)")
+    }
+
+    /// Runs `body` while the Mac's clock, which the simulator shares, is at the date Apple stages in its pictures, 9:41 AM on Wednesday, April 1, 2026, when LISTING_CLOCK is set. An iPad's status bar shows that date. A test can't move the clock, so it makes clock-ready in LISTING_OUT, and pictures/demo_clock.sh moves the clock and makes clock-set, then puts the clock back when the test makes clock-done. The waits count on the monotonic clock, which the move doesn't change.
+    @MainActor
+    private func withDemoClock(_ body: () -> Void) {
+        guard environment["LISTING_CLOCK"] != nil else { return body() }
+        let files = FileManager.default
+        let file = { (name: String) in self.outDir.appendingPathComponent(name).path }
+        files.createFile(atPath: file("clock-ready"), contents: nil)
+        let start = ProcessInfo.processInfo.systemUptime
+        while !files.fileExists(atPath: file("clock-set")), ProcessInfo.processInfo.systemUptime - start < 30 {
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        if files.fileExists(atPath: file("clock-set")) {
+            // The status bar shows the new date within a second.
+            Thread.sleep(forTimeInterval: 2)
+            log("the clock is at the demo date")
+        } else {
+            log("the clock wasn't moved in 30 s")
+        }
+        body()
+        files.createFile(atPath: file("clock-done"), contents: nil)
     }
 
     /// Taps Allow on the system's question about notifications, which comes with Ammy's first session, if it comes within `wait` seconds.
@@ -139,7 +161,7 @@ final class ListingTests: XCTestCase {
             let card = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Now Playing'")).firstMatch
             log("after the drag, History is at \(history.frame), the song card at \(card.frame) and the navigation bar at \(app.navigationBars.firstMatch.frame)")
         }
-        capture(app, "main")
+        withDemoClock { capture(app, "main") }
         app.terminate()
         log("done")
     }
