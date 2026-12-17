@@ -46,6 +46,8 @@ kaydenpmd/apps' `public/ammy-icon.png` is a copy of `AppIcon.png`, listed as `am
 project.yml                          XcodeGen spec; no .xcodeproj is committed
 .github/workflows/publish-source.yml On push to main: build, GitHub Release, Kayden's Source
 .github/workflows/build-ipa.yml      Called by the above; unsigned IPA and simulator build
+.github/workflows/listing-pictures.yml The listing's pictures, one for each App Store screenshot class
+pictures/                            Their UI test, receiver and status bar
 scripts/make_icon.py                 Draws the app icon, like Albums' script of the same name
 scripts/measure_marquee.py           Times a scrolling line in a screen recording
 source.config.json                   Ammy's listing in Kayden's Source (user-facing copy)
@@ -66,6 +68,7 @@ Ammy/
   EventLog.swift                     Link history: failures, interruptions, recoveries
   LinkHistoryView.swift              The History screen
   CodeScanner.swift                  VisionKit QR scanner for the endpoint and key
+  DemoSong.swift                     A song from Apple's catalog in place of Music's, for the pictures
   ReceiverKey.swift                  The Key field's value, kept in the Keychain
 ```
 
@@ -184,7 +187,7 @@ The phone sends the JPEG once per track, and Issun reuses the file on disk. When
 
 ## The explicit badge
 
-The title's `Text` ends with a space and `e.square.fill` at `.imageScale(.small)`, in the title's own color, with no other styling, by the owner's choice. VoiceOver reads it as "Explicit", from the symbol's own `accessibilityLabel`. The push says `explicit: true` only, because `isExplicitItem`'s false can mean unrated. `explicit` is compared beside `Track.key`, so switching between clean and explicit editions pushes at once and restarts the marquee.
+The title's `Text` ends with a space and `e.square.fill` at `.imageScale(.small)`, in the title's own color, with no other styling, by the owner's choice. The symbol's `Text` has the accessibility label "Explicit", but in the trees saved with the listing's pictures the song card's label leaves it out, "Now Playing, Don't Chart , Cardi B", so VoiceOver may not say it (HISTORY.md, Dec 16, 2026, "The listing's pictures"). The push says `explicit: true` only, because `isExplicitItem`'s false can mean unrated. `explicit` is compared beside `Track.key`, so switching between clean and explicit editions pushes at once and restarts the marquee.
 
 ## The Now Playing row
 
@@ -207,7 +210,7 @@ They are filled **only from the exact store-ID lookup, never from fuzzy matching
 
 ## Build and deploy
 
-A push to `main` runs `.github/workflows/publish-source.yml`, unless the push touches only `**.md`, `scripts/**` or `source.config.json`. It calls `build-ipa.yml` on `macos-26`, which builds the app unsigned, for the sideloading app to sign, with the build number `git rev-list --count HEAD`. Then it cuts a GitHub Release `v<version>-b<build>` and adds the build to Kayden's Source in the private kaydenpmd/apps repository, which Cloudflare Pages deploys to `apps.kaydenpmd.net`. It pushes there with the deploy key in the `SOURCE_DEPLOY_KEY` secret, which can push to kaydenpmd/apps and nothing else. Running `build-ipa.yml` from the Actions tab builds without releasing.
+A push to `main` runs `.github/workflows/publish-source.yml`, unless the push touches only `**.md`, `scripts/**`, `source.config.json`, `pictures/**` or `.github/workflows/listing-pictures.yml`. It calls `build-ipa.yml` on `macos-26`, which builds the app unsigned, for the sideloading app to sign, with the build number `git rev-list --count HEAD`. Then it cuts a GitHub Release `v<version>-b<build>` and adds the build to Kayden's Source in the private kaydenpmd/apps repository, which Cloudflare Pages deploys to `apps.kaydenpmd.net`. It pushes there with the deploy key in the `SOURCE_DEPLOY_KEY` secret, which can push to kaydenpmd/apps and nothing else. Running `build-ipa.yml` from the Actions tab builds without releasing.
 
 **Pushing to main is releasing.** The newest commit's message, minus trailers, becomes the release notes and SideStore's What's New. kaydenpmd/apps' `build_source.py` joins a paragraph's lines into one for SideStore (`reflow()`).
 
@@ -225,7 +228,17 @@ The owner installed with SideStore, which needs only iTunes on the PC (HISTORY.m
 
 ## The site
 
-Since Dec 6, 2026, the site at `apps.kaydenpmd.net` and its `source.json` are in the private kaydenpmd/apps repository, `C:\Users\links\Repos\apps`, whose `CLAUDE.md` has the site's rules. Ammy's part is its listing: the `app` block in `source.config.json` here, and `public/ammy-icon.png` there. The site's history up to the move stays in this repository's `HISTORY.md`.
+Since Dec 6, 2026, the site at `apps.kaydenpmd.net` and its `source.json` are in the private kaydenpmd/apps repository, `C:\Users\links\Repos\apps`, whose `CLAUDE.md` has the site's rules. Ammy's part is its listing: the `app` block in `source.config.json` here, and `public/ammy-icon.png` and `public/screenshots/ammy/` there. The site's history up to the move stays in this repository's `HISTORY.md`.
+
+## The listing's pictures
+
+Since Dec 16, 2026, Ammy's page on the site shows pictures of the main screen, one for each App Store screenshot class that has a device running iOS 26 or iPadOS 26, nine in all, as the owner asked: "however many different screenshot sets the app store accepts that apply to ammy, do it, please." The global rule "App screenshots stay current" asks for new ones after anything Ammy shows changes.
+
+- `listing-pictures.yml` takes them in simulators, on the commit of the newest release, so they show the build number the listing shows. Every release changes the Version row, so each release needs new pictures. kaydenpmd/apps' `CLAUDE.md`, "Updating an app's pictures", has the steps.
+- They show "Don't Chart" by Cardi B, catalog ID 6812477308, one of the songs the owner offered for the pictures on Dec 16, 2026. The catalog marks it explicit, and the E shows after its title.
+- `DemoSong.swift` puts the song there. Started with `-demoStoreID <catalog ID>`, Ammy shows that song as if Music were playing it, with its cover from `catalogCover`, as for a streamed song iOS has no cover for. Without the argument, none of it runs.
+- On about one simulator in nine, iOS never asks about notifications, so `start()` waits and the session never starts. That job fails, and `gh run rerun <run> --failed` runs its class again on a fresh runner (HISTORY.md, Dec 16, 2026, "The listing's pictures").
+- An iPad's picture shows the day it was taken, by the runner's clock, in UTC.
 
 ## The receiver on the PC
 
@@ -293,7 +306,7 @@ The **Scan QR Code** row under URL and Key opens VisionKit's scanner (`CodeScann
    - A sender that uses Apple Music's API instead has no now-playing endpoint and no position, and Apple's engineers say the user's token isn't to be shared across devices.
 5. **tvOS.** The reading side ports to tvOS 14 and later. Whether the keepalive keeps running there is unknown. Test it with a stub target.
 6. **Last.fm, an idea.** On Dec 1, 2026, the owner asked for Last.fm in Ammy or Issun "somehow". Nothing is designed yet. HISTORY.md, Dec 1 and 6, 2026, has the possible designs and the open questions. Issun already receives every play over the push, so it could scrobble from the PC without changing the phone.
-7. **A look audit of the app's own screens, under way.** On Nov 28, 2026, the owner chose a CI simulator run to capture Ammy's and Albums' screens, which are then measured against Apple's apps. The plan is in `C:\Users\links\Repos\Kayden's PC\HISTORY.md`, Dec 2, 2026. Ammy's began on Dec 16, 2026, on the branch `look-audit`, which is never merged. Its `look-audit.yml` builds Ammy as a release is built and photographs its screens and Apple's in iOS 27 simulators. Albums' waits.
+7. **A look audit of the app's own screens, under way.** On Nov 28, 2026, the owner chose a CI simulator run to capture Ammy's and Albums' screens, which are then measured against Apple's apps. The plan is in `C:\Users\links\Repos\Kayden's PC\HISTORY.md`, Dec 2, 2026. Ammy's began on Dec 16, 2026, on the branch `look-audit`, which is never merged. Its `look-audit.yml` builds Ammy as a release is built and photographs its screens and Apple's in iOS 27 simulators. It has its own copies of what the listing's pictures use, `LabSong` for `DemoSong` among them, and rebased on main it can use theirs. Albums' waits.
 8. **Sending only around music.** Music was 14.4 of Ammy's 90.2 hours from Dec 11 to 16, 2026 (HISTORY.md, Dec 16, 2026). On the iPhone, Shortcuts can't stop an app, and Music's only trigger runs when Music is opened or closed. A lab on branch `start-action-lab` adds a Shortcuts action, Start Sending, that starts Ammy in the background without opening it, for an automation that runs when Music opens. It starts the silence first and the session only once the silence plays. iOS let the silence start in the background on Dec 16, 2026. The action, run from the Shortcuts editor, started build 304 at 15:58:46, and that process was still sending at 16:20 (HISTORY.md, "Start Sending on the phone"). The action said Ammy couldn't start anyway. Ammy's own autostart may have begun the session first, and build 305, `Ammy-1.0-b305-8291f46.ipa` from run 49916351360, shown as "1.0 (305) lab", waits for that start instead. Build 304, `Ammy-1.0-b304-3943fa7.ipa` from run 49762853850, is on AppDrop at https://appdrop.app/d/fxtszj64as, a link of its own, and replaced build 303 on the phone as the same app, with the same settings. The automation itself, with Ammy closed before Music opens, is still to try. Ammy stopping itself after 30 minutes with nothing playing waits for the owner: "ok so hold that thought".
 
 ## Working with the owner
@@ -310,7 +323,7 @@ Under Cowork only, not Claude Code, the shell can't run git safely on this folde
 
 ## Checked against
 
-The global CLAUDE.md's "Rechecks against new rules" lists the rules. Each line gives the rule's version, the date Ammy was checked against it, and what was left, with the reason. HISTORY.md, "6 Dec 2026: the recheck against the current rules", says what each check found, and its entry of Dec 7, 2026, what the owner said yes to. Build 296 of Dec 7, 2026, has the recheck's changes and the ones the owner said yes to. HISTORY.md's entry of Dec 11, 2026, has the check against the three rules that changed after Dec 6, 2026: American dates, American spelling and Flags instead of values. Its entries of Dec 16, 2026, have the check against the rulebook of Dec 15, 2026, and, under "Build 303 through AppDrop", the checks against the two rules that changed that day.
+The global CLAUDE.md's "Rechecks against new rules" lists the rules. Each line gives the rule's version, the date Ammy was checked against it, and what was left, with the reason. HISTORY.md, "6 Dec 2026: the recheck against the current rules", says what each check found, and its entry of Dec 7, 2026, what the owner said yes to. Build 296 of Dec 7, 2026, has the recheck's changes and the ones the owner said yes to. HISTORY.md's entry of Dec 11, 2026, has the check against the three rules that changed after Dec 6, 2026: American dates, American spelling and Flags instead of values. Its entries of Dec 16, 2026, have the check against the rulebook of Dec 15, 2026, and, under "Build 303 through AppDrop", the checks against the two rules that changed that day, and under "The listing's pictures", the check against App screenshots stay current.
 
 - Writing rules for everything Claude writes, Nov 26, 2026: checked Dec 6, 2026, in the notes, the listing, the three latest release notes, the code comments and every log line. Left: HISTORY.md's entries, the commit messages and the published releases stay as written. So do Issun's verdicts quoted in Diagnostics, which are its log text, and KeepAliveJournal's lines, which the notes quote and Issun prints.
 - One line per paragraph, Nov 18, 2026: checked Dec 6, 2026, in the notes, the listing and `project.yml`. `NSAppleMusicUsageDescription` has been one line since its rewrite of Dec 7, 2026.
@@ -318,7 +331,7 @@ The global CLAUDE.md's "Rechecks against new rules" lists the rules. Each line g
 - American spelling, Dec 11, 2026: checked Dec 11, 2026. CLAUDE.md's "colour" and "greys" and PUBLISHING.md's "capitalisation" and "greyed" are American, and the app's strings, the listing and the README had none. Left: 33 British spellings in code comments, such as "centred" and "colour", change with the next real change to the code beside them, and names keep theirs, such as `PresenceRelay.normalised`.
 - The `commit-msg` hook with vale-ai-tells, Nov 26, 2026: checked Dec 6, 2026. The hook in `.git/hooks` is the same file as Tuner's, and it stopped a test message with tells.
 - Public-facing text is Claude's to write, Dec 5, 2026: checked Dec 6, 2026. README.md was written, and after the owner's yes of Dec 7, 2026, so were the listing's description and the GitHub About box. The subtitle is the owner's and stays.
-- Interface text, and the rulebook it points to, Dec 16, 2026: checked Dec 6, 2026, in every string people see or hear in `Ammy/`, `project.yml` and the listing, and the owner said yes to the changes on Dec 7, 2026. Checked again on Dec 7, 2026, against "Ways to install", the rule the rulebook gained that day, which changed the README and PUBLISHING.md. Checked again on Dec 16, 2026: the rulebook's only change since Dec 7 is its section on Google's rules for Android apps, which doesn't apply to Ammy. Checked against the rulebook of Dec 16, 2026, the same day: its bullet on the owner's text brought to another platform doesn't apply to an app on iOS alone, and its mistake about the footer under URL and Key is fixed in build 303. Left: the title "Ammy" waits for the look audit, and "No Internet" stays until the design library has Apple's own text for it.
+- Interface text, and the rulebook it points to, Dec 16, 2026: checked Dec 6, 2026, in every string people see or hear in `Ammy/`, `project.yml` and the listing, and the owner said yes to the changes on Dec 7, 2026. Checked again on Dec 7, 2026, against "Ways to install", the rule the rulebook gained that day, which changed the README and PUBLISHING.md. Checked again on Dec 16, 2026. The rulebook's only change since Dec 7 is its section on Google's rules for Android apps, which doesn't apply to Ammy. Checked against the rulebook of Dec 16, 2026, the same day: its bullet on the owner's text brought to another platform doesn't apply to an app on iOS alone, and its mistake about the footer under URL and Key is fixed in build 303. Left: the title "Ammy" waits for the look audit, and "No Internet" stays until the design library has Apple's own text for it.
 - Code gets a check too, Nov 26, 2026: checked Dec 6, 2026. /simplify's four angles went over the code changed since Nov 26, 2026, and the recheck's own changes.
 - The review skills, Nov 26, 2026: checked Dec 6, 2026, with SwiftUI Pro and Swift Concurrency Pro over `Ammy/`. The low findings that the review of Nov 27, 2026, left open are fixed. Left: History's rows as `Label`, the Failures filter's empty state and the label weight wait for the look audit. The findings that the Nov 27 review rejected stay rejected, for its reasons.
 - A project's CLAUDE.md is the present; HISTORY.md is the past, Nov 15, 2026: checked Dec 6, 2026. CLAUDE.md's history moved to HISTORY.md.
@@ -327,3 +340,4 @@ The global CLAUDE.md's "Rechecks against new rules" lists the rules. Each line g
 - Follow existing design standards, Dec 16, 2026: checked Dec 6, 2026, against the code and the design library. The cover's hairline, the empty square and the icon follow the rule, and the icon's changes of Dec 7, 2026, wait for a look on the phone. Checked again on Dec 16, 2026, against that day's paragraph on following the platform's framework as a language. Ammy is on iOS alone, and its screens use SwiftUI's own navigation and overlays, each modeled on an Apple app that its comments cite. Left: the look audit of the screens (Open work, item 7), which will also show whether History's filter and the bottom bar sit where Apple's apps put theirs.
 - Flags instead of values, Dec 7, 2026: checked Dec 11, 2026. Its version of Dec 7, 2026, adds hex colors for a web page, and Ammy has none. The bar's spring and its top gap have been SwiftUI's own since Dec 7, 2026. Left: the spacings of 2 and 4, the 18 pt symbol column and the glass blend of 8 wait for the look audit.
 - Artifacts look like iOS pages, Nov 26, 2026: doesn't apply. Ammy has no artifacts.
+- App screenshots stay current, Dec 16, 2026: checked Dec 16, 2026. Ammy's page on the site had no pictures until that day's nine, from build 315, and the README and the listing in AltStore and SideStore show none. "The listing's pictures" says how to take them again.

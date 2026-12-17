@@ -1304,3 +1304,51 @@ The owner asked about AppDrop, a service at appdrop.app that installs an IPA on 
 **Why the action said it failed.** The code has a race that explains it. A launch for the action also runs the screen's autostart, `autoStartIfPossible()` from the view's `.task`, which starts a session whenever an endpoint is saved. `PresenceController.start()` returns at once while another start is under way, so the action's own call came back before the autostart's session was running, and the action read `isRunning` as false. Build 305, 8291f46 on `start-action-lab`, adds `waitForStartUnderWay()`, which waits up to 10 s for a start already under way and writes an `[intent]` line before and after. Run 49916351360 built it as `Ammy-1.0-b305-8291f46.ipa`, shown as "1.0 (305) lab". If the race is the cause, build 305's `ammy.log` will say "another start was under way" when the action runs.
 
 **Still to try.** The automation itself is App, Music, Is Opened, Run Immediately, with the Start Sending action, and Ammy closed from the app switcher before Music opens. Until build 305 replaces build 304, the action may show the same false error there.
+
+## Dec 16, 2026: the listing's pictures
+
+The owner asked for pictures of Ammy for its page on apps.kaydenpmd.net, first with the songs they offered that day: "you need screenshots for macos and windows for issun, and ios & ipados for ammy. use one of these songs for windows, one for macos, and one for ios & ipados. pick how you like. i'm not dictating which goes where". Then for every class of screen: "to make it fully clear: i would like you to take screenshots of each app for my website, please. make sure you include every applicable version, i mean like how app store serves the se version on the se, tall version on face id iphones, etc. however many different screenshot sets the app store accepts that apply to ammy, do it, please." In the same message, about the made-up songs in Issun's demo, which kept turning up in pictures and test runs: "you keep using that damn paper lanterns and brush gods during your tests i am begging you to use the real songs we've established".
+
+**The classes.** App Store Connect's screenshot specifications, read Dec 16, 2026, give a display class for each size of screen. Nine of them have a device that runs iOS 26 or iPadOS 26, Ammy's minimum, and each gets one picture of the main screen while Ammy sends a song:
+
+| Class | Size | Simulator | OS |
+|---|---|---|---|
+| iPhone, Dynamic Island, large | 1320 x 2868 | iPhone 18 Pro Max | iOS 27.2 |
+| iPhone, Face ID, large | 1284 x 2778 | iPhone 14 Plus | iOS 27.2 |
+| iPhone, Dynamic Island, medium | 1206 x 2622 | iPhone 18 Pro | iOS 27.2 |
+| iPhone, Face ID, medium | 1170 x 2532 | iPhone 17e | iOS 27.2 |
+| iPhone with Home Button, medium | 750 x 1334 | iPhone SE (3rd generation) | iOS 27.2 |
+| iPad, 13-inch | 2064 x 2752 | iPad Pro 13-inch (M5) (16GB) | iPadOS 27.2 |
+| iPad, 11-inch | 1668 x 2420 | iPad Pro 11-inch (M5) (16GB) | iPadOS 27.2 |
+| iPad, 10.5-inch | 1668 x 2224 | iPad Air (3rd generation) | iPadOS 26.5 |
+| iPad, 9.7-inch | 1536 x 2048 | iPad mini (5th generation) | iPadOS 26.5 |
+
+The iPhone with Home Button's large class, the 4-inch and 3.5-inch iPhones and the 12.9-inch iPads of the second generation have no device on iOS 26. iPhone Duo is left out, because Ammy is built with Xcode 26, and iPhone Duo runs such a build in an area of its display, while pictures for iPhone Duo would mark Ammy as made for it (SwiftUI Pro's `resizability.md`). The 10.5-inch and 9.7-inch classes' last iPads stop at iPadOS 26, and GitHub's xcode-27 runner has no iOS 26 simulators, so those two run on macos-26, the runner Ammy's own build uses.
+
+**The song.** The pictures show "Don't Chart" by Cardi B, catalog ID 6812477308, one of the songs the owner offered. The catalog marks it explicit, and the E shows after its title. The simulator has no Music app, so Ammy shows the song when it starts with `-demoStoreID 6812477308` (`DemoSong.swift`). Its title, artist and album come from iTunes Lookup, and `NowPlayingMonitor.showDemo` gets its cover from `catalogCover`, the lookup Ammy uses for a streamed song iOS has no cover for. The catalog's cover for the song is Grand Theft Auto VI: The Album's. Nothing of the song is in the repository, because each run fetches it. Without the argument none of it runs, and nothing on a phone passes it. The look audit's `LabSong`, on the `look-audit` branch, came first.
+
+**The workflow.** `listing-pictures.yml` builds Ammy as a release is built, with `build-ipa.yml`, and runs a UI test, `pictures/ListingUITests/ListingTests.swift`, in one simulator for each class. The runner makes a certificate authority, the simulator trusts it as a root, and `pictures/receiver.py` answers at https://example.com/now-playing, which the runner's /etc/hosts sends to itself. The status bar shows Apple's 9:41 (`pictures/status_bar.sh`). The test taps Allow when iOS asks about notifications and waits for Connected and the song. Then it photographs the screen. The SE's screen is too short for the whole list above the Stop button, so there the test drags the list up until the large title folds into the bar. On an iPad the test first sets Multitasking & Gestures to Full Screen Apps, so that Ammy fills the screen. The run keeps a picture of that setting too. An iPad's status bar shows the date too, which is the runner's, in UTC.
+
+**The question that never came.** On about one simulator in nine, iOS never asked whether Ammy may send notifications. `PresenceController.start()` waits for that answer before it starts a session, so Ammy never sent, and the picture didn't show Connected. In runs 49941084614, 49964679992 and 49970427005 a later try never brought the question, with a reinstall, a restart of the simulator or both. In the look audit's run 49926508884 a restart did, and in run 49974919170 the third try did, after two restarts and reinstalls. Three of build 313's eight simulators logged that notifications were allowed and then that the notice for a silence couldn't be scheduled, "Source is not authorized". Since 17f0123 a job tries once more with Ammy installed again, for a launch that XCUITest lost, and a job with no picture fails. `gh run rerun <run> --failed` then runs only that class again, on a fresh runner, with the same build.
+
+**VoiceOver.** In the accessibility trees saved with the nine pictures, the song card's label is "Now Playing, Don't Chart , Cardi B". The title ends in the space before the E, and the E's label, "Explicit", is missing. That label is set on the symbol's `Text`, inside the title's `Text`, and `MarqueeLine` gives the whole title as its label with `.accessibilityLabel(text)`. So VoiceOver may not say "Explicit" on a phone either, which nobody has checked. Giving `MarqueeLine` its label as plain words, the title and then "Explicit", would fix it, and it waits for the owner's yes.
+
+**/simplify.** Its reviews brought these changes:
+- `DemoSong` gives only the song's text, and the monitor gets the cover with its own `catalogCover`, where the first version fetched the cover in `DemoSong` too.
+- The monitor keeps the song and its cover as one value, `demo`.
+- The song's `elapsed` is 0, because a push reads the position from the player when it's sent.
+- The workflow runs only from the Actions tab or `gh workflow run`, one run per branch at a time, and runs an iPad's two tests in one `xcodebuild`.
+- The test keeps its folder as a URL, and photographs Settings from a `defer`.
+
+Left as they are:
+- Fewer jobs, with two classes each, would save runner time, but `gh run rerun --failed` would then take again a class that had its picture.
+- Building the UI test once for each Xcode would save a build in each job and add two jobs and their artifacts. The repository is public, so its minutes are free.
+- Putting the pictures in `source.json` would show them in AltStore and SideStore too. The site's pictures are taken after a release, and `source.json` changes with one.
+
+**Proposed.** Starting the session without waiting for the notification answer would let a simulator that never asks send anyway. On a phone it changes what a first Start looks like. Connecting and Connected would show behind the system's question, where now the status waits for the answer. It's the owner's call.
+
+**The build in the pictures.** Each picture shows the Version row, and with it the build. The pictures come from the branch's newest commit, 8910db0, which is build 315, because main's newest release, build 303, has no `DemoSong`. Pushing the branch to main makes the same commit main's newest, so its release is build 315 too. The listing then shows the pictures' build. Every later release changes the Version row again, so each one needs new pictures. `publish-source.yml` could take them after it releases and push them to the site with the deploy key it already uses for `source.json`, and that waits for the owner's yes. That push releases, so it waits for the owner's yes. This session's permission check refused it once, before the owner was asked.
+
+**Checks.** `build-ipa.yml` built 8910db0 in run 49978687023. Swift Concurrency Pro's guides to unstructured tasks and its hotspots found nothing to change. `begin()` starts the catalog lookup as a task of its own, so it doesn't wait for the network, and `start()` runs `begin()` once a launch. The pictures on the site are from run 49979206642, whose nine jobs each took their picture on the first try. kaydenpmd/apps' 27be7cd put them on the site, and the live page showed `iphone-dynamic-island-medium` in a browser 402 px wide and `ipad-13` in the Mac layout.
+
+**The recheck.** "App screenshots stay current", of Dec 16, 2026, is the one rule in the global list Ammy hadn't been checked against. It asks for new pictures after anything Ammy shows changes, everywhere they're shown. Ammy's page on the site is the only such place, because the README and the listing in AltStore and SideStore have no pictures. "The listing's pictures" in CLAUDE.md says how to take them again.

@@ -223,7 +223,7 @@ jobs:
           TESTS="testMainScreen"
           case "${{ matrix.tag }}" in ipad-*) TESTS="testFullScreenApps testMainScreen" ;; esac
           if ! run_tests out/xcodebuild-1.log $TESTS; then
-            # One more try, with Ammy installed again, for a launch that XCUITest lost, which fails the test at once. A simulator that never asked about notifications, so that Ammy waited for the answer and never sent, asked after a restart once, in the look audit's run 49926508884, and never on a later try here, restarts included (runs 49941084614, 49964679992 and 49970427005). Such a job fails below and runs again on a fresh runner.
+            # One more try, with Ammy installed again, for a launch that XCUITest lost, which fails the test at once. A simulator that never asked about notifications, so that Ammy waited for the answer and never sent, asked on a later try in two runs. In the look audit's run 49926508884 it asked after a restart, and in run 49974919170 on the third try, after two restarts and reinstalls. In runs 49941084614, 49964679992 and 49970427005 it never did. Such a job fails below and runs again on a fresh runner.
             xcrun simctl terminate "$UDID" com.local.ammy > /dev/null 2>&1
             save_log out/ammy-try-1.log
             xcrun simctl uninstall "$UDID" com.local.ammy
