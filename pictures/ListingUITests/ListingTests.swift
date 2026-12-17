@@ -131,6 +131,15 @@ final class ListingTests: XCTestCase {
         }
         // The row draws the cover a moment after the card's text.
         Thread.sleep(forTimeInterval: 2)
+        // On a short screen, such as the iPhone SE's, History starts under the bar's Stop button, so the list is scrolled to its end, as a person scrolls it there.
+        let history = app.buttons["History"].firstMatch
+        let stop = app.buttons["Stop"].firstMatch
+        if history.exists, stop.exists, history.frame.maxY > stop.frame.minY {
+            log("History at \(history.frame) is under Stop at \(stop.frame), so the list scrolls to its end")
+            app.collectionViews.firstMatch.swipeUp()
+            Thread.sleep(forTimeInterval: 2)
+            log("History is at \(history.frame) after the scroll")
+        }
         capture(app, "main")
         app.terminate()
         log("done")

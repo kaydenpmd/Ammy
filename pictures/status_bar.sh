@@ -1,12 +1,10 @@
 #!/bin/bash
-# Sets a simulator's status bar to Apple's 9:41 AM on Tuesday, Jan 9, 2007, with full bars and a full battery. Usage: status_bar.sh UDID
+# Sets a simulator's status bar to Apple's 9:41, with full bars and a full battery. Usage: status_bar.sh UDID
 #
-# simctl in Xcode 27.2 refused 2007-01-09T09:41:00Z as "Invalid, non-ISO date/time string" in run 49941084614, and in Xcode 27.3 refused fastlane's form with +00:00 too, in run 49945569561. So other forms are tried, Jan 9, 2024, a Tuesday too, among them. A date sets the iPad's date too, and the plain 9:41 that the look audit uses sets only the time. The runner keeps UTC.
+# Only the time is set. An iPad's status bar also shows the date, which stays the day the pictures are taken. With an ISO date in --time, iOS 27.2 showed Jan 9, 2007, a Tuesday, as "Sun Jan 9" (run 49960701794), and iOS 26.5 kept the real date (run 49961954961). simctl in Xcode 27.2 and 27.3 also refused some ISO forms (runs 49941084614 and 49945569561).
 set -u
-for TIME in "2007-01-09T09:41:00+00:00" "2007-01-09T09:41:00.000Z" "2024-01-09T09:41:00Z" "2024-01-09T09:41:00.000Z" "9:41"; do
-  if xcrun simctl status_bar "$1" override --time "$TIME" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --operatorName "" --batteryState discharging --batteryLevel 100; then
-    echo "status bar time: $TIME"
-    exit 0
-  fi
-done
-echo "the status bar wasn't set"
+if xcrun simctl status_bar "$1" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --operatorName "" --batteryState discharging --batteryLevel 100; then
+  echo "status bar time: 9:41"
+else
+  echo "the status bar wasn't set"
+fi
