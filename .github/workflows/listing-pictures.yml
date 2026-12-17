@@ -1,6 +1,6 @@
 name: Listing pictures
 
-# Ammy's pictures for its listing, on apps.kaydenpmd.net and in AltStore and SideStore: the main screen while Ammy sends a song, at the iPhone and iPad sizes the App Store asks for (6.9-inch and 13-inch), in dark mode, with the status bar at Apple's own 9:41 AM on Tuesday, Jan 9 (pictures/status_bar.sh). Ammy is built as a release is built (build-ipa.yml). The song comes from Apple's catalog as the run goes (Ammy/DemoSong.swift), because the simulator has no Music app. A receiver on the runner answers at https://example.com/now-playing, which the simulator reaches through the runner's /etc/hosts. Run it after anything Ammy shows changes, and copy the pictures to the site in kaydenpmd/apps. It releases nothing.
+# Ammy's pictures for its listing, on apps.kaydenpmd.net and in AltStore and SideStore: the main screen while Ammy sends a song, one picture for each of the App Store's screenshot classes that a device running iOS 26 or iPadOS 26, Ammy's minimum, belongs to, in dark mode, with the status bar at Apple's own 9:41 AM on Tuesday, Jan 9 (pictures/status_bar.sh). Ammy is built as a release is built (build-ipa.yml). The song comes from Apple's catalog as the run goes (Ammy/DemoSong.swift), because the simulator has no Music app. A receiver on the runner answers at https://example.com/now-playing, which the simulator reaches through the runner's /etc/hosts. Run it after anything Ammy shows changes, and copy the pictures to the site in kaydenpmd/apps. It releases nothing.
 #
 # From the look audit's lab of Dec 16, 2026, on the look-audit branch, which photographs every screen.
 
@@ -18,12 +18,46 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # One for each display class in App Store Connect's screenshot specifications (developer.apple.com/help/app-store-connect/reference/screenshot-specifications, read Dec 16, 2026) that has a device running iOS 26 or iPadOS 26. The tag is the class, as Apple names it, and size is one of the sizes Apple takes for it. pattern finds the newest device of the class that the runner's iOS os can make. The iPhone with Home Button (large display), the 4-inch, the 3.5-inch and the iPad 12.9-inch classes have no device that runs iOS 26. iPhone Duo is left out: Ammy is built with Xcode 26, and iPhone Duo runs such a build in a compatibility area instead of its whole display, while Duo screenshots would mark Ammy as made for iPhone Duo.
         include:
-          # The newest device of each kind that the runner's iOS 27 can make: the App Store's 6.9-inch iPhone and 13-inch iPad.
-          - tag: iphone
+          - tag: iphone-dynamic-island-large
             pattern: 'iPhone \d+ Pro Max'
-          - tag: ipad
+            os: "27"
+            size: 1320x2868
+          - tag: iphone-face-id-large
+            pattern: 'iPhone 14 Plus'
+            os: "27"
+            size: 1284x2778
+          # The one iPhone class App Store Connect requires.
+          - tag: iphone-dynamic-island-medium
+            pattern: 'iPhone \d+ Pro'
+            os: "27"
+            size: 1206x2622
+          - tag: iphone-face-id-medium
+            pattern: 'iPhone \d+e'
+            os: "27"
+            size: 1170x2532
+          - tag: iphone-home-button-medium
+            pattern: 'iPhone SE \(3rd generation\)'
+            os: "27"
+            size: 750x1334
+          - tag: ipad-13
             pattern: 'iPad Pro 13-inch.*'
+            os: "27"
+            size: 2064x2752
+          - tag: ipad-11
+            pattern: 'iPad Pro 11-inch.*'
+            os: "27"
+            size: 1668x2420
+          # The 10.5-inch and 9.7-inch classes' last iPads stop at iPadOS 26.
+          - tag: ipad-10.5
+            pattern: 'iPad Air \(3rd generation\)'
+            os: "26"
+            size: 1668x2224
+          - tag: ipad-9.7
+            pattern: 'iPad mini \(5th generation\)'
+            os: "26"
+            size: 1536x2048
     runs-on: xcode-27
     timeout-minutes: 45
     env:
@@ -50,25 +84,38 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out
-          # The newest iOS 27 this runner has. A runtime made for one device, such as iOS-27-2-iPhone19-4, is left out, as in look-audit.yml.
-          RUNTIME=$(xcrun simctl list runtimes -j | python3 -c '
-          import json, re, sys
-          rs = [r for r in json.load(sys.stdin)["runtimes"] if r["platform"] == "iOS" and r["isAvailable"] and r["version"].startswith("27.") and re.search(r"\.iOS-\d+-\d+$", r["identifier"])]
-          rs.sort(key=lambda r: [int(p) for p in r["version"].split(".") if p.isdigit()])
-          print(rs[-1]["identifier"])')
+          # The runner's iOS ${{ matrix.os }} runtimes, newest first. A runtime made for one device, such as iOS-27-2-iPhone19-4, is left out, as in look-audit.yml.
+          runtimes() {
+            xcrun simctl list runtimes -j | OS='${{ matrix.os }}' python3 -c '
+          import json, os, re, sys
+          rs = [r for r in json.load(sys.stdin)["runtimes"] if r["platform"] == "iOS" and r["isAvailable"] and r["version"].split(".")[0] == os.environ["OS"] and re.search(r"\.iOS-\d+-\d+$", r["identifier"])]
+          rs.sort(key=lambda r: [int(p) for p in r["version"].split(".") if p.isdigit()], reverse=True)
+          print("\n".join(r["identifier"] for r in rs))'
+          }
+          RUNTIMES=$(runtimes)
+          if [ -z "$RUNTIMES" ]; then
+            # Without one, the newest Xcode ${{ matrix.os }} downloads its own.
+            OLD=$(ls -d /Applications/Xcode_${{ matrix.os }}*.app | grep -vi beta | sort -V | tail -1)
+            echo "no iOS ${{ matrix.os }} runtime, so $OLD downloads one"
+            DEVELOPER_DIR="$OLD/Contents/Developer" xcodebuild -downloadPlatform iOS
+            RUNTIMES=$(runtimes)
+          fi
+          xcrun simctl list runtimes > out/runtimes.txt
           xcrun simctl list devicetypes -j > out/devicetypes.json
-          # Newest first, by the numbers in the name, until one can be made on this runtime.
+          # Newest first, by the numbers in the name, until one can be made on a runtime.
           TYPES=$(PATTERN='${{ matrix.pattern }}' python3 -c '
           import json, os, re
           ts = [t for t in json.load(open("out/devicetypes.json"))["devicetypes"] if re.fullmatch(os.environ["PATTERN"], t["name"])]
           ts.sort(key=lambda t: [int(n) for n in re.findall(r"\d+", t["name"])], reverse=True)
           print("\n".join(t["identifier"] for t in ts))')
           UDID=""
-          for TYPE in $TYPES; do
-            if UDID=$(xcrun simctl create "Listing ${{ matrix.tag }}" "$TYPE" "$RUNTIME" 2>/dev/null); then break; fi
-            UDID=""
+          for RUNTIME in $RUNTIMES; do
+            for TYPE in $TYPES; do
+              if UDID=$(xcrun simctl create "Listing ${{ matrix.tag }}" "$TYPE" "$RUNTIME" 2>/dev/null); then break 2; fi
+              UDID=""
+            done
           done
-          [ -n "$UDID" ] || { echo "no device matching '${{ matrix.pattern }}' can be made on $RUNTIME"; exit 1; }
+          [ -n "$UDID" ] || { echo "no device matching '${{ matrix.pattern }}' can be made on iOS ${{ matrix.os }}"; cat out/runtimes.txt; exit 1; }
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
           xcrun simctl boot "$UDID"
           for attempt in 1 2 3; do
@@ -160,7 +207,7 @@ jobs:
           xcrun simctl install "$UDID" ammy-app/Ammy.app || echo "Ammy wasn't installed"
           xcrun simctl privacy "$UDID" grant media-library com.local.ammy
           # The iPad showed Ammy in a window, with a grip in its corner, until Full Screen Apps was chosen (run 49941084614).
-          if [ "${{ matrix.tag }}" = ipad ]; then run_test testFullScreenApps out/xcodebuild-settings.log; fi
+          case "${{ matrix.tag }}" in ipad-*) run_test testFullScreenApps out/xcodebuild-settings.log ;; esac
           for attempt in 1 2 3; do
             # A launch that XCUITest loses fails the test at once, so only a pass ends the tries.
             run_test testMainScreen "out/xcodebuild-$attempt.log" && break
@@ -176,7 +223,12 @@ jobs:
           done
           DATA=$(xcrun simctl get_app_container "$UDID" com.local.ammy data)
           cp "$DATA/Documents/ammy.log" out/ammy.log
-          [ -f out/main.png ] && cp out/main.png "out/ammy-${{ matrix.tag }}.png"
+          if [ -f out/main.png ]; then
+            cp out/main.png "out/ammy-${{ matrix.tag }}.png"
+            SIZE=$(sips -g pixelWidth -g pixelHeight out/main.png | awk '/pixelWidth/ {w = $2} /pixelHeight/ {h = $2} END {print w "x" h}')
+            echo "picture: $SIZE, for a class that takes ${{ matrix.size }}" | tee -a out/device.txt
+            [ "$SIZE" = "${{ matrix.size }}" ] || echo "::warning::The picture is $SIZE, a size the App Store doesn't take for ${{ matrix.tag }}."
+          fi
           tail -5 out/receiver.log
           ls out
 
