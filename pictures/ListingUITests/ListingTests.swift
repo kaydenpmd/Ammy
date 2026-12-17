@@ -5,7 +5,7 @@ import XCTest
 /// listing-pictures.yml installs Ammy as a release is built and runs a receiver on the Mac for https://example.com, which the simulator reaches through the Mac's /etc/hosts. It passes in LISTING_SONG, the catalog ID of the song Ammy shows (Ammy/DemoSong.swift), LISTING_TITLE, that song's title, and LISTING_OUT, the folder for the pictures, each picture's accessibility tree and a log of every step.
 final class ListingTests: XCTestCase {
     private let environment = ProcessInfo.processInfo.environment
-    private var outDir: String { environment["LISTING_OUT"] ?? NSTemporaryDirectory() }
+    private var outDir: URL { URL(fileURLWithPath: environment["LISTING_OUT"] ?? NSTemporaryDirectory()) }
 
     private static let ammy = "com.local.ammy"
     private static let endpoint = "https://example.com/now-playing"
@@ -14,15 +14,11 @@ final class ListingTests: XCTestCase {
         continueAfterFailure = true
     }
 
-    private func write(_ text: String, to name: String) {
-        try? text.write(toFile: (outDir as NSString).appendingPathComponent(name), atomically: true, encoding: .utf8)
-    }
-
     /// Adds a line to log.txt, which every try and every test of the run adds to.
     private func log(_ line: String) {
         print("[listing] \(line)")
         let text = String(format: "%.3f ", Date().timeIntervalSince1970) + line + "\n"
-        let url = URL(fileURLWithPath: outDir).appendingPathComponent("log.txt")
+        let url = outDir.appendingPathComponent("log.txt")
         if let handle = try? FileHandle(forWritingTo: url) {
             handle.seekToEndOfFile()
             handle.write(Data(text.utf8))
@@ -36,8 +32,8 @@ final class ListingTests: XCTestCase {
     @MainActor
     private func capture(_ app: XCUIApplication, _ name: String) {
         let data = XCUIScreen.main.screenshot().pngRepresentation
-        try? data.write(to: URL(fileURLWithPath: outDir).appendingPathComponent(name + ".png"))
-        write(app.debugDescription, to: name + "__tree.txt")
+        try? data.write(to: outDir.appendingPathComponent(name + ".png"))
+        try? app.debugDescription.write(to: outDir.appendingPathComponent(name + "__tree.txt"), atomically: true, encoding: .utf8)
         log("picture \(name)")
     }
 
@@ -73,11 +69,15 @@ final class ListingTests: XCTestCase {
         return false
     }
 
-    /// On an iPad, chooses Full Screen Apps in Settings' Multitasking & Gestures, so Ammy fills the screen without the grip that a window has in its corner. It photographs Settings as it leaves it.
+    /// On an iPad, chooses Full Screen Apps in Settings' Multitasking & Gestures, so Ammy fills the screen without the grip that a window has in its corner. It photographs Settings as it leaves it, and closes it whatever happened.
     @MainActor
     func testFullScreenApps() {
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
         settings.launch()
+        defer {
+            capture(settings, "settings")
+            settings.terminate()
+        }
         let labeled = { (label: String) in settings.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch }
         // The row is in the sidebar, which a swipe in the middle of the screen doesn't scroll.
         let row = labeled("Multitasking & Gestures")
@@ -88,22 +88,18 @@ final class ListingTests: XCTestCase {
             swipes += 1
         }
         guard row.exists && row.isHittable else {
-            capture(settings, "settings")
             XCTFail("Settings has no Multitasking & Gestures row after \(swipes) swipes")
             return
         }
         row.tap()
         let fullScreen = labeled("Full Screen Apps")
         guard fullScreen.waitForExistence(timeout: 5) else {
-            capture(settings, "settings")
             XCTFail("Multitasking & Gestures has no Full Screen Apps")
             return
         }
         fullScreen.tap()
         Thread.sleep(forTimeInterval: 1)
         log("chose Full Screen Apps in Multitasking & Gestures")
-        capture(settings, "settings")
-        settings.terminate()
     }
 
     @MainActor
