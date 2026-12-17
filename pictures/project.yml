@@ -1,0 +1,51 @@
+name: AmmyListingPictures
+
+# The listing pictures' UI test and the empty app it belongs to. The test drives Ammy, which listing-pictures.yml installs as a release is built, by its bundle identifier. From the look audit's lab of Dec 16, 2026, on the look-audit branch.
+
+options:
+  bundleIdPrefix: com.local
+  deploymentTarget:
+    iOS: "26.0"
+
+targets:
+  Host:
+    type: application
+    platform: iOS
+    sources:
+      - path: Host
+    info:
+      path: Host/Info.plist
+      properties:
+        CFBundleDisplayName: Host
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        "UISupportedInterfaceOrientations~ipad":
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.ammypictures
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1,2"
+    scheme:
+      testTargets:
+        - ListingUITests
+
+  ListingUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: ListingUITests
+    dependencies:
+      - target: Host
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.ammypictures.uitests
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Host
+        TARGETED_DEVICE_FAMILY: "1,2"

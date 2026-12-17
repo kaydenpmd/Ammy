@@ -102,6 +102,15 @@ final class NowPlayingMonitor: ObservableObject {
         authorized = (status == .authorized)
         guard authorized else { running = false; return }
 
+        // The catalog's song in place of Music's, for pictures taken in the
+        // simulator, which has no Music app. DemoSong.swift says more.
+        if DemoSong.storeID != nil {
+            Task {
+                await DemoSong.load()
+                refresh()
+            }
+        }
+
         pollTimer?.invalidate()
         player.beginGeneratingPlaybackNotifications()
         let nc = NotificationCenter.default
@@ -119,6 +128,14 @@ final class NowPlayingMonitor: ObservableObject {
     }
 
     @objc func refresh() {
+        // See DemoSong.swift.
+        if let song = DemoSong.track {
+            isPlaying = true
+            track = song
+            artworkImage = DemoSong.image
+            return
+        }
+
         isPlaying = (player.playbackState == .playing)
 
         guard let item = player.nowPlayingItem else {

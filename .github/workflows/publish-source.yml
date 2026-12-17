@@ -39,6 +39,9 @@ on:
       - '**.md'
       - 'scripts/**'
       - 'source.config.json'
+      # The listing pictures' test and workflow, which change nothing in the app.
+      - 'pictures/**'
+      - '.github/workflows/listing-pictures.yml'
   # Kept so a release can still be forced by hand, for example to republish after
   # editing source.config.json, which paths-ignore deliberately excludes from
   # triggering one on its own.
