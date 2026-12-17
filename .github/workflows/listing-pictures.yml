@@ -1,6 +1,6 @@
 name: Listing pictures
 
-# Ammy's pictures for its listing, on apps.kaydenpmd.net and in AltStore and SideStore: the main screen while Ammy sends a song, one picture for each of the App Store's screenshot classes that a device running iOS 26 or iPadOS 26, Ammy's minimum, belongs to, in dark mode, with the status bar at Apple's own 9:41 (pictures/status_bar.sh). An iPad's shows the day the pictures are taken too. On a screen too short for the whole list above the Stop button, the list is scrolled to its end (pictures/ListingUITests/ListingTests.swift). Ammy is built as a release is built (build-ipa.yml). The song comes from Apple's catalog as the run goes (Ammy/DemoSong.swift), because the simulator has no Music app. A receiver on the runner answers at https://example.com/now-playing, which the simulator reaches through the runner's /etc/hosts. Run it after anything Ammy shows changes, and copy the pictures to the site in kaydenpmd/apps. It releases nothing.
+# Ammy's pictures for its listing, on apps.kaydenpmd.net and in AltStore and SideStore: the main screen while Ammy sends a song, one picture for each of the App Store's screenshot classes that a device running iOS 26 or iPadOS 26, Ammy's minimum, belongs to, in dark mode, with the status bar at Apple's own 9:41 (pictures/status_bar.sh). An iPad's shows the day the pictures are taken too. On a screen too short for the whole list above the Stop button, the list is dragged up until the large title folds into the bar (pictures/ListingUITests/ListingTests.swift). Ammy is built as a release is built (build-ipa.yml). The song comes from Apple's catalog as the run goes (Ammy/DemoSong.swift), because the simulator has no Music app. A receiver on the runner answers at https://example.com/now-playing, which the simulator reaches through the runner's /etc/hosts. Run it after anything Ammy shows changes, and copy the pictures to the site in kaydenpmd/apps. It releases nothing.
 #
 # From the look audit's lab of Dec 16, 2026, on the look-audit branch, which photographs every screen.
 
@@ -203,26 +203,35 @@ jobs:
             grep -q "' passed" "$2"
           }
           # A fresh install, as someone who just installed Ammy has, with Media & Apple Music allowed.
+          install_ammy() {
+            xcrun simctl install "$UDID" ammy-app/Ammy.app || echo "Ammy wasn't installed"
+            xcrun simctl privacy "$UDID" grant media-library com.local.ammy
+          }
+          # Ammy's log, copied before an uninstall takes it.
+          save_log() {
+            DATA=$(xcrun simctl get_app_container "$UDID" com.local.ammy data) && cp "$DATA/Documents/ammy.log" "$1"
+          }
           xcrun simctl keychain "$UDID" add-root-cert certs/ca.pem || echo "the certificate authority wasn't added"
-          xcrun simctl install "$UDID" ammy-app/Ammy.app || echo "Ammy wasn't installed"
-          xcrun simctl privacy "$UDID" grant media-library com.local.ammy
+          install_ammy
           # The iPad showed Ammy in a window, with a grip in its corner, until Full Screen Apps was chosen (run 49941084614).
           case "${{ matrix.tag }}" in ipad-*) run_test testFullScreenApps out/xcodebuild-settings.log ;; esac
           for attempt in 1 2 3; do
             # A launch that XCUITest loses fails the test at once, so only a pass ends the tries.
             run_test testMainScreen "out/xcodebuild-$attempt.log" && break
             xcrun simctl terminate "$UDID" com.local.ammy > /dev/null 2>&1
-            # In run 49941084614 the iPhone never asked about notifications, on either try, so Ammy waited for the answer and never sent. A restarted simulator asked in the look audit (run 49926508884), so each later try starts from one.
+            # In run 49941084614 the iPhone never asked about notifications, on either try, so Ammy waited for the answer and never sent. A restarted simulator asked in the look audit (run 49926508884), so each later try starts from one. In run 49964679992 the 11-inch iPad didn't ask on any of its three tries, restarts included, so each later try also installs Ammy again, which makes iOS ask again.
             if [ "$attempt" -lt 3 ]; then
+              save_log "out/ammy-try-$attempt.log"
+              xcrun simctl uninstall "$UDID" com.local.ammy
               echo "restarting the simulator"
               xcrun simctl shutdown "$UDID"
               xcrun simctl boot "$UDID"
               xcrun simctl bootstatus "$UDID" -b > /dev/null
               bash pictures/status_bar.sh "$UDID"
+              install_ammy
             fi
           done
-          DATA=$(xcrun simctl get_app_container "$UDID" com.local.ammy data)
-          cp "$DATA/Documents/ammy.log" out/ammy.log
+          save_log out/ammy.log
           if [ -f out/main.png ]; then
             cp out/main.png "out/ammy-${{ matrix.tag }}.png"
             SIZE=$(sips -g pixelWidth -g pixelHeight out/main.png | awk '/pixelWidth/ {w = $2} /pixelHeight/ {h = $2} END {print w "x" h}')
