@@ -1,6 +1,6 @@
 name: Listing lab
 
-# A second lab for the listing's pictures, Dec 17, 2026. It moves the runner's clock to the date and time Apple stages in its pictures, 9:41 AM on Wednesday, April 1, 2026 (pictures/demo_clock.sh), on iOS 27 and iOS 26, while Ammy sends to a receiver that answers with a certificate valid then (pictures/receiver_certs.sh), and photographs the Mac's menu bar meanwhile. On iOS 27 it also tries that date in simctl's status bar override, and photographs the iPhone Duo simulator's displays, switched with simctl io screenConfig, with Ammy built by Xcode 27. It releases nothing and runs only on the branch listing-lab.
+# A third lab for the listing's pictures, Dec 17, 2026: how to unfold the iPhone Duo simulator and photograph its inner display, with Ammy built by Xcode 27. Run 50000251579 photographed Ammy on the outer display, display 1 at 1398x2034, and found the inner one, display 3 at 2007x2853, black, because the simulator starts folded. Its step stopped at its first screenConfig command, for a display 0 that doesn't exist, because a step's shell runs with -e. This lab reads simctl's own help, the device type's profile and Simulator's Device menu, and tries each way to unfold. It releases nothing and runs only on the branch listing-lab.
 
 on:
   push:
@@ -11,7 +11,7 @@ env:
   HOST: example.com
 
 jobs:
-  ios27:
+  duo:
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
@@ -22,10 +22,7 @@ jobs:
       - name: Select Xcode
         run: |
           mkdir -p out
-          ls -d /Applications/Xcode*.app | tee out/xcodes.txt
-          # The newest release, by its number alone, so a beta or a release candidate is never chosen.
           X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -E '/Xcode_27(\.[0-9]+)*\.app$' | sort -V | tail -1 || true)
-          [ -n "$X" ] || X=/Applications/Xcode.app
           sudo xcode-select -s "$X"
           { echo "$X"; xcodebuild -version; sw_vers; } | tee out/machine.txt
 
@@ -37,157 +34,89 @@ jobs:
           xcodebuild -project Ammy.xcodeproj -scheme Ammy -configuration Release -sdk iphonesimulator -derivedDataPath build-sim \
             MARKETING_VERSION=2026.12.17-dev CURRENT_PROJECT_VERSION=$(git rev-list --count HEAD) \
             CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO > out/build.log 2>&1 || { grep -E "error|warning: " out/build.log | head -60; exit 1; }
-          grep -E "warning: " out/build.log | sort -u | head -40 || true
-          plutil -p build-sim/Build/Products/Release-iphonesimulator/Ammy.app/Info.plist | grep -E "DTSDKName|DTXcode\"|CFBundleShortVersionString|CFBundleVersion" | tee -a out/machine.txt
 
       - name: Start the receiver
         run: |
           set -euo pipefail
-          bash pictures/receiver_certs.sh certs "$HOST" | tee out/certs.txt
+          bash pictures/receiver_certs.sh certs "$HOST" > out/certs.txt
           printf '127.0.0.1 %s\n::1 %s\n' "$HOST" "$HOST" | sudo tee -a /etc/hosts
           sudo dscacheutil -flushcache
           sudo killall -HUP mDNSResponder || true
-          sudo nohup python3 pictures/receiver.py certs/server.pem certs/server.key "$PWD/out/receiver.log" 443 certs/demo.pem certs/demo.key > out/receiver-console.log 2>&1 &
+          sudo nohup python3 pictures/receiver.py certs/server.pem certs/server.key "$PWD/out/receiver.log" 443 > out/receiver-console.log 2>&1 &
           sleep 2
           echo "health: $(curl -sS --cacert certs/ca.pem "https://$HOST/health")" | tee -a out/certs.txt
 
-      - name: The iPad Pro's date on iOS 27
+      - name: Unfold iPhone Duo
         run: |
+          set +e
           set -uo pipefail
-          RUNTIME=$(xcrun simctl list runtimes -j | python3 -c '
-          import json, re, sys
-          rs = [r for r in json.load(sys.stdin)["runtimes"] if r["platform"] == "iOS" and r["isAvailable"] and r["version"].startswith("27.") and re.search(r"\.iOS-\d+-\d+$", r["identifier"])]
-          rs.sort(key=lambda r: [int(p) for p in r["version"].split(".") if p.isdigit()], reverse=True)
-          print(rs[0]["identifier"])')
-          TYPE=$(xcrun simctl list devicetypes -j | python3 -c 'import json, re, sys; print(sorted(t["identifier"] for t in json.load(sys.stdin)["devicetypes"] if re.fullmatch(r"iPad Pro 13-inch.*", t["name"]))[-1])')
-          U=$(xcrun simctl create "Lab iPad" "$TYPE" "$RUNTIME")
-          echo "iPad: $TYPE on $RUNTIME" | tee -a out/devices.txt
-          xcrun simctl bootstatus "$U" -b > /dev/null
-          xcrun simctl ui "$U" appearance dark
-          xcrun simctl keychain "$U" add-root-cert certs/ca.pem
-          bar() { xcrun simctl status_bar "$U" clear; xcrun simctl status_bar "$U" override --time "$1" --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState discharging --batteryLevel 100 2>&1 | tr '\n' ' '; }
-          shot() { sleep 4; xcrun simctl io "$U" screenshot "out/$1.png" > /dev/null 2>&1; }
-          echo "a: override 2026-04-01T09:41:00.000Z $(bar 2026-04-01T09:41:00.000Z)" | tee -a out/forms.txt; shot ipad27-a-override-apr1
-          echo "b: override 2026-06-09T09:41:00.000Z $(bar 2026-06-09T09:41:00.000Z)" | tee -a out/forms.txt; shot ipad27-b-override-jun9
-          echo "c: override 9:41 $(bar 9:41)" | tee -a out/forms.txt
-          xcrun simctl install "$U" build-sim/Build/Products/Release-iphonesimulator/Ammy.app
-          xcrun simctl privacy "$U" grant media-library com.local.ammy
-          xcrun simctl launch "$U" com.local.ammy -relay_endpoint "https://$HOST/now-playing" -demoStoreID "$SONG"
-          sleep 30
-          shot ipad27-c-ammy
-          bash pictures/demo_clock.sh set out/clock27.state | tee -a out/clock.txt
-          screencapture -x out/mac27-demo.png
-          echo "curl at the demo date: $(curl -sS --cacert certs/ca.pem "https://$HOST/health" 2>&1)" | tee -a out/clock.txt
-          shot ipad27-d-clock
-          sleep 40
-          shot ipad27-e-clock-40s
-          xcrun simctl openurl "$U" "https://$HOST/health"
-          sleep 6
-          shot ipad27-f-safari
-          bash pictures/demo_clock.sh restore out/clock27.state | tee -a out/clock.txt
-          screencapture -x out/mac27-after.png
-          xcrun simctl shutdown "$U"
-          tail -40 out/receiver.log
-
-      - name: iPhone Duo's displays
-        run: |
-          set -uo pipefail
+          TYPE=$(xcrun simctl list devicetypes -j | python3 -c 'import json, sys; print([t["identifier"] for t in json.load(sys.stdin)["devicetypes"] if "Duo" in t["name"]][0])')
+          BUNDLE=$(xcrun simctl list devicetypes -j | python3 -c 'import json, sys; print([t["bundlePath"] for t in json.load(sys.stdin)["devicetypes"] if "Duo" in t["name"]][0])')
+          echo "type: $TYPE, bundle: $BUNDLE" | tee out/duo.txt
+          find "$BUNDLE" -name '*.plist' | while read -r P; do echo "== $P"; plutil -p "$P"; done > out/duo-profile.txt 2>&1
           RUNTIME=$(xcrun simctl list runtimes -j | python3 -c '
           import json, sys
           rs = [r for r in json.load(sys.stdin)["runtimes"] if r["platform"] == "iOS" and r["isAvailable"] and r["version"].startswith("27.")]
           rs.sort(key=lambda r: [int(p) for p in r["version"].split(".") if p.isdigit()], reverse=True)
           print("\n".join(r["identifier"] for r in rs))')
-          TYPE=$(xcrun simctl list devicetypes -j | python3 -c 'import json, sys; print([t["identifier"] for t in json.load(sys.stdin)["devicetypes"] if "Duo" in t["name"]][0])')
           DUO=""
-          for R in $RUNTIME; do DUO=$(xcrun simctl create "Lab Duo" "$TYPE" "$R" 2>/dev/null) && { echo "Duo: $TYPE on $R" | tee -a out/devices.txt; break; }; done
-          [ -n "$DUO" ] || { echo "no iPhone Duo"; exit 0; }
+          for R in $RUNTIME; do DUO=$(xcrun simctl create "Lab Duo" "$TYPE" "$R" 2>/dev/null) && { echo "runtime: $R" | tee -a out/duo.txt; break; }; done
+          [ -n "$DUO" ] || { echo "no iPhone Duo"; exit 1; }
+          { xcrun simctl help; echo "== io"; xcrun simctl help io; echo "== ui"; xcrun simctl help ui; } > out/help.txt 2>&1
           xcrun simctl bootstatus "$DUO" -b > /dev/null
+          { echo "== screenConfig"; xcrun simctl io "$DUO" screenConfig; echo "== screenConfig --help"; xcrun simctl io "$DUO" screenConfig --help; echo "== ui device"; xcrun simctl ui "$DUO"; } >> out/help.txt 2>&1
+          grep -n -i -E "fold|hinge|posture|screenconfig|power|display" out/help.txt | head -80
           xcrun simctl ui "$DUO" appearance dark
           bash pictures/status_bar.sh "$DUO"
           xcrun simctl keychain "$DUO" add-root-cert certs/ca.pem
-          xcrun simctl io "$DUO" enumerate > out/duo-io-booted.txt 2>&1
-          cat out/duo-io-booted.txt
-          shots() {  # NAME
-            for D in default 0 1 2 3 internal external primary Internal-1 Internal-2; do
-              if [ "$D" = default ]; then A=""; else A="--display=$D"; fi
-              xcrun simctl io "$DUO" screenshot $A --mask=black "out/duo-$1-$D.png" > "out/duo-$1-$D.txt" 2>&1 || true
-            done
-          }
-          shots booted
           xcrun simctl install "$DUO" build-sim/Build/Products/Release-iphonesimulator/Ammy.app
           xcrun simctl privacy "$DUO" grant media-library com.local.ammy
           xcrun simctl launch "$DUO" com.local.ammy -relay_endpoint "https://$HOST/now-playing" -demoStoreID "$SONG"
           sleep 30
-          shots ammy
-          for D in 0 1 2 3 Internal-1 Internal-2; do
-            xcrun simctl io "$DUO" screenConfig --display=$D power off > "out/duo-power-$D-off.txt" 2>&1
-            echo "power off $D: $(tr '\n' ' ' < "out/duo-power-$D-off.txt")" | tee -a out/duo-power.txt
-            sleep 10
-            xcrun simctl io "$DUO" enumerate > "out/duo-io-$D-off.txt" 2>&1
-            shots "$D-off"
-            xcrun simctl io "$DUO" screenConfig --display=$D power on > "out/duo-power-$D-on.txt" 2>&1
-            echo "power on $D: $(tr '\n' ' ' < "out/duo-power-$D-on.txt")" | tee -a out/duo-power.txt
-            sleep 10
+          # macOS has no timeout command, so perl's alarm stands in for it.
+          limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          N=0
+          shots() {  # NAME
+            N=$((N + 1))
+            xcrun simctl io "$DUO" enumerate 2>&1 | grep -E "UUID|Display class|Power state|Default width|Default height|Port Identifier" > "out/duo-$N-$1-enumerate.txt"
+            for D in 1 3; do
+              limit 60 xcrun simctl io "$DUO" screenshot --display=$D --mask=black "out/duo-$N-$1-display$D.png" > "out/duo-$N-$1-display$D.txt" 2>&1
+            done
+            echo "$N $1: $(cat out/duo-$N-$1-display1.txt out/duo-$N-$1-display3.txt | grep -v 'Detected file type' | tr '\n' ' ')" | tee -a out/steps.txt
+          }
+          try() {  # NAME, then the command
+            local NAME=$1; shift
+            echo "$ $*" >> out/steps.txt
+            limit 60 "$@" >> out/steps.txt 2>&1
+            echo "exit $?" >> out/steps.txt
+            sleep 8
+            shots "$NAME"
+          }
+          shots folded
+          try power-off-1 xcrun simctl io "$DUO" screenConfig --display=1 power off
+          try power-on-3 xcrun simctl io "$DUO" screenConfig --display=3 power on
+          try power-on-1 xcrun simctl io "$DUO" screenConfig --display=1 power on
+          try power-off-3 xcrun simctl io "$DUO" screenConfig --display=3 power off
+          for W in "fold open" "unfold" "posture open" "posture flat" "hinge 180"; do
+            # shellcheck disable=SC2086
+            try "ui-${W// /-}" xcrun simctl ui "$DUO" $W
           done
-          xcrun simctl io "$DUO" enumerate > out/duo-io-end.txt 2>&1
-          shots end
+          # Simulator's Device menu, through System Events, in case unfolding is only there.
+          open "$(xcode-select -p)/Applications/Simulator.app" --args -CurrentDeviceUDID "$DUO"
+          sleep 20
+          screencapture -x out/mac-simulator.png
+          osascript -e 'tell application "System Events" to tell process "Simulator" to get name of every menu item of menu 1 of menu bar item "Device" of menu bar 1' > out/simulator-device-menu.txt 2>&1
+          osascript -e 'tell application "System Events" to tell process "Simulator" to get name of every menu bar item of menu bar 1' >> out/simulator-device-menu.txt 2>&1
+          cat out/simulator-device-menu.txt
+          for ITEM in "Unfold" "Open" "Unfold Device" "Fold"; do
+            try "menu-${ITEM// /-}" osascript -e "tell application \"System Events\" to tell process \"Simulator\" to click menu item \"$ITEM\" of menu 1 of menu bar item \"Device\" of menu bar 1"
+            screencapture -x "out/mac-after-${ITEM// /-}.png"
+          done
+          cat out/steps.txt
           ls -l out | tail -80
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: lab2-ios27
-          path: out
-
-  ios26:
-    runs-on: macos-26
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Start the receiver
-        run: |
-          set -euo pipefail
-          mkdir -p out
-          { xcodebuild -version; sw_vers; } | tee out/machine.txt
-          bash pictures/receiver_certs.sh certs "$HOST" | tee out/certs.txt
-          printf '127.0.0.1 %s\n::1 %s\n' "$HOST" "$HOST" | sudo tee -a /etc/hosts
-          sudo dscacheutil -flushcache
-          sudo killall -HUP mDNSResponder || true
-          sudo nohup python3 pictures/receiver.py certs/server.pem certs/server.key "$PWD/out/receiver.log" 443 certs/demo.pem certs/demo.key > out/receiver-console.log 2>&1 &
-          sleep 2
-          echo "health: $(curl -sS --cacert certs/ca.pem "https://$HOST/health")" | tee -a out/certs.txt
-
-      - name: The iPad Air's date on iOS 26
-        run: |
-          set -uo pipefail
-          RUNTIME=$(xcrun simctl list runtimes -j | python3 -c '
-          import json, re, sys
-          rs = [r for r in json.load(sys.stdin)["runtimes"] if r["platform"] == "iOS" and r["isAvailable"] and r["version"].startswith("26.") and re.search(r"\.iOS-\d+-\d+$", r["identifier"])]
-          rs.sort(key=lambda r: [int(p) for p in r["version"].split(".") if p.isdigit()], reverse=True)
-          print(rs[0]["identifier"])')
-          TYPE=$(xcrun simctl list devicetypes -j | python3 -c 'import json, sys; print([t["identifier"] for t in json.load(sys.stdin)["devicetypes"] if t["name"] == "iPad Air (3rd generation)"][0])')
-          U=$(xcrun simctl create "Lab iPad Air" "$TYPE" "$RUNTIME")
-          echo "iPad Air: $TYPE on $RUNTIME" | tee out/devices.txt
-          xcrun simctl bootstatus "$U" -b > /dev/null
-          xcrun simctl ui "$U" appearance dark
-          xcrun simctl keychain "$U" add-root-cert certs/ca.pem
-          bash pictures/status_bar.sh "$U"
-          shot() { sleep 4; xcrun simctl io "$U" screenshot "out/$1.png" > /dev/null 2>&1; }
-          shot ipad26-a
-          bash pictures/demo_clock.sh set out/clock26.state | tee -a out/clock.txt
-          screencapture -x out/mac26-demo.png
-          echo "curl at the demo date: $(curl -sS --cacert certs/ca.pem "https://$HOST/health" 2>&1)" | tee -a out/clock.txt
-          shot ipad26-b-clock
-          xcrun simctl openurl "$U" "https://$HOST/health"
-          sleep 6
-          shot ipad26-c-safari
-          bash pictures/demo_clock.sh restore out/clock26.state | tee -a out/clock.txt
-          screencapture -x out/mac26-after.png
-          tail -20 out/receiver.log
-
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: lab2-ios26
+          name: lab3-duo
           path: out
