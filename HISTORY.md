@@ -1418,3 +1418,5 @@ The owner's note of that day asked for the "same slide animation as apple music 
 ## Dec 17, 2026: the SE's picture as Ammy opens it
 
 Run 50129360232's picture for the iPhone SE shows the screen as Ammy opens it, with no scrolling, as the owner asked. History is above the Stop button, and the Version row is under it. The entry "Status first, Version on its own, the day's number and AppDrop from CI" said History would be under the button. That was wrong, because Version has had a section of its own at the foot of the screen since 273d420.
+
+The run's nine pictures went on the site in site commit eaa3e3b. Each shows 2026.12.17.1-dev in the Version row, because the run built Ammy from that release's tag. On the first attempt, GitHub found no runner for three of the jobs ("The job was not acquired by Runner of type hosted even after multiple attempts"), and the second attempt took them. The slide of 2026.12.17.2-dev needs no new pictures, because a still picture of the row looks the same.
