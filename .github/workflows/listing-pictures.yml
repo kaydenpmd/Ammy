@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # One for each display class in App Store Connect's screenshot specifications (developer.apple.com/help/app-store-connect/reference/screenshot-specifications, read Dec 16, 2026) that has a device running iOS 26 or iPadOS 26. The tag is the class, as Apple names it, and size is one of the sizes Apple takes for it. pattern finds the newest device of the class that the runner's iOS os can make. The iPhone with Home Button (large display), the 4-inch, the 3.5-inch and the iPad 12.9-inch classes have no device that runs iOS 26. iPhone Duo is left out: Ammy is built with Xcode 26, and iPhone Duo runs such a build in a compatibility area instead of its whole display, while Duo screenshots would mark Ammy as made for iPhone Duo.
+        # One for each display class in App Store Connect's screenshot specifications (developer.apple.com/help/app-store-connect/reference/screenshot-specifications, read Dec 16, 2026) that has a device running iOS 26 or iPadOS 26. The tag is the class, as Apple names it, and size is one of the sizes Apple takes for it. pattern finds the newest device of the class that the runner's iOS os can make. The iPhone with Home Button (large display), the 4-inch, the 3.5-inch and the iPad 12.9-inch classes have no device that runs iOS 26. iPhone Duo is left out, because a run can't unfold it. Its simulator starts folded, simctl has no command that unfolds it (run 50004899878), and SwiftUI Pro's resizability.md says folding in the simulator takes Simulator's Device Hub, by hand.
         include:
           - tag: iphone-dynamic-island-large
             pattern: 'iPhone \d+ Pro Max'

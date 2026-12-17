@@ -3,9 +3,11 @@ import XCTest
 /// Takes Ammy's pictures for its listing: the main screen while Ammy sends a song.
 ///
 /// listing-pictures.yml installs Ammy as a release is built and runs a receiver on the Mac for https://example.com, which the simulator reaches through the Mac's /etc/hosts. It passes in LISTING_SONG, the catalog ID of the song Ammy shows (Ammy/DemoSong.swift), LISTING_TITLE, that song's title, and LISTING_OUT, the folder for the pictures, each picture's accessibility tree and a log of every step. On an iPad it also passes LISTING_CLOCK, for the date in the status bar (withDemoClock).
+///
+/// Albums' pictures/ListingUITests/ListingTests.swift has the same log, capture, withDemoClock and testFullScreenApps, and Nuzzle's the same log and capture. A fix to one of them goes to all three.
 final class ListingTests: XCTestCase {
     private let environment = ProcessInfo.processInfo.environment
-    private var outDir: URL { URL(fileURLWithPath: environment["LISTING_OUT"] ?? NSTemporaryDirectory()) }
+    private var outDir: URL { environment["LISTING_OUT"].map { URL(filePath: $0) } ?? .temporaryDirectory }
 
     private static let ammy = "com.local.ammy"
     private static let endpoint = "https://example.com/now-playing"
@@ -17,11 +19,11 @@ final class ListingTests: XCTestCase {
     /// Adds a line to log.txt, which every try and every test of the run adds to.
     private func log(_ line: String) {
         print("[listing] \(line)")
-        let text = String(format: "%.3f ", Date().timeIntervalSince1970) + line + "\n"
-        let url = outDir.appendingPathComponent("log.txt")
+        let text = Date.now.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true)) + " " + line + "\n"
+        let url = outDir.appending(path: "log.txt")
         if let handle = try? FileHandle(forWritingTo: url) {
-            handle.seekToEndOfFile()
-            handle.write(Data(text.utf8))
+            _ = try? handle.seekToEnd()
+            try? handle.write(contentsOf: Data(text.utf8))
             try? handle.close()
         } else {
             try? text.write(to: url, atomically: true, encoding: .utf8)
@@ -32,8 +34,8 @@ final class ListingTests: XCTestCase {
     @MainActor
     private func capture(_ app: XCUIApplication, _ name: String) {
         let data = XCUIScreen.main.screenshot().pngRepresentation
-        try? data.write(to: outDir.appendingPathComponent(name + ".png"))
-        try? app.debugDescription.write(to: outDir.appendingPathComponent(name + "__tree.txt"), atomically: true, encoding: .utf8)
+        try? data.write(to: outDir.appending(path: name + ".png"))
+        try? app.debugDescription.write(to: outDir.appending(path: name + "__tree.txt"), atomically: true, encoding: .utf8)
         log("picture \(name)")
     }
 
@@ -42,7 +44,7 @@ final class ListingTests: XCTestCase {
     private func withDemoClock(_ body: () -> Void) {
         guard environment["LISTING_CLOCK"] != nil else { return body() }
         let files = FileManager.default
-        let file = { (name: String) in self.outDir.appendingPathComponent(name).path }
+        let file = { (name: String) in self.outDir.appending(path: name).path }
         files.createFile(atPath: file("clock-ready"), contents: nil)
         let start = ProcessInfo.processInfo.systemUptime
         while !files.fileExists(atPath: file("clock-set")), ProcessInfo.processInfo.systemUptime - start < 30 {
@@ -79,8 +81,8 @@ final class ListingTests: XCTestCase {
     @MainActor
     private func waitFor(_ app: XCUIApplication, _ predicate: NSPredicate, _ what: String, timeout: TimeInterval) -> Bool {
         let element = app.descendants(matching: .any).matching(predicate).firstMatch
-        let deadline = Date().addingTimeInterval(timeout)
-        while Date() < deadline {
+        let deadline = Date.now.addingTimeInterval(timeout)
+        while Date.now < deadline {
             if element.exists {
                 log("\(what): '\(element.label)'")
                 return true
