@@ -222,7 +222,7 @@ final class ScreenshotTests: XCTestCase {
         }
         app.terminate()
 
-        // The keyboard for the URL, then for the key, then a changed key, which brings Restart beside Stop. iOS leaves the keyboard out of a picture while a secure field has the focus, so the trees have the key's frames.
+        // The keyboard for the URL. Then, from a new launch, the keyboard for the key, then a changed key, which brings Restart beside Stop. On a phone the Key field is behind the bar while the URL's keyboard is up, because Status has been the first row above URL and Key since Dec 17, 2026. In run 50255664502 the tap meant for the Key field pressed Stop on the SE and the 17e, so the key is tapped from a page with no keyboard. iOS leaves the keyboard out of a picture while a secure field has the focus, so the trees have the key's frames.
         app = launch(endpoint: Self.sending)
         waitForStatus(app, "Connected")
         let url = app.textFields["URL"]
@@ -233,17 +233,26 @@ final class ScreenshotTests: XCTestCase {
         } else {
             log("no URL field")
         }
+        app.terminate()
+
+        app = launch(endpoint: Self.sending)
+        waitForStatus(app, "Connected")
         let key = app.secureTextFields["Key"]
         if key.waitForExistence(timeout: 5) {
             key.tap()
             Thread.sleep(forTimeInterval: 2)
             capture(app, "keyboard-key")
-            key.typeText("lab")
-            Thread.sleep(forTimeInterval: 1.5)
-            capture(app, "keyboard-key-changed")
-            key.typeText("\n")
-            Thread.sleep(forTimeInterval: 2)
-            capture(app, "changed")
+            // Typing into a field without the focus fails the whole test, and the screens after this one would go unphotographed.
+            if app.keyboards.firstMatch.exists {
+                key.typeText("lab")
+                Thread.sleep(forTimeInterval: 1.5)
+                capture(app, "keyboard-key-changed")
+                key.typeText("\n")
+                Thread.sleep(forTimeInterval: 2)
+                capture(app, "changed")
+            } else {
+                log("no keyboard after tapping the Key field")
+            }
         } else {
             log("no Key field")
         }

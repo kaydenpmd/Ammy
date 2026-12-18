@@ -2,7 +2,7 @@ name: Look audit
 
 # LAB (look-fixes-lab, Dec 18, 2026): the look-audit branch's lab on main with the audit's five fixes, to measure the fixes before they're released. It runs only on the look-fixes-lab branch, never on main, and releases nothing.
 #
-# It builds Ammy as build-ipa.yml builds a release. Main's DemoSong shows a song from Apple's catalog, because the simulator has no Music app, so the lab's LabSong isn't needed. Then it photographs Ammy's screens in dark mode in iOS 27 simulators: an iPhone SE (3rd generation), an iPhone 17e and an iPad Air 11. Apple's screens were photographed for the audit in runs 49926508884 and 49935368654, so this run leaves them out. A receiver on the runner, lab/receiver.py, answers Ammy's pushes as Issun does. The pictures, each screen's accessibility tree and the logs come back as one artifact per simulator.
+# It builds Ammy as build-ipa.yml builds a release. Main's DemoSong shows a song from Apple's catalog, because the simulator has no Music app, so the lab's LabSong isn't needed. Then it photographs Ammy's screens in dark mode in an iOS 27 simulator. Run 50255664502 photographed an iPhone SE (3rd generation), an iPhone 17e and an iPad Air 11. The iPad took every screen, and the phones stopped at the Key field before History, so this run photographs the SE again, the device the audit measured History's rows on. Apple's screens were photographed for the audit in runs 49926508884 and 49935368654, so this run leaves them out. A receiver on the runner, lab/receiver.py, answers Ammy's pushes as Issun does. The pictures, each screen's accessibility tree and the logs come back as one artifact per simulator.
 
 on:
   push:
@@ -22,12 +22,6 @@ jobs:
         include:
           - tag: se
             device: "iPhone SE (3rd generation)"
-            ammy: "dark"
-          - tag: 17e
-            device: "iPhone 17e"
-            ammy: "dark"
-          - tag: ipad
-            device: "iPad Air 11"
             ammy: "dark"
     runs-on: xcode-27
     timeout-minutes: 90
