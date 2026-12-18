@@ -20,9 +20,13 @@ struct LinkHistoryView: View {
     var body: some View {
         Group {
             if controller.events.entries.isEmpty {
+                // What's missing, under the symbol for recent items, as Files'
+                // empty Recents says "No Recents" under clock.fill (look audit
+                // of Dec 16, 2026, A4). Files' description says "will appear",
+                // and this one keeps the present tense of the Apple Style Guide.
                 ContentUnavailableView(
-                    "Nothing Yet",
-                    systemImage: "checkmark.circle",
+                    "No History",
+                    systemImage: "clock.fill",
                     description: Text("Interruptions and failures appear here.")
                 )
             } else {
@@ -37,7 +41,7 @@ struct LinkHistoryView: View {
                         // rounded top. The visible card then began at the second
                         // row, with square corners and a separator line along its
                         // top, under a gap the invisible row took up. The owner
-                        // called it weird on 24 Sept 2026. A header is above
+                        // called it weird on Sept 24, 2026. A header is above
                         // the card, so the card rounds its own corners, and the
                         // cell's corner mask, which flattened the picker when it
                         // was a zero-inset row, doesn't reach a header.
@@ -100,12 +104,6 @@ struct LinkHistoryView: View {
 private struct LinkEventRow: View {
     let entry: LinkEvent
 
-    /// The symbol's column grows with Dynamic Type as the symbol does. At a
-    /// fixed 18 pt, the symbol spilled onto the text at the larger sizes.
-    /// GUESS: 18 at the default size, the fixed width it had before. It isn't
-    /// measured against the three symbols.
-    @ScaledMetric(relativeTo: .body) private var symbolWidth: CGFloat = 18
-
     private var tint: Color {
         switch entry.kind {
         case .failed:      return .red
@@ -114,28 +112,31 @@ private struct LinkEventRow: View {
         }
     }
 
+    // A Label, so the list puts the symbol and the text where Files' and
+    // Settings' rows have theirs, with the list's own room above and below.
+    // The date is Subheadline, 4 pt under the summary, as the second line of
+    // Settings' rows is in Screen Time (look audit of Dec 16, 2026, A3,
+    // iOS 27.2 on the SE). No system value gives the 4.
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Image(systemName: entry.kind.symbol)
-                .foregroundStyle(tint)
-                .frame(width: symbolWidth)
-                // The row's label says the kind in words instead.
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 2) {
+        Label {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(entry.summary)
                 // Absolute rather than relative. "2 hours ago" reads well for
                 // the newest entry and badly for every other one, and the
                 // question here is usually whether something lines up with
                 // something else that happened.
                 Text(entry.at.formatted(date: .abbreviated, time: .shortened))
-                    .font(.footnote)
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
+        } icon: {
+            Image(systemName: entry.kind.symbol)
+                .foregroundStyle(tint)
+                // The row's label says the kind in words instead.
+                .accessibilityHidden(true)
         }
-        .padding(.vertical, 2)
         // One VoiceOver stop per entry, starting with its kind. On screen,
-        // only the symbol and its colour tell a failure from an interruption
+        // only the symbol and its color tell a failure from an interruption
         // with the same summary, such as Timed Out. The Now Playing row uses
         // the same pair of modifiers.
         .accessibilityElement(children: .combine)
