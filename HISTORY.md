@@ -1434,3 +1434,33 @@ At 15:56 the owner installed 2026.12.17.2-dev from the site's AppDrop link, in p
 ## Dec 17, 2026: Issun updates without asking
 
 The owner said that day that Claude can update the installed Issun without asking first: "i really don't care if you interrupt my superfluous discord status for 2 seconds instead of making me manually type yes every time claude". Issun 2026.12.17.2-dev went on the PC at 16:16:18, and the phone checked in at 16:16:31 with Ammy 2026.12.17.2-dev. Issun's HISTORY.md, "Updates without asking", has the install.
+
+## Dec 17, 2026: the slide both ways, its fades and the cross-fade under Reduce Motion
+
+At 16:28 that day the owner recorded Music again on their iPhone SE and sent the recording to the session: "i made sure to do everything with both the bar expanded and collapsed so you can see how the animation differs between widths. and i skipped with airpods instead of touching the pill so there's no added bounce interfering". The upload is 80.1 s long, 720x1280 H.264 at 1.92 px per pt. The original wasn't in iCloud Photos that evening, so the design library's `apple/ios-music-mini-player-song-change/` keeps the upload as `recording-2.mp4`, with the measurements, the scripts and the data.
+
+**What Music does.** The recording has 14 song changes with Reduce Motion off and 9 with it on, at both of the mini player's widths. The wide player is above the tab bar, and a scroll shrinks it into the narrow one, in the tab bar's row. Going back a song, the text slides the other way, in from the leading edge. At both widths it travels the whole width of its column, 185 pt in the wide player and 91 pt in the narrow one, on one spring, 44.5 rad/s damped at 0.80, which is `.spring(duration: 0.141, bounce: 0.2)`. The first recording's four changes had given 0.143 s. The column fades its text over its last 8 pt at each end, in a straight ramp that stays in place while the text moves through it. With Reduce Motion on, the text doesn't move, and the old and new lines cross-fade in place, ease-in-ease-out over about 0.235 s. In the narrow player a long title scrolls, as in the full-screen player. Going back, the cover changed 5 to 30 ms after the text set off, and going forward, 55 to 376 ms after, so the cover may wait for the next song's artwork.
+
+**A mistake in the entry before.** "The slide to the next song" says "Nothing fades", and the design library's notes said the column's clip is hard. Both recordings show the 8 pt fades. The first measurement divided the light on screen by the light the text would have had unclipped, and that ratio was too noisy to show a ramp. Magnified crops of the edges showed the fades, and a mask measured from light the text had at rest, where nothing masked it, gave straight ramps 8.1 to 9.6 pt wide. The design library's `INDEX.md` and the folder's "Mistakes found" say how to check an edge next time.
+
+**What Ammy does now.** 2026.12.17.4-dev, from c728306, went out at about 18:40.
+
+- `NowPlayingMonitor` publishes `steppedBack`, true when the new song's place in Music's queue, `indexOfNowPlayingItem`, is one before the old one's. Everything else counts as going forward: a skip, the end of a song, a new queue, and any change with no place in the queue. The log's line for each song gives its queue index.
+- `Track.edition` is the song's key with whether it's explicit. The row's lines take it as their identity, and `PresenceController` pushes at once when it changes, in place of comparing `explicit` beside the key.
+- The lines draw `shown`, which runs one update behind what's playing. SwiftUI takes a leaving view's transition from the last update that drew it, so the update that brings a new song first redraws the old lines with the new direction, and the next update swaps them. Drawn straight from the monitor, the old lines would leave the way the song before went whenever the direction turns around.
+- The column is masked by `FadedEdges`, with 8 pt straight fades, in place of `.clipped()`, and reaches 8 pt past the lines, so the text moves through both fades as Music's does. `MarqueeLine` uses `FadedEdges` for its own 20 pt fades. The mask cuts the text at its line box's top and bottom, as `.clipped()` did.
+- The spring is `.spring(duration: 0.141, bounce: 0.2)`, from the second recording's 13 tracked changes.
+- With Reduce Motion on, the lines change with `.opacity` on `easeInOut(duration: 0.235)`. In the background nothing animates, as before.
+
+**The checks.** /simplify's four angles went over the change, and so did SwiftUI Pro's rules for views, accessibility, data, performance, Swift, hygiene and API.
+
+- The passes moved the comparison to `Track.edition` in the monitor, the row and `PresenceController`, built the new `Track` once before the comparison, read `playing` from the lines, read `isExplicitItem` and `playbackStoreID` once, and renamed two things, `makeLines(for:)` and `content`.
+- The altitude pass found that the transition can read `steppedBack` from the monitor itself, which took out a second state, `slidesBack`, with its setter and an `onChange`.
+- The mask stays, because Music fades the text itself, and a cover drawn in the cell's color would stop matching wherever the background changes. The queue index is read on every refresh, so the stored place stays current when the queue changes around a song. `steppedBack` stays `@Published`, so the row's dependency on it is explicit.
+- SwiftUI Pro's rules turned the animation and the transition into `if` expressions and made `FadedEdges.leading` a `Double`. Its rules for one type per file and for helper methods that return `some View` stay set aside for `AmmyApp.swift`, as the review of Nov 27, 2026, decided. `Date()` stays in place of `Date.now`, because it has 33 uses across Ammy, and `ObservableObject` is outside this change.
+- Swift Concurrency Pro had nothing to check, because the change has no tasks and no `await`.
+- `build-ipa.yml` built the change in run 50189981050, from a branch, `slide-check`, with no warnings for the three files. Release run 50194048822 made 2026.12.17.4-dev and put it on the site's AppDrop link.
+
+**Not handled.** With repeat on and two songs in the queue, the wrap from the second song to the first looks like a step back, so Ammy slides it back. With shuffle on, whether `indexOfNowPlayingItem` follows the shuffled order isn't known, and the log's queue index will show it.
+
+**The phone.** The phone still runs 2026.12.17.2-dev. At 17:59:25 Issun logged a gap of 15 minutes, "the phone restarted, devup 77943s -> 693s". Ammy last ran at 17:44:00, so the phone restarted between 17:44 and 17:48, and Ammy started again at 17:59, on screen. Why the phone restarted isn't known yet.
