@@ -721,6 +721,15 @@ private struct NowPlayingRow: View {
     }
 }
 
+extension CGFloat {
+    /// The room between the two lines of a list row, such as a title and the
+    /// line under it, or a field's label and its value. It's the room between
+    /// the two lines of Settings' rows in Screen Time. Measured, since the
+    /// system exposes no value for it, in iOS 27.2 on the SE (look audit of
+    /// Dec 16, 2026).
+    static let rowLineGap: CGFloat = 4
+}
+
 /// Asks for Media & Apple Music access, at the top of the screen, for as long
 /// as Ammy doesn't have it. It replaced the Status section's "Media Access"
 /// row on Sept 24, 2026. A row reading "Not Granted" stated the problem one
@@ -735,12 +744,10 @@ private struct MediaAccessPrompt: View {
 
     var body: some View {
         Section {
-            // The list's own room above and below, and 4 pt between the lines,
-            // as Settings' two-line rows have in Screen Time (look audit of
-            // Dec 16, 2026, iOS 27.2 on the SE). No system value gives the 4.
-            // Until Dec 18, 2026, 2 pt more above and below made this row 4 pt
-            // taller than theirs.
-            VStack(alignment: .leading, spacing: 4) {
+            // The list's own room above and below, as Settings' two-line rows
+            // have. Until Dec 18, 2026, 2 pt more above and below made this
+            // row 4 pt taller than theirs (look audit of Dec 16, 2026, A2).
+            VStack(alignment: .leading, spacing: .rowLineGap) {
                 Text("Allow Access to Media & Apple Music")
                     .font(.headline)
                 Text(detail)
@@ -1132,9 +1139,6 @@ struct ContentView: View {
             // The visible label is hidden from VoiceOver and applied to the
             // field instead, so it is announced once as a labeled control
             // rather than twice as loose text.
-            // Measured: 4 pt between a field's label and its value, as between
-            // the two lines of Settings' rows in Screen Time (look audit of
-            // Dec 16, 2026, iOS 27.2 on the SE). No system value gives it.
             Section {
                 // The connection's state leads the address it's about, since
                 // Dec 17, 2026, as the owner asked: "move 'endpoint' card to
@@ -1152,7 +1156,7 @@ struct ContentView: View {
                     }
                 }
                 .animation(.default, value: controller.resolving)
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: .rowLineGap) {
                     Text("URL")
                         .accessibilityHidden(true)
                     TextField("Required", text: $controller.endpoint)
@@ -1161,7 +1165,7 @@ struct ContentView: View {
                         .keyboardType(.URL)
                         .accessibilityLabel("URL")
                 }
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: .rowLineGap) {
                     Text("Key")
                         .accessibilityHidden(true)
                     SecureField("Optional", text: $controller.key)
