@@ -183,8 +183,8 @@ mem=19MB state=background lpm=no thermal=fair appup=3554s devup=31067s
 ## Artwork
 
 1. **Catalog ID** (`store_id`), an exact lookup. It's the normal path.
-2. **JPEG from the phone** (`artwork_b64`), for tracks with no catalog ID. Issun caches it under a hash and serves it at `/art/<hash>.jpg`. It has never run on a device.
-3. **Fuzzy iTunes Search**, best effort, with a floor of 0.35 (`ArtMinScore`, locked by the owner). An `[art] weak match` line means the phone sent no store ID.
+2. **JPEG from the phone** (`artwork_b64`), for tracks with no catalog ID, and when the lookup by catalog ID fails. Issun caches it under a hash and serves it at `/art/<hash>.jpg`. It has run once, on Nov 15, 2026, when a lookup timed out (HISTORY.md, Dec 18, 2026).
+3. **Fuzzy iTunes Search**, best effort, with a floor of 0.35 (`ArtMinScore`, locked by the owner). An `[art] weak match` line means the phone didn't send a store ID. The search's last line in any log is from late August 2026, in relay.py's.
 
 The phone sends the JPEG once per track, and Issun reuses the file on disk. When `MPMediaItemArtwork.image(at:)` returns nil for a streamed song, `NowPlayingMonitor` tries the artwork's `bounds` size, then iTunes Lookup by store ID (device region, once per track, 60 s back-off, dropped if the song changed). A lookup that fails is tried again after the back-off, unless it answered 400, which ends the lookups for that song. That lookup is the only request Ammy makes to anything but the endpoint.
 
@@ -293,7 +293,7 @@ Issun is at `%LOCALAPPDATA%\Programs\Issun\Issun.exe`. It starts in the tray fro
 - the icon of build 296, with no drawn shadow, on the Home Screen in light, dark and tinted, and in AltStore or SideStore
 - the rest of build 296 (HISTORY.md, Dec 7, 2026): the scanner's close button and its Open Settings, VoiceOver's "Explicit", the Not Running notification, and `ammy.log` in the Files app
 - the bar's distance from the edge by touch, on a Face ID phone and the SE
-- the uploaded-JPEG artwork path
+- Discord's card with a cover from the phone. Issun used one once, on Nov 15, 2026, and nobody looked at the card
 - the review fixes of Nov 27, 2026, in build 274 (HISTORY.md, Nov 27 and 28), such as the question before Clear. The key's move to the Keychain works on the phone, because build 296's pushes carry the key
 
 ## Scanning a receiver's QR code
