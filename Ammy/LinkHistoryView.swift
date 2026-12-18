@@ -114,12 +114,11 @@ private struct LinkEventRow: View {
 
     // A Label, so the list puts the symbol and the text where Files' and
     // Settings' rows have theirs, with the list's own room above and below.
-    // The date is Subheadline, 4 pt under the summary, as the second line of
-    // Settings' rows is in Screen Time (look audit of Dec 16, 2026, A3,
-    // iOS 27.2 on the SE). No system value gives the 4.
+    // The date is Subheadline under the summary, as the second line of
+    // Settings' rows is in Screen Time (look audit of Dec 16, 2026, A3).
     var body: some View {
         Label {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: .rowLineGap) {
                 Text(entry.summary)
                 // Absolute rather than relative. "2 hours ago" reads well for
                 // the newest entry and badly for every other one, and the
