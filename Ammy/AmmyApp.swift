@@ -1470,9 +1470,14 @@ struct ContentView: View {
     /// app while someone typed used to start a session with half an address.
     /// With the Use HTTPS? alert up, it started one before the alert was
     /// answered.
+    ///
+    /// A cold launch calls it twice, from `.task` and from the change to
+    /// active, and `isRunning` is set only after `start()` has waited twice.
+    /// `starting` keeps the second call from writing that it starts a session
+    /// too, a line that went to log sharing for a start that didn't happen.
     @MainActor
     private func autoStartIfPossible() async {
-        guard !stoppedByUser, !controller.isRunning, canAutoStart,
+        guard !stoppedByUser, !controller.isRunning, !controller.starting, canAutoStart,
               !controller.configChanged else { return }
         LogFile.write("[app] starting a session by itself, with what the last Start saved")
         await controller.start()
