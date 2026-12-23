@@ -1319,7 +1319,7 @@ struct ContentView: View {
 
     // MARK: LAB (stop-frame-lab, Dec 22, 2026): never merged.
 
-    /// Which version of the bar to build, from the launch argument -labStopVariant, for testStopFrame in lab/. With Stop and Restart both showing, the accessibility tree gives Stop the width it has alone. 0 is main's bar. 1 has no animation for the split. 2 has no GlassEffectContainer. 3 gives Stop no glassEffectID. 4 widens both labels with .frame(maxWidth: .infinity) in place of .buttonSizing(.flexible). 5 gives Stop a new identity at the split, with .id(isEdited). 6 widens both buttons with .frame(maxWidth: .infinity) outside them, beside .buttonSizing(.flexible). 7 puts Stop in a geometryGroup(). 8 sets the container's spacing to 0.
+    /// Which version of the bar to build, from the launch argument -labStopVariant, for testStopFrame in lab/. With Stop and Restart both showing, the accessibility tree gives Stop the width it has alone. 0 is main's bar. 1 has no animation for the split. 2 has no GlassEffectContainer. 3 gives Stop no glassEffectID. 4 widens both labels with .frame(maxWidth: .infinity) in place of .buttonSizing(.flexible). 5 gives Stop a new identity at the split, with .id(isEdited). 6 widens both buttons with .frame(maxWidth: .infinity) outside them, beside .buttonSizing(.flexible). 7 puts Stop in a geometryGroup(). 8 sets the container's spacing to 0. The second round, on Dec 23, 2026, after the first found right frames only in 2 and 5: 9 gives each button an accessibilityRepresentation, a plain Button with the same label and action. 10 makes each button one element with .accessibilityElement(children: .ignore), with its label, the button trait and its action. 11 makes each button one element with .accessibilityElement(children: .combine).
     private static let labVariant = UserDefaults.standard.integer(forKey: "labStopVariant")
 
     @ViewBuilder
@@ -1399,6 +1399,29 @@ struct ContentView: View {
                 .controlSize(.large)
                 .buttonSizing(.flexible)
                 .geometryGroup()
+        case 9:
+            stopButton
+                .glassEffectID("secondary", in: glass)
+                .controlSize(.large)
+                .buttonSizing(.flexible)
+                .accessibilityRepresentation {
+                    Button("Stop") { stopSession() }
+                }
+        case 10:
+            stopButton
+                .glassEffectID("secondary", in: glass)
+                .controlSize(.large)
+                .buttonSizing(.flexible)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Stop")
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { stopSession() }
+        case 11:
+            stopButton
+                .glassEffectID("secondary", in: glass)
+                .controlSize(.large)
+                .buttonSizing(.flexible)
+                .accessibilityElement(children: .combine)
         default:
             stopButton
                 .glassEffectID("secondary", in: glass)
@@ -1421,18 +1444,22 @@ struct ContentView: View {
         }
     }
 
+    private func primaryAction() {
+        if controller.isRunning {
+            Task {
+                await controller.stop()
+                beginOrConfirm()
+            }
+            LogFile.write("[screen] Restart pressed")
+        } else {
+            beginOrConfirm()
+            LogFile.write("[screen] Start pressed")
+        }
+    }
+
     private var primaryButton: some View {
         Button {
-            if controller.isRunning {
-                Task {
-                    await controller.stop()
-                    beginOrConfirm()
-                }
-                LogFile.write("[screen] Restart pressed")
-            } else {
-                beginOrConfirm()
-                LogFile.write("[screen] Start pressed")
-            }
+            primaryAction()
         } label: {
             primaryLabel
         }
@@ -1452,6 +1479,27 @@ struct ContentView: View {
                 .buttonSizing(.flexible)
                 .disabled(!canAutoStart)
                 .frame(maxWidth: .infinity)
+        case 9:
+            primaryButton
+                .buttonSizing(.flexible)
+                .disabled(!canAutoStart)
+                .accessibilityRepresentation {
+                    Button(controller.isRunning ? "Restart" : "Start") { primaryAction() }
+                        .disabled(!canAutoStart)
+                }
+        case 10:
+            primaryButton
+                .buttonSizing(.flexible)
+                .disabled(!canAutoStart)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(controller.isRunning ? "Restart" : "Start")
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { primaryAction() }
+        case 11:
+            primaryButton
+                .buttonSizing(.flexible)
+                .disabled(!canAutoStart)
+                .accessibilityElement(children: .combine)
         default:
             primaryButton
                 .buttonSizing(.flexible)

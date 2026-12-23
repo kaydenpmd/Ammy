@@ -11,7 +11,7 @@ import XCTest
 ///
 /// Five more tests photograph the Apple screens that settle what the Dec 6, 2026, recheck left for the audit: `testSafariHistory` (History, its Clear and its empty list), `testFiles` (an empty Recents and Browse's rows), `testAccountForm` (Calendar's Add CalDAV Account), `testScreenTime` (a Week and Day control at the top of a pushed page) and `testWelcome` (first-run pages with iOS's own wide button).
 ///
-/// `testStopFrame` (stop-frame-lab, Dec 22, 2026) measures Stop's frame beside Restart in each of the nine versions of the bar that Ammy builds on that branch.
+/// `testStopFrame` (stop-frame-lab, Dec 22 and 23, 2026) measures Stop's frame beside Restart in main's bar and in five other versions of it, of the twelve that Ammy builds on that branch.
 ///
 /// The workflow runs each test once in dark mode and once in light, and says which in LAB_SUFFIX. It also runs a receiver on the Mac at https://localhost:8443 (lab/receiver.py) that answers as Issun does: 204 at /now-playing and 401 at /wrong-key/now-playing. Everything goes to LAB_OUT: a picture per step, each screen's accessibility tree, and a log of every step (seconds since 1970).
 final class ScreenshotTests: XCTestCase {
@@ -188,11 +188,21 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
-    /// LAB (stop-frame-lab, Dec 22, 2026): Stop's frame beside Restart in each version of the bar that Ammy builds for -labStopVariant (AmmyApp.swift, labVariant). Each launch sends a song and types into the Key field, which brings Restart beside Stop. Both frames are logged 0.5, 2 and 5 seconds after the typing and 2 seconds after Return, with a picture and the tree at 5 seconds and after Return. Variant 0, main's bar, then taps the middle of Restart's frame, and Ammy's log says which button took the tap.
+    /// LAB (stop-frame-lab, Dec 22 and 23, 2026): Stop's frame beside Restart in versions of the bar that Ammy builds for -labStopVariant (AmmyApp.swift, labVariant). Each launch sends a song and types into the Key field, which brings Restart beside Stop. Both frames are logged 0.5 and 2 seconds after the typing and 2 seconds after the keyboard goes down, with a picture and the tree at 2 seconds and after the keyboard goes down. Then the typing is deleted, which takes Restart away, and the frames are logged again, with the keyboard up and down. stop-frame-lab.yml records the screen meanwhile.
     @MainActor
     func testStopFrame() {
         logName = "stop-frame\(suffix).txt"
-        for variant in 0...8 {
+        // The second round, on Dec 23, 2026: main's bar, the two versions the first round found right frames in, and three new ones. On about one simulator in nine, iOS never asks about notifications and no session starts for minutes, which cost the first round its measurements of main's bar. So one launch first waits up to five minutes for a session, and the versions are measured after it.
+        let warmUp = XCUIApplication(bundleIdentifier: Self.ammy)
+        warmUp.launchArguments = ["-relay_endpoint", Self.sending, "-demoStoreID", Self.song, "-labStopVariant", "0"]
+        warmUp.launch()
+        _ = warmUp.wait(for: .runningForeground, timeout: 20)
+        log("warm-up: launched")
+        Thread.sleep(forTimeInterval: 2.5)
+        answerSystemQuestion(["Allow"], wait: 1)
+        waitForStatus(warmUp, "Connected", timeout: 300)
+        warmUp.terminate()
+        for variant in [0, 2, 5, 9, 10, 11] {
             let app = XCUIApplication(bundleIdentifier: Self.ammy)
             app.launchArguments = ["-relay_endpoint", Self.sending, "-demoStoreID", Self.song, "-labStopVariant", String(variant)]
             app.launch()
@@ -200,7 +210,7 @@ final class ScreenshotTests: XCTestCase {
             log("variant \(variant): launched with \(app.launchArguments)")
             Thread.sleep(forTimeInterval: 2.5)
             answerSystemQuestion(["Allow"], wait: 1)
-            waitForStatus(app, "Connected")
+            waitForStatus(app, "Connected", timeout: 60)
             logFrames(app, "variant \(variant) alone")
             let key = app.secureTextFields["Key"]
             guard key.waitForExistence(timeout: 5) else {
@@ -217,25 +227,31 @@ final class ScreenshotTests: XCTestCase {
                 continue
             }
             logFrames(app, "variant \(variant) alone, keyboard up")
+            // The recording is matched to these lines by their times.
+            log("variant \(variant): typing, which splits the bar")
             key.typeText("lab")
             Thread.sleep(forTimeInterval: 0.5)
             logFrames(app, "variant \(variant) split +0.5 s")
             Thread.sleep(forTimeInterval: 1.5)
             logFrames(app, "variant \(variant) split +2 s")
-            Thread.sleep(forTimeInterval: 3)
-            logFrames(app, "variant \(variant) split +5 s")
             capture(app, "v\(variant)-split-keyboard")
             key.typeText("\n")
             Thread.sleep(forTimeInterval: 2)
             logFrames(app, "variant \(variant) split, keyboard down")
             capture(app, "v\(variant)-split")
-            let restart = app.buttons["Restart"].firstMatch
-            if variant == 0 && restart.exists {
-                log("variant 0: tapping the middle of Restart's frame \(restart.frame), with Stop's at \(app.buttons["Stop"].firstMatch.frame)")
-                restart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-                Thread.sleep(forTimeInterval: 3)
-                logFrames(app, "variant 0 after the tap")
-                capture(app, "v0-after-tap")
+            // Back to the saved key, which takes Restart away again.
+            key.tap()
+            Thread.sleep(forTimeInterval: 2)
+            if app.keyboards.firstMatch.exists {
+                log("variant \(variant): deleting, which joins the bar")
+                key.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3))
+                Thread.sleep(forTimeInterval: 2)
+                logFrames(app, "variant \(variant) joined, keyboard up")
+                key.typeText("\n")
+                Thread.sleep(forTimeInterval: 2)
+                logFrames(app, "variant \(variant) joined, keyboard down")
+            } else {
+                log("variant \(variant): no keyboard after tapping the Key field again")
             }
             app.terminate()
         }
