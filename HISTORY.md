@@ -1590,3 +1590,7 @@ CLAUDE.md said iOS hadn't ended Ammy since build 181. The Everything session fou
 In the same days Issun logged eight restarts of the phone, each with `devup` going back, six of them between 17:44 on Dec 17 and 17:43 on Dec 18. Issun hasn't logged a gap since 2026.12.22-dev reached the phone at 19:54 on Dec 22.
 
 Analytics Data in the phone's Settings, searched for `2026-12-18-17`, `2026-12-18-18`, `2026-12-20-23` and `2026-12-21-15`, would show a report named after Ammy for a crash or a watchdog kill, and a JetsamEvent for a memory kill. A close from the app switcher leaves none.
+
+## Dec 23, 2026: a log sharing try's line before the background task ends
+
+Nuzzle's log sharing lab, run 51397475943, found that a try's line may be lost when the app leaves the screen. `sendIfDue` ended its background task as soon as `send()` returned, while the line still waited on LogFile's queue, and iOS suspends an app once its last background task ends. Since then, `sendIfDue` waits for `LogFile.waitUntilWritten()`, new in Ammy/LogFile.swift, before it ends the task. LogSharing.swift is the same file in Ammy, Albums and Nuzzle, and Nuzzle's HISTORY.md has the lab's details.
