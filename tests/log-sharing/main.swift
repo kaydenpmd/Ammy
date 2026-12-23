@@ -192,6 +192,7 @@ LogSharing.setAnswer(true, from: "in the tests")
 equal(LogSharing.answer, true, "the answer is saved")
 check(LogSharing.isWriting, "lines go to the outbox after a yes")
 eventually("a yes makes an outbox with the run's line") { lines(outbox).count == 1 }
+check(!LogSharing.takeTry(now: Date().addingTimeInterval(60), sinceLastSent: LogSharing.backgroundInterval), "a try from the background waits 6 hours from the yes")
 let first = lines(outbox).first ?? ""
 // fetch.py's RUN, with Python's \w as ASCII.
 let run = try! NSRegularExpression(pattern: "^==== [A-Za-z0-9_]+ ([A-Za-z0-9_.+-]{1,60})(?:, copy ([0-9a-f]{16}))?")
