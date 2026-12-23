@@ -128,8 +128,9 @@ enum LogSharing {
     /// first line, when there's none and shared lines should go to it, and
     /// none at all when they shouldn't. Turning the setting off deletes the
     /// outbox at once, and the log that waits too. LogFile calls this before
-    /// its first line, and the app calls it each time it comes to the front,
-    /// because the Settings app may have changed the setting meanwhile.
+    /// its first line, and `setAnswer` after each answer. Albums calls it
+    /// each time it comes to the front too, because its switch is in the
+    /// Settings app, which may have changed the setting meanwhile.
     static func apply() {
         guard !isExtension else { return }
         let writing = isWriting
