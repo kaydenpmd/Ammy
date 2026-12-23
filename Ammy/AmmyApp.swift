@@ -1052,9 +1052,7 @@ struct ContentView: View {
             // ScenePhase's own case names: active, inactive and background.
             LogFile.write("[app] \(phase)")
             // Log sharing sends when Ammy comes to the front and when it
-            // leaves the screen, at most once an hour. The Settings app may
-            // have changed its setting meanwhile.
-            if phase == .active { LogSharing.apply() }
+            // leaves the screen, at most once an hour.
             if phase != .inactive { LogSharing.sendIfDue() }
             if phase == .active {
                 SigningExpiry.log()
