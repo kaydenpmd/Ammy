@@ -39,6 +39,12 @@ struct AmmyApp: App {
         // ahead of this one.
         LogFile.write("[app] started")
         DeviceDiagnostics.start()
+        // LAB (log-sharing-lab): the lab's receiver, in place of
+        // logs.kaydenpmd.net, given with -labLogReceiver.
+        if let lab = UserDefaults.standard.string(forKey: "labLogReceiver") {
+            LogSharing.receiver = lab
+            LogFile.write("[lab] log sharing sends to \(lab, privacy: .public)")
+        }
     }
 
     var body: some Scene {

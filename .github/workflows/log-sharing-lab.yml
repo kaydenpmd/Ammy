@@ -1,0 +1,196 @@
+name: Log sharing lab
+
+# LAB (log-sharing-lab, Dec 23, 2026): never merged. Photographs Ammy's Log Sharing page, as it comes up after an install, and the switch Share Log with Developer above Version at the foot of Ammy's screen, in dark mode, on an iPhone SE, an iPhone Pro and an iPad, for the owner. Ammy is built from this branch, which is the log-sharing branch with -labLogReceiver, so Ammy sends its log to the receiver on the runner (pictures/receiver.py) in place of logs.kaydenpmd.net. pictures/ListingUITests/LogSharingTests.swift presses Share with Developer on one fresh install, and on another presses Don't Share and then turns the switch on. This copies what Ammy kept after each: ammy.log, the outbox, the log that waits and its settings. The steps up to the pictures are listing-pictures.yml's.
+
+on:
+  push:
+    branches: [log-sharing-lab]
+  workflow_dispatch:
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-ipa.yml
+
+  photograph:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tag: iphone-home-button-medium
+            pattern: 'iPhone SE \(3rd generation\)'
+          - tag: iphone-dynamic-island-medium
+            pattern: 'iPhone \d+ Pro'
+          - tag: ipad-air-11
+            pattern: 'iPad Air 11.*'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      # "Don't Chart" by Cardi B, the song of Ammy's listing pictures.
+      SONG: "6812477308"
+      # The address of the PC in Issun's own pictures, as in listing-pictures.yml.
+      HOST: issun-pc.example-tailnet.ts.net
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # The newest release, never a beta or a release candidate.
+      - name: Select Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          bash .github/select-xcode.sh 27
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Create and boot the simulator
+        id: sim
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          # The runner's iOS 27 runtimes, newest first. A runtime made for one device, such as iOS-27-2-iPhone19-4, is left out, as in look-audit.yml.
+          runtimes() {
+            xcrun simctl list runtimes -j | OS=27 python3 -c '
+          import json, os, re, sys
+          rs = [r for r in json.load(sys.stdin)["runtimes"] if r["platform"] == "iOS" and r["isAvailable"] and r["version"].split(".")[0] == os.environ["OS"] and re.search(r"\.iOS-\d+-\d+$", r["identifier"])]
+          rs.sort(key=lambda r: [int(p) for p in r["version"].split(".") if p.isdigit()], reverse=True)
+          print("\n".join(r["identifier"] for r in rs))'
+          }
+          RUNTIMES=$(runtimes)
+          if [ -z "$RUNTIMES" ]; then
+            # Without one, the Xcode chosen above downloads its own.
+            echo "no iOS 27 runtime, so $(xcode-select -p) downloads one"
+            xcodebuild -downloadPlatform iOS
+            RUNTIMES=$(runtimes)
+          fi
+          xcrun simctl list runtimes > out/runtimes.txt
+          xcrun simctl list devicetypes -j > out/devicetypes.json
+          # Newest first, by the numbers in the name, until one can be made on a runtime.
+          TYPES=$(PATTERN='${{ matrix.pattern }}' python3 -c '
+          import json, os, re
+          ts = [t for t in json.load(open("out/devicetypes.json"))["devicetypes"] if re.fullmatch(os.environ["PATTERN"], t["name"])]
+          ts.sort(key=lambda t: [int(n) for n in re.findall(r"\d+", t["name"])], reverse=True)
+          print("\n".join(t["identifier"] for t in ts))')
+          UDID=""
+          for RUNTIME in $RUNTIMES; do
+            for TYPE in $TYPES; do
+              if UDID=$(xcrun simctl create "Log sharing ${{ matrix.tag }}" "$TYPE" "$RUNTIME" 2>/dev/null); then break 2; fi
+              UDID=""
+            done
+          done
+          [ -n "$UDID" ] || { echo "no device matching '${{ matrix.pattern }}' can be made on iOS 27"; cat out/runtimes.txt; exit 1; }
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          # bootstatus -b boots the device first.
+          for attempt in 1 2 3; do
+            if xcrun simctl bootstatus "$UDID" -b; then break; fi
+            sleep 10
+          done
+          xcrun simctl ui "$UDID" appearance dark
+          { echo "device type: $TYPE"; echo "runtime: $RUNTIME"; echo "UI test built and run with:"; xcodebuild -version; } > out/device.txt
+          bash pictures/status_bar.sh "$UDID" >> out/device.txt
+          cat out/device.txt
+
+      # A certificate for the address from a certificate authority made here, which the simulator trusts as a root, valid both today and on the date demo_clock.sh moves the clock to (pictures/receiver_certs.sh). The runner's /etc/hosts sends the address to the receiver, on port 443 so the address has no port in it.
+      - name: Start the receiver
+        run: |
+          set -euo pipefail
+          bash pictures/receiver_certs.sh certs "$HOST" | tee -a out/device.txt
+          printf '127.0.0.1 %s\n::1 %s\n' "$HOST" "$HOST" | sudo tee -a /etc/hosts
+          sudo dscacheutil -flushcache
+          sudo killall -HUP mDNSResponder || true
+          dscacheutil -q host -a name "$HOST" | tee out/resolve.txt
+          sudo nohup python3 pictures/receiver.py certs/server.pem certs/server.key "$PWD/out/receiver.log" 443 > out/receiver-console.log 2>&1 &
+          sleep 2
+          echo "health: $(curl -sS --cacert certs/ca.pem "https://$HOST/health")"
+
+      - name: Build the UI test
+        run: |
+          cd pictures
+          xcodegen generate
+          xcodebuild build-for-testing \
+            -project AmmyListingPictures.xcodeproj -scheme Host \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath dd \
+            CODE_SIGNING_ALLOWED=NO > ../out/build.log 2>&1 || {
+              grep -E -B3 -A12 "error:" ../out/build.log | head -250
+              tail -5 ../out/build.log
+              exit 1
+            }
+          grep -E "warning:|BUILD" ../out/build.log | sort -u | tail -40
+
+      # build-ipa.yml uploads the simulator build as a bare zip, with archive: false, and such an artifact is named after its file, .zip included (look-audit run 49919462557).
+      - uses: actions/download-artifact@v7
+        with:
+          name: ${{ needs.build.outputs.name }}-simulator.zip
+          path: ammy-download
+
+      # download-artifact may unpack the zip or keep it. Either way Ammy.app ends up in ammy-app, with its program marked executable again.
+      - name: Unpack Ammy
+        run: |
+          set -euo pipefail
+          mkdir -p ammy-app
+          ZIP=$(find ammy-download -name '*.zip' -print -quit)
+          if [ -n "$ZIP" ]; then ditto -x -k "$ZIP" ammy-app; else ditto ammy-download ammy-app; fi
+          EXE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' ammy-app/Ammy.app/Info.plist)
+          chmod +x "ammy-app/Ammy.app/$EXE"
+          { echo "Ammy: ${{ needs.build.outputs.name }}, built by build-ipa.yml with:"; plutil -p ammy-app/Ammy.app/Info.plist | grep -E "DTSDKName|DTXcode\"|DTPlatformVersion|CFBundleVersion|CFBundleShortVersionString|GitCommit"; } | tee -a out/device.txt
+
+      - name: Photograph
+        env:
+          UDID: ${{ steps.sim.outputs.udid }}
+        run: |
+          # A test that fails still leaves its pictures and logs, so nothing here stops the step.
+          set +e
+          set -uo pipefail
+          # run_test LOG CLASS/TEST runs one test in one xcodebuild.
+          run_test() {
+            TEST_RUNNER_LISTING_OUT="$PWD/out" TEST_RUNNER_LISTING_HOST="$HOST" TEST_RUNNER_LISTING_SONG="$SONG" xcodebuild test-without-building \
+              -project pictures/AmmyListingPictures.xcodeproj -scheme Host \
+              -destination "id=$UDID" \
+              -derivedDataPath pictures/dd \
+              "-only-testing:ListingUITests/$2" \
+              CODE_SIGNING_ALLOWED=NO > "$1" 2>&1 || echo "xcodebuild exited $?"
+            grep -E "Test Case|error:" "$1" | tail -10
+          }
+          # A fresh install, as someone who just installed Ammy has, with Media & Apple Music allowed.
+          install_ammy() {
+            xcrun simctl install "$UDID" ammy-app/Ammy.app || echo "Ammy wasn't installed"
+            xcrun simctl privacy "$UDID" grant media-library com.local.ammy
+          }
+          # What Ammy kept, copied into out/NAME before an uninstall takes it.
+          save() {
+            mkdir -p "out/$1"
+            DATA=$(xcrun simctl get_app_container "$UDID" com.local.ammy data) || { echo "no container for Ammy"; return; }
+            cp "$DATA/Documents/ammy.log" "out/$1/" || true
+            ls -la "$DATA/Library/Application Support/" > "out/$1/application-support.txt" 2>&1
+            cp "$DATA/Library/Application Support/"log-*.txt "out/$1/" 2>/dev/null || echo "no log-*.txt in $1"
+            plutil -p "$DATA/Library/Preferences/com.local.ammy.plist" > "out/$1/defaults.txt" 2>&1
+          }
+          xcrun simctl keychain "$UDID" add-root-cert certs/ca.pem || echo "the certificate authority wasn't added"
+          case "${{ matrix.tag }}" in ipad-*)
+            # Full Screen Apps first, as for the listing, so Ammy fills the screen.
+            run_test out/xcodebuild-full-screen.log ListingTests/testFullScreenApps
+            ;;
+          esac
+          install_ammy
+          run_test out/xcodebuild-share.log LogSharingTests/testShare
+          save share
+          xcrun simctl terminate "$UDID" com.local.ammy > /dev/null 2>&1
+          xcrun simctl uninstall "$UDID" com.local.ammy
+          install_ammy
+          run_test out/xcodebuild-dont-share.log LogSharingTests/testDontShare
+          save dont-share
+          echo "--- the receiver"
+          tail -20 out/receiver.log
+          ls -R out | head -100
+          for f in out/shared-log-*.txt; do [ -f "$f" ] && { echo "--- $f"; head -40 "$f"; }; done
+          [ -f out/page.png ] || { echo "::error::No picture of the page."; exit 1; }
+          [ -f out/switch-on.png ] && [ -f out/switch-off.png ] || { echo "::error::No picture of the switch."; exit 1; }
+          # One log from each test: Share with Developer's, and the switch's.
+          [ -f out/shared-log-2.txt ] || { echo "::error::The receiver got fewer than two logs."; exit 1; }
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: log-sharing-${{ matrix.tag }}
+          path: out

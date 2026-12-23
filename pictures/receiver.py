@@ -1,6 +1,7 @@
 """A receiver for the listing pictures' simulators (listing-pictures.yml). It answers Ammy's pushes as a receiver does, at the address the pictures show, https://issun-pc.example-tailnet.ts.net/now-playing, which the runner's /etc/hosts sends here:
 
 - POST /now-playing answers 204.
+- POST /ammy/ios, a log that Ammy shares, answers 204 and keeps the log beside LOG as shared-log-N.txt, with its headers in shared-log-N-headers.txt. LAB (log-sharing-lab, Dec 23, 2026).
 - GET /health answers "ok".
 - Anything else answers 404.
 
@@ -11,6 +12,7 @@ Usage: python3 receiver.py CERT KEY LOG PORT
 
 import http.server
 import json
+import os
 import socket
 import ssl
 import sys
@@ -43,6 +45,16 @@ class Receiver(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        if self.path == "/ammy/ios":
+            folder = os.path.dirname(os.path.abspath(LOG))
+            count = len([name for name in os.listdir(folder) if name.startswith("shared-log-") and name.endswith("-headers.txt")]) + 1
+            with open(os.path.join(folder, f"shared-log-{count}.txt"), "wb") as log:
+                log.write(body)
+            with open(os.path.join(folder, f"shared-log-{count}-headers.txt"), "w", encoding="utf-8") as headers:
+                headers.write(str(self.headers))
+            note(f"POST {self.path} {len(body)} bytes, a shared log, kept as shared-log-{count}.txt")
+            self.answer(204)
+            return
         try:
             push = json.loads(body)
             fields = {key: push[key] for key in ("title", "artist", "explicit", "playing", "seq", "app_version") if key in push}
