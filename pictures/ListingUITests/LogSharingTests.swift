@@ -107,9 +107,16 @@ final class LogSharingTests: XCTestCase {
     @MainActor
     private func showSwitch(_ app: XCUIApplication) -> XCUIElement? {
         let toggle = app.switches["Share Log with Developer"].firstMatch
-        guard toggle.waitForExistence(timeout: 10) else {
+        // A list makes a row only when it comes on screen. On the SE the last
+        // section starts below the bar, so swipe until the switch is made.
+        var swipes = 0
+        while !toggle.waitForExistence(timeout: swipes == 0 ? 10 : 2) && swipes < 6 {
+            app.swipeUp()
+            swipes += 1
+        }
+        guard toggle.exists else {
             capture(app, "no-switch")
-            XCTFail("Ammy's screen has no Share Log with Developer")
+            XCTFail("Ammy's screen has no Share Log with Developer after \(swipes) swipes")
             return nil
         }
         // The bar's top is Stop's, or Start's while nothing is sending.
@@ -118,8 +125,7 @@ final class LogSharingTests: XCTestCase {
             let start = app.buttons["Start"].firstMatch
             return stop.exists ? stop.frame.minY : start.exists ? start.frame.minY : app.windows.firstMatch.frame.maxY
         }
-        var swipes = 0
-        while toggle.frame.maxY > barTop() - 8 && swipes < 5 {
+        while toggle.frame.maxY > barTop() - 8 && swipes < 10 {
             app.swipeUp()
             swipes += 1
         }
