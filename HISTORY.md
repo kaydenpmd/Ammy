@@ -1594,3 +1594,11 @@ Analytics Data in the phone's Settings, searched for `2026-12-18-17`, `2026-12-1
 ## Dec 23, 2026: a log sharing try's line before the background task ends
 
 Nuzzle's log sharing lab, run 51397475943, found that a try's line may be lost when the app leaves the screen. `sendIfDue` ended its background task as soon as `send()` returned, while the line still waited on LogFile's queue, and iOS suspends an app once its last background task ends. Since then, `sendIfDue` waits for `LogFile.waitUntilWritten()`, new in Ammy/LogFile.swift, before it ends the task. LogSharing.swift is the same file in Ammy, Albums and Nuzzle, and Nuzzle's HISTORY.md has the lab's details.
+
+## Dec 23, 2026: log sharing's lab
+
+The log sharing lab, branch log-sharing-lab-2 at 925ca0f, run 51410519879, photographed the Log Sharing page and the switch Share Log with Developer on an iPhone SE (3rd generation), an iPhone 18 Pro and an iPad Air 11-inch (M4), iOS 27.2, in dark mode. It has the change above. Ammy sent its log to the lab's own receiver on the runner, at issun-pc.example-tailnet.ts.net, which the runner's hosts file gives the address 127.0.0.1. On one fresh install, Share with Developer turned the switch on. On another, Don't Share left it off until the test turned it on.
+
+When Ammy left the screen, each of the six runs logged "[logs] sent 1 KB" within 1.5 s, and the receiver kept each log. A log had the run's first line, with the copy's number, then Ammy's `[push]`, `[app]` and `[notifications]` lines. None had a song, an address, a catalog ID or the key. On the iPhone 18 Pro, the switch and Version show above Stop without scrolling. On the SE, they show once the page scrolls, as Version alone did.
+
+In the SE's Share with Developer run, iOS refused each of Ammy's four notices for a silence with UNErrorDomain 2003, "Repository could not save notification. Source is not authorized.", from 7 s after Ammy logged that notifications were allowed. The other five runs had no such line.
