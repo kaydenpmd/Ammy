@@ -63,6 +63,10 @@ struct PushDiagnostics: Sendable {
     /// nothing else can give, since a suspended or killed app reports nothing.
     var previousTail: [String]?
     var previousAlive: String?
+    /// When iOS stops opening this copy, from its provisioning profile
+    /// (`SigningExpiry`). Nil where there is none, as in the simulator, and
+    /// then left out of the push. Issun logs each new date.
+    var signingExpires: Date?
 
     var dictionary: [String: Any] {
         var d = keepAlive.dictionary
@@ -87,6 +91,8 @@ struct PushDiagnostics: Sendable {
         }
         if let previousTail { d["prev_tail"] = previousTail }
         if let previousAlive { d["prev_alive"] = previousAlive }
+        // In UTC, as "2026-12-30T01:53:12Z", the form of the journal's stamps.
+        if let signingExpires { d["signing_expires"] = signingExpires.formatted(.iso8601) }
         return d
     }
 }
@@ -213,7 +219,8 @@ enum DeviceDiagnostics {
             totalPushFailures: totalPushFailures,
             secondsOffline: offline,
             previousTail: previousRunPending?.tail,
-            previousAlive: previousRunPending?.lastAlive
+            previousAlive: previousRunPending?.lastAlive,
+            signingExpires: SigningExpiry.date
         )
     }
 

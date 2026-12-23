@@ -38,6 +38,7 @@ struct AmmyApp: App {
         // The log file's first line, which says what is running, goes in
         // ahead of this one.
         LogFile.write("[app] started")
+        SigningExpiry.log()
         DeviceDiagnostics.start()
     }
 
@@ -895,6 +896,15 @@ struct ContentView: View {
     /// now; the view only decides that the bar depends on the pair.
     private var isEdited: Bool { controller.isRunning && controller.configChanged }
 
+    /// Which of the bar's buttons show, and Start's title, for the glass row
+    /// and for its copy for VoiceOver, which have to match. Stop shows while a
+    /// session runs. Start shows while none does, and Restart while edited.
+    private var showsStop: Bool { controller.isRunning }
+    private var showsPrimary: Bool { !controller.isRunning || isEdited }
+    private var primaryTitle: LocalizedStringResource { controller.isRunning ? "Restart" : "Start" }
+    /// The room between the bar's two buttons, in the glass row and its copy.
+    private static let buttonGap: CGFloat = 8
+
     /// A key is optional. Ammy will post to something that doesn't ask
     /// for one, so only the address is required before starting.
     private var canAutoStart: Bool {
@@ -1037,6 +1047,7 @@ struct ContentView: View {
             // ScenePhase's own case names: active, inactive and background.
             LogFile.write("[app] \(phase)")
             if phase == .active {
+                SigningExpiry.log()
                 controller.appDidBecomeActive()
                 // Coming back from Settings with access newly granted: the
                 // monitor only asks again while it isn't running, so this
@@ -1287,11 +1298,9 @@ struct ContentView: View {
             // Measured: Apple leaves 8pt between the Music/News tab bar
             // and its detached search button. Glass ends at x=566, next
             // glass begins at x=584 in a 2x screenshot.
-            HStack(spacing: 8) {
-                if controller.isRunning {
-                    Button {
-                        stopSession()
-                    } label: {
+            HStack(spacing: Self.buttonGap) {
+                if showsStop {
+                    Button(action: stopSession) {
                         // Medium, as an alert's Cancel is. Start and Restart
                         // are Semibold, as an alert's preferred button and
                         // iOS's own wide Continue are. Measured from the ink
@@ -1306,22 +1315,9 @@ struct ContentView: View {
                     .buttonSizing(.flexible)
                 }
 
-                if !controller.isRunning || isEdited {
-                    Button {
-                        if controller.isRunning {
-                            // Restart: drop the old session first so the
-                            // new endpoint is what actually gets used.
-                            Task {
-                                await controller.stop()
-                                beginOrConfirm()
-                            }
-                            LogFile.write("[screen] Restart pressed")
-                        } else {
-                            beginOrConfirm()
-                            LogFile.write("[screen] Start pressed")
-                        }
-                    } label: {
-                        Text(controller.isRunning ? "Restart" : "Start")
+                if showsPrimary {
+                    Button(action: primaryAction) {
+                        Text(primaryTitle)
                             .fontWeight(.semibold)
                             // The glass morphs; the word does not. Label
                             // changes never interpolate, so this fades
@@ -1335,6 +1331,21 @@ struct ContentView: View {
                     .disabled(!canAutoStart)
                 }
             }
+        }
+        // VoiceOver reads a copy of the buttons behind the bar instead of the
+        // glass buttons. Inside the GlassEffectContainer, the accessibility
+        // tree kept Stop at the width it has alone once Restart appeared
+        // beside it, so VoiceOver's focus on Stop took in both buttons. The
+        // copy's frames are the drawn buttons' in every state, measured in
+        // iOS 27.2 simulators on Dec 23, 2026 (HISTORY.md, that date), and
+        // the glass and its morph stay as they are. The copy draws nothing
+        // and takes no touches.
+        .accessibilityHidden(true)
+        .background {
+            accessibleButtons
+                .buttonStyle(.plain)
+                .foregroundStyle(.clear)
+                .allowsHitTesting(false)
         }
         // In a regular-width window, as on an iPad, the buttons are no wider
         // than iOS's own wide Continue there, and centered. A compact window
@@ -1366,6 +1377,42 @@ struct ContentView: View {
         .padding(.top)
         .padding(.bottom, keyboardUp ? Self.keyboardGap : Self.edgeGap - bottomSafeArea)
         .padding(.horizontal, keyboardUp ? Self.keyboardSideGap : Self.sideGap)
+    }
+
+    /// The bar's buttons for VoiceOver, each filling its half, with the glass
+    /// buttons' labels and actions.
+    private var accessibleButtons: some View {
+        HStack(spacing: Self.buttonGap) {
+            if showsStop {
+                Button(action: stopSession) {
+                    Text("Stop")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+            if showsPrimary {
+                Button(action: primaryAction) {
+                    Text(primaryTitle)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .disabled(!canAutoStart)
+            }
+        }
+    }
+
+    /// Start, or Restart while edited.
+    private func primaryAction() {
+        if controller.isRunning {
+            // Restart: drop the old session first so the new endpoint is
+            // what actually gets used.
+            Task {
+                await controller.stop()
+                beginOrConfirm()
+            }
+            LogFile.write("[screen] Restart pressed")
+        } else {
+            beginOrConfirm()
+            LogFile.write("[screen] Start pressed")
+        }
     }
 
     @MainActor
