@@ -159,7 +159,7 @@ extension LogSharing {
         asksFirst: false,
         text: "To help improve Ammy, this version automatically shares its log with the developer. Names, songs, addresses and file locations are taken out first. You can change this in Settings.",
         numbersItsCopy: true,
-        folder: .applicationSupportDirectory,
-        defaultsSuite: nil
+        folder: { .applicationSupportDirectory },
+        defaultsSuite: { nil }
     )
 }

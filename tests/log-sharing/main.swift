@@ -156,7 +156,7 @@ print("LogSharing")
 let outbox = LogSharing.outbox
 let waiting = LogSharing.waiting
 let manager = FileManager.default
-try? manager.createDirectory(at: LogSharing.app.folder, withIntermediateDirectories: true)
+try? manager.createDirectory(at: LogSharing.app.folder(), withIntermediateDirectories: true)
 UserDefaults.standard.removeObject(forKey: LogSharing.settingKey)
 UserDefaults.standard.removeObject(forKey: "LogSharingLastTry")
 
