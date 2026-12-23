@@ -1,0 +1,32 @@
+# Lab: SigningExpiry.swift, the file Ammy, Albums and Nuzzle share, run on
+# Linux against profiles signed as Apple signs them. Never merged.
+name: Signing expiry lab
+
+on:
+  push:
+    branches: [signing-expiry-lab]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Sign the lab's profiles
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout out/key.pem -out out/cert.pem -days 2 -subj "/CN=Lab Signer"
+          for name in profile no-expiry; do
+            file=$([ "$name" = profile ] && echo embedded || echo "$name")
+            openssl cms -sign -nodetach -binary -outform DER -in "lab/signing/$name.plist" \
+              -signer out/cert.pem -inkey out/key.pem -out "out/$file.mobileprovision"
+          done
+          ls -l out
+          openssl asn1parse -inform DER -in out/embedded.mobileprovision | head -12
+      - name: Build
+        run: |
+          swift --version
+          swiftc -swift-version 5 -o out/signing-test Ammy/SigningExpiry.swift lab/signing/Stubs.swift lab/signing/main.swift
+      - name: Test
+        run: TZ=UTC out/signing-test out

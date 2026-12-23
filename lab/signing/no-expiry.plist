@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>AppIDName</key>
+	<string>Ammy</string>
+	<key>CreationDate</key>
+	<date>2026-12-23T01:53:12Z</date>
+	<key>Entitlements</key>
+	<dict>
+		<key>application-identifier</key>
+		<string>ABCDE12345.com.local.ammy</string>
+		<key>get-task-allow</key>
+		<true/>
+	</dict>
+	<key>Name</key>
+	<string>iOS Team Provisioning Profile: com.local.ammy</string>
+	<key>TimeToLive</key>
+	<integer>7</integer>
+	<key>Version</key>
+	<integer>1</integer>
+</dict>
+</plist>
