@@ -721,9 +721,18 @@ private struct NowPlayingRow: View {
     }
 }
 
+extension CGFloat {
+    /// The room between the two lines of a list row, such as a title and the
+    /// line under it, or a field's label and its value. It's the room between
+    /// the two lines of Settings' rows in Screen Time. Measured, since the
+    /// system exposes no value for it, in iOS 27.2 on the SE (look audit of
+    /// Dec 16, 2026).
+    static let rowLineGap: CGFloat = 4
+}
+
 /// Asks for Media & Apple Music access, at the top of the screen, for as long
 /// as Ammy doesn't have it. It replaced the Status section's "Media Access"
-/// row on 24 Sept 2026. A row reading "Not Granted" stated the problem one
+/// row on Sept 24, 2026. A row reading "Not Granted" stated the problem one
 /// section down, and offered no way to fix it. With access granted this isn't
 /// shown at all.
 ///
@@ -735,14 +744,16 @@ private struct MediaAccessPrompt: View {
 
     var body: some View {
         Section {
-            VStack(alignment: .leading, spacing: 4) {
+            // The list's own room above and below, as Settings' two-line rows
+            // have. Until Dec 22, 2026, 2 pt more above and below made this
+            // row 4 pt taller than theirs (look audit of Dec 16, 2026, A2).
+            VStack(alignment: .leading, spacing: .rowLineGap) {
                 Text("Allow Access to Media & Apple Music")
                     .font(.headline)
                 Text(detail)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
-            .padding(.vertical, 2)
 
             switch monitor.access {
             // Never asked: the system's own question is the right one to show.
@@ -782,6 +793,7 @@ private struct MediaAccessPrompt: View {
 struct ContentView: View {
     @EnvironmentObject private var controller: PresenceController
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     /// The person pressed Stop, so coming back to the app must not undo that.
     /// Cleared by the next Start. Nothing else sets it. A session that ended
     /// by failure is exactly the one reopening the app should restart.
@@ -870,6 +882,13 @@ struct ContentView: View {
     /// suggestions strip counted. Measured on iOS 27.0, as above; 21 until
     /// build 208.
     private static let keyboardGap: CGFloat = 10
+
+    /// The buttons' widest in a regular-width window, as on an iPad, where the
+    /// gaps above would make them 744 pt: iOS's own wide Continue, 326 pt on
+    /// the iPad. Measured, since the system exposes no value for it, from
+    /// News' welcome sheet in iOS 27.2 on an iPad Air 11 (look audit of Dec 16,
+    /// 2026, A5). Apple's button was seen only in that sheet, 624 pt wide.
+    private static let regularWidth: CGFloat = 326
 
     /// The fields no longer match what is actually being sent, and there is a
     /// session for that to matter to. Both halves are the controller's to know
@@ -1120,9 +1139,6 @@ struct ContentView: View {
             // The visible label is hidden from VoiceOver and applied to the
             // field instead, so it is announced once as a labeled control
             // rather than twice as loose text.
-            // GUESS: spacing 4 between a field's label and its value. No
-            // source; it was picked to look right when these rows were
-            // stacked and has never been checked against anything.
             Section {
                 // The connection's state leads the address it's about, since
                 // Dec 17, 2026, as the owner asked: "move 'endpoint' card to
@@ -1140,7 +1156,7 @@ struct ContentView: View {
                     }
                 }
                 .animation(.default, value: controller.resolving)
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: .rowLineGap) {
                     Text("URL")
                         .accessibilityHidden(true)
                     TextField("Required", text: $controller.endpoint)
@@ -1149,7 +1165,7 @@ struct ContentView: View {
                         .keyboardType(.URL)
                         .accessibilityLabel("URL")
                 }
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: .rowLineGap) {
                     Text("Key")
                         .accessibilityHidden(true)
                     SecureField("Optional", text: $controller.key)
@@ -1263,7 +1279,7 @@ struct ContentView: View {
         // would fix that one and break the split, which matters more.
         // GUESS: 8. The container's spacing is the *blend threshold*,
         // how close two glass surfaces must be before they merge into
-        // one another. That governs behaviour mid-transition, so it
+        // one another. That governs behavior mid-transition, so it
         // cannot be measured from a screenshot. Matched to the layout
         // gap below because the published examples set the two equal;
         // that is convention, not evidence. Tune by watching the split.
@@ -1276,6 +1292,11 @@ struct ContentView: View {
                     Button {
                         stopSession()
                     } label: {
+                        // Medium, as an alert's Cancel is. Start and Restart
+                        // are Semibold, as an alert's preferred button and
+                        // iOS's own wide Continue are. Measured from the ink
+                        // of iOS 27.2's pictures in the look audit of Dec 16,
+                        // 2026 (design library, audits/ammy-2026-12-16, A1).
                         Text("Stop")
                             .fontWeight(.medium)
                     }
@@ -1301,7 +1322,7 @@ struct ContentView: View {
                         }
                     } label: {
                         Text(controller.isRunning ? "Restart" : "Start")
-                            .fontWeight(.medium)
+                            .fontWeight(.semibold)
                             // The glass morphs; the word does not. Label
                             // changes never interpolate, so this fades
                             // the text while the pill morphs underneath.
@@ -1315,6 +1336,10 @@ struct ContentView: View {
                 }
             }
         }
+        // In a regular-width window, as on an iPad, the buttons are no wider
+        // than iOS's own wide Continue there, and centered. A compact window
+        // keeps the width the gaps below give.
+        .frame(maxWidth: horizontalSizeClass == .regular ? Self.regularWidth : nil)
         // .animation(value:) rather than withAnimation, because one of
         // the triggers is a TextField binding writing straight to the
         // controller, so there is no call site here to wrap.
@@ -1324,7 +1349,7 @@ struct ContentView: View {
         // completely), so treat it as an upper bound rather than a
         // target; if this reads slow, shorten it.
         // Duration measured. The bounce is SwiftUI's snappy spring, 0.15 in
-        // SwiftUI's interface, the value guessed here before 7 Dec 2026.
+        // SwiftUI's interface, the value guessed here before Dec 7, 2026.
         .animation(.snappy(duration: 0.4), value: controller.isRunning)
         .animation(.snappy(duration: 0.4), value: isEdited)
         // The gap above the buttons is SwiftUI's own padding. The gap below them
