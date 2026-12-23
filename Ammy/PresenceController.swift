@@ -178,7 +178,7 @@ final class PresenceController: ObservableObject {
     private var notifyRegardless = false
 
     /// A start() is in progress; see the guard at its top.
-    private var starting = false
+    private(set) var starting = false
 
     func suppressNextPopup() {
         notifyRegardless = true
