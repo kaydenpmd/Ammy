@@ -124,7 +124,9 @@ jobs:
           # A test that fails still leaves its pictures and logs, so nothing here stops the step.
           set +e
           set -uo pipefail
-          # One pass from a fresh install, with the access to Media & Apple Music granted, so the only system question is the one about notifications.
+          # The versions of the bar to measure, AmmyApp.swift's labVariant. The third round, on Dec 23, 2026: main's bar and three that leave the drawn bar as it is.
+          VARIANTS="0,12,13,14"
+          # One pass from a fresh install, with the access to Media & Apple Music granted, so the only system question is the one about notifications. measure TRY VARIANTS.
           measure() {
             xcrun simctl ui "$UDID" appearance dark
             xcrun simctl uninstall "$UDID" com.local.ammy
@@ -139,7 +141,7 @@ jobs:
             RECORDER=$!
             for i in $(seq 100); do grep -q "Recording started" "out/recorder-$1.log" && break; sleep 0.1; done
             python3 -c 'import time; print(f"{time.time():.3f} recording started")' > "out/recording-$1.txt"
-            TEST_RUNNER_LAB_OUT="$PWD/out" TEST_RUNNER_LAB_SUFFIX="-dark" xcodebuild test-without-building \
+            TEST_RUNNER_LAB_VARIANTS="$2" TEST_RUNNER_LAB_OUT="$PWD/out" TEST_RUNNER_LAB_SUFFIX="-dark" xcodebuild test-without-building \
               -project lab/AmmyLookLab.xcodeproj -scheme Host \
               -destination "id=$UDID" \
               -derivedDataPath lab/dd \
@@ -156,17 +158,19 @@ jobs:
             DATA=$(xcrun simctl get_app_container "$UDID" com.local.ammy data)
             cp "$DATA/Documents/ammy.log" "out/ammy-$1.log"
           }
-          measure 1
-          # On about one simulator in nine, iOS never asks about notifications, so no session starts (look-audit.yml on look-fixes-lab). The test waits five minutes for one, and if any version still didn't connect, a restarted simulator gets one more try.
-          if grep -q "didn't read 'Connected'" out/stop-frame-dark.txt; then
-            echo "no notifications question; restarting the simulator and trying once more"
+          measure 1 "$VARIANTS"
+          # A version without its last line gets one more try on a restarted simulator. On about one simulator in nine, iOS never asks about notifications, so no session starts (look-audit.yml on look-fixes-lab), and on Dec 23, 2026, XCUITest failed to end Ammy after version 9 on the iPad, which ended the test.
+          MISSING=$(for v in ${VARIANTS//,/ }; do grep -q "variant $v joined, keyboard down" out/stop-frame-dark.txt || printf '%s,' "$v"; done)
+          MISSING=${MISSING%,}
+          if [ -n "$MISSING" ]; then
+            echo "not measured: $MISSING; restarting the simulator and trying those once more"
             mkdir -p out/first-try
             mv out/stop-frame-dark.txt out/*-dark.png out/*-dark__tree.txt out/first-try/ 2>/dev/null
             xcrun simctl shutdown "$UDID"
             xcrun simctl boot "$UDID"
             xcrun simctl bootstatus "$UDID" -b > /dev/null
             xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
-            measure 2
+            measure 2 "$MISSING"
           fi
           grep -E "variant|warm-up|Endpoint" out/stop-frame-dark.txt
           grep -E "Stop pressed|Restart pressed" out/ammy-*.log

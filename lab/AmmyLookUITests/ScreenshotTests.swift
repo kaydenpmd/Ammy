@@ -183,7 +183,7 @@ final class ScreenshotTests: XCTestCase {
         for label in ["Stop", "Restart", "Start"] {
             let button = app.buttons[label].firstMatch
             if button.exists {
-                log("\(when): \(label) \(button.frame) hittable \(button.isHittable)")
+                log("\(when): \(label) \(button.frame) hittable \(button.isHittable) enabled \(button.isEnabled)")
             }
         }
     }
@@ -202,7 +202,9 @@ final class ScreenshotTests: XCTestCase {
         answerSystemQuestion(["Allow"], wait: 1)
         waitForStatus(warmUp, "Connected", timeout: 300)
         warmUp.terminate()
-        for variant in [0, 2, 5, 9, 10, 11] {
+        // The versions come from stop-frame-lab.yml, which runs any that went unmeasured once more.
+        let variants = (ProcessInfo.processInfo.environment["LAB_VARIANTS"] ?? "0").split(separator: ",").compactMap { Int($0) }
+        for variant in variants {
             let app = XCUIApplication(bundleIdentifier: Self.ammy)
             app.launchArguments = ["-relay_endpoint", Self.sending, "-demoStoreID", Self.song, "-labStopVariant", String(variant)]
             app.launch()
@@ -250,6 +252,16 @@ final class ScreenshotTests: XCTestCase {
                 key.typeText("\n")
                 Thread.sleep(forTimeInterval: 2)
                 logFrames(app, "variant \(variant) joined, keyboard down")
+                // A tap on Stop's frame still reaches the glass button, which ammy.log says with "Stop pressed".
+                let stop = app.buttons["Stop"].firstMatch
+                if stop.exists, stop.isHittable {
+                    log("variant \(variant): tapping Stop")
+                    stop.tap()
+                    Thread.sleep(forTimeInterval: 2)
+                    logFrames(app, "variant \(variant) after tapping Stop")
+                } else {
+                    log("variant \(variant): Stop can't be tapped, exists \(stop.exists)")
+                }
             } else {
                 log("variant \(variant): no keyboard after tapping the Key field again")
             }

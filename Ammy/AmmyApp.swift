@@ -1319,7 +1319,7 @@ struct ContentView: View {
 
     // MARK: LAB (stop-frame-lab, Dec 22, 2026): never merged.
 
-    /// Which version of the bar to build, from the launch argument -labStopVariant, for testStopFrame in lab/. With Stop and Restart both showing, the accessibility tree gives Stop the width it has alone. 0 is main's bar. 1 has no animation for the split. 2 has no GlassEffectContainer. 3 gives Stop no glassEffectID. 4 widens both labels with .frame(maxWidth: .infinity) in place of .buttonSizing(.flexible). 5 gives Stop a new identity at the split, with .id(isEdited). 6 widens both buttons with .frame(maxWidth: .infinity) outside them, beside .buttonSizing(.flexible). 7 puts Stop in a geometryGroup(). 8 sets the container's spacing to 0. The second round, on Dec 23, 2026, after the first found right frames only in 2 and 5: 9 gives each button an accessibilityRepresentation, a plain Button with the same label and action. 10 makes each button one element with .accessibilityElement(children: .ignore), with its label, the button trait and its action. 11 makes each button one element with .accessibilityElement(children: .combine).
+    /// Which version of the bar to build, from the launch argument -labStopVariant, for testStopFrame in lab/. With Stop and Restart both showing, the accessibility tree gives Stop the width it has alone. 0 is main's bar. 1 has no animation for the split. 2 has no GlassEffectContainer. 3 gives Stop no glassEffectID. 4 widens both labels with .frame(maxWidth: .infinity) in place of .buttonSizing(.flexible). 5 gives Stop a new identity at the split, with .id(isEdited). 6 widens both buttons with .frame(maxWidth: .infinity) outside them, beside .buttonSizing(.flexible). 7 puts Stop in a geometryGroup(). 8 sets the container's spacing to 0. The second round, on Dec 23, 2026, after the first found right frames only in 2 and 5: 9 gives each button an accessibilityRepresentation, a plain Button with the same label and action. 10 makes each button one element with .accessibilityElement(children: .ignore), with its label, the button trait and its action. 11 makes each button one element with .accessibilityElement(children: .combine). The third round, on Dec 23, 2026, after 9 kept the wrong frame on the iPad and the recording showed 2 losing the glass morph and 5 blurring Stop's label: 12 gives the container an accessibilityRepresentation, plain buttons in an HStack. 13 hides the glass buttons from VoiceOver and draws nothing more, with plain buttons in clear text behind the bar for VoiceOver to read. 14 is 13 with the plain buttons taking no touches.
     private static let labVariant = UserDefaults.standard.integer(forKey: "labStopVariant")
 
     @ViewBuilder
@@ -1331,9 +1331,60 @@ struct ContentView: View {
             GlassEffectContainer(spacing: 0) {
                 barButtons
             }
+        case 12:
+            GlassEffectContainer(spacing: 8) {
+                barButtons
+            }
+            .accessibilityRepresentation {
+                accessibleBar
+            }
+        case 13:
+            GlassEffectContainer(spacing: 8) {
+                barButtons
+            }
+            .accessibilityHidden(true)
+            .background {
+                accessibleBar
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.clear)
+            }
+        case 14:
+            GlassEffectContainer(spacing: 8) {
+                barButtons
+            }
+            .accessibilityHidden(true)
+            .background {
+                accessibleBar
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.clear)
+                    .allowsHitTesting(false)
+            }
         default:
             GlassEffectContainer(spacing: 8) {
                 barButtons
+            }
+        }
+    }
+
+    /// The bar as plain buttons, each filling its half, with the same labels and actions, which VoiceOver reads in 12, 13 and 14.
+    private var accessibleBar: some View {
+        HStack(spacing: 8) {
+            if controller.isRunning {
+                Button {
+                    stopSession()
+                } label: {
+                    Text("Stop")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+            if !controller.isRunning || isEdited {
+                Button {
+                    primaryAction()
+                } label: {
+                    Text(controller.isRunning ? "Restart" : "Start")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .disabled(!canAutoStart)
             }
         }
     }
