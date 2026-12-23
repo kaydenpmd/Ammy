@@ -1283,59 +1283,8 @@ struct ContentView: View {
         // cannot be measured from a screenshot. Matched to the layout
         // gap below because the published examples set the two equal;
         // that is convention, not evidence. Tune by watching the split.
-        GlassEffectContainer(spacing: 8) {
-            // Measured: Apple leaves 8pt between the Music/News tab bar
-            // and its detached search button. Glass ends at x=566, next
-            // glass begins at x=584 in a 2x screenshot.
-            HStack(spacing: 8) {
-                if controller.isRunning {
-                    Button {
-                        stopSession()
-                    } label: {
-                        // Medium, as an alert's Cancel is. Start and Restart
-                        // are Semibold, as an alert's preferred button and
-                        // iOS's own wide Continue are. Measured from the ink
-                        // of iOS 27.2's pictures in the look audit of Dec 16,
-                        // 2026 (design library, audits/ammy-2026-12-16, A1).
-                        Text("Stop")
-                            .fontWeight(.medium)
-                    }
-                    .buttonStyle(.glass)
-                    .glassEffectID("secondary", in: glass)
-                    .controlSize(.large)
-                    .buttonSizing(.flexible)
-                }
-
-                if !controller.isRunning || isEdited {
-                    Button {
-                        if controller.isRunning {
-                            // Restart: drop the old session first so the
-                            // new endpoint is what actually gets used.
-                            Task {
-                                await controller.stop()
-                                beginOrConfirm()
-                            }
-                            LogFile.write("[screen] Restart pressed")
-                        } else {
-                            beginOrConfirm()
-                            LogFile.write("[screen] Start pressed")
-                        }
-                    } label: {
-                        Text(controller.isRunning ? "Restart" : "Start")
-                            .fontWeight(.semibold)
-                            // The glass morphs; the word does not. Label
-                            // changes never interpolate, so this fades
-                            // the text while the pill morphs underneath.
-                            .contentTransition(.opacity)
-                    }
-                    .buttonStyle(.glassProminent)
-                    .glassEffectID("primary", in: glass)
-                    .controlSize(.large)
-                    .buttonSizing(.flexible)
-                    .disabled(!canAutoStart)
-                }
-            }
-        }
+        // LAB (stop-frame-lab, Dec 22, 2026): one of nine versions of the bar, below.
+        barContainer
         // In a regular-width window, as on an iPad, the buttons are no wider
         // than iOS's own wide Continue there, and centered. A compact window
         // keeps the width the gaps below give.
@@ -1351,7 +1300,7 @@ struct ContentView: View {
         // Duration measured. The bounce is SwiftUI's snappy spring, 0.15 in
         // SwiftUI's interface, the value guessed here before Dec 7, 2026.
         .animation(.snappy(duration: 0.4), value: controller.isRunning)
-        .animation(.snappy(duration: 0.4), value: isEdited)
+        .animation(Self.labVariant == 1 ? nil : .snappy(duration: 0.4), value: isEdited)
         // The gap above the buttons is SwiftUI's own padding. The gap below them
         // targets `edgeGap` from the true screen edge on every device.
         // This subtracts whatever `bottomSafeArea` already provides, so
@@ -1366,6 +1315,148 @@ struct ContentView: View {
         .padding(.top)
         .padding(.bottom, keyboardUp ? Self.keyboardGap : Self.edgeGap - bottomSafeArea)
         .padding(.horizontal, keyboardUp ? Self.keyboardSideGap : Self.sideGap)
+    }
+
+    // MARK: LAB (stop-frame-lab, Dec 22, 2026): never merged.
+
+    /// Which version of the bar to build, from the launch argument -labStopVariant, for testStopFrame in lab/. With Stop and Restart both showing, the accessibility tree gives Stop the width it has alone. 0 is main's bar. 1 has no animation for the split. 2 has no GlassEffectContainer. 3 gives Stop no glassEffectID. 4 widens both labels with .frame(maxWidth: .infinity) in place of .buttonSizing(.flexible). 5 gives Stop a new identity at the split, with .id(isEdited). 6 widens both buttons with .frame(maxWidth: .infinity) outside them, beside .buttonSizing(.flexible). 7 puts Stop in a geometryGroup(). 8 sets the container's spacing to 0.
+    private static let labVariant = UserDefaults.standard.integer(forKey: "labStopVariant")
+
+    @ViewBuilder
+    private var barContainer: some View {
+        switch Self.labVariant {
+        case 2:
+            barButtons
+        case 8:
+            GlassEffectContainer(spacing: 0) {
+                barButtons
+            }
+        default:
+            GlassEffectContainer(spacing: 8) {
+                barButtons
+            }
+        }
+    }
+
+    private var barButtons: some View {
+        HStack(spacing: 8) {
+            if controller.isRunning {
+                labStop
+            }
+            if !controller.isRunning || isEdited {
+                labPrimary
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var stopLabel: some View {
+        if Self.labVariant == 4 {
+            Text("Stop")
+                .fontWeight(.medium)
+                .frame(maxWidth: .infinity)
+        } else {
+            Text("Stop")
+                .fontWeight(.medium)
+        }
+    }
+
+    private var stopButton: some View {
+        Button {
+            stopSession()
+        } label: {
+            stopLabel
+        }
+        .buttonStyle(.glass)
+    }
+
+    @ViewBuilder
+    private var labStop: some View {
+        switch Self.labVariant {
+        case 3:
+            stopButton
+                .controlSize(.large)
+                .buttonSizing(.flexible)
+        case 4:
+            stopButton
+                .glassEffectID("secondary", in: glass)
+                .controlSize(.large)
+        case 5:
+            stopButton
+                .glassEffectID("secondary", in: glass)
+                .controlSize(.large)
+                .buttonSizing(.flexible)
+                .id(isEdited)
+        case 6:
+            stopButton
+                .glassEffectID("secondary", in: glass)
+                .controlSize(.large)
+                .buttonSizing(.flexible)
+                .frame(maxWidth: .infinity)
+        case 7:
+            stopButton
+                .glassEffectID("secondary", in: glass)
+                .controlSize(.large)
+                .buttonSizing(.flexible)
+                .geometryGroup()
+        default:
+            stopButton
+                .glassEffectID("secondary", in: glass)
+                .controlSize(.large)
+                .buttonSizing(.flexible)
+        }
+    }
+
+    @ViewBuilder
+    private var primaryLabel: some View {
+        if Self.labVariant == 4 {
+            Text(controller.isRunning ? "Restart" : "Start")
+                .fontWeight(.semibold)
+                .contentTransition(.opacity)
+                .frame(maxWidth: .infinity)
+        } else {
+            Text(controller.isRunning ? "Restart" : "Start")
+                .fontWeight(.semibold)
+                .contentTransition(.opacity)
+        }
+    }
+
+    private var primaryButton: some View {
+        Button {
+            if controller.isRunning {
+                Task {
+                    await controller.stop()
+                    beginOrConfirm()
+                }
+                LogFile.write("[screen] Restart pressed")
+            } else {
+                beginOrConfirm()
+                LogFile.write("[screen] Start pressed")
+            }
+        } label: {
+            primaryLabel
+        }
+        .buttonStyle(.glassProminent)
+        .glassEffectID("primary", in: glass)
+        .controlSize(.large)
+    }
+
+    @ViewBuilder
+    private var labPrimary: some View {
+        switch Self.labVariant {
+        case 4:
+            primaryButton
+                .disabled(!canAutoStart)
+        case 6:
+            primaryButton
+                .buttonSizing(.flexible)
+                .disabled(!canAutoStart)
+                .frame(maxWidth: .infinity)
+        default:
+            primaryButton
+                .buttonSizing(.flexible)
+                .disabled(!canAutoStart)
+        }
     }
 
     @MainActor
