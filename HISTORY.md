@@ -1538,3 +1538,7 @@ On Dec 18, 2026, the owner answered which of the look audit's five differences t
 The General session passed on the owner's words shortly before 8 PM: "ok i renewed ammy". The renewal installed the newest build on the site's AppDrop link, 2026.12.22-dev, and Issun first heard from it at 19:54:40, with "app restarted: uptime 65108s -> 2s". On a free Apple ID the install stops opening 7 days after the renewal, around Dec 29, 2026.
 
 The notes had said Issun first heard from 2026.12.17.4-dev at 22:48:32 on Dec 20, 2026. `issun.log` has its first line at 01:41:25 that day, and 22:48:32 is a "phone stopped checking in" line in `uptime.log`. CLAUDE.md and this file's entry above now give 01:41:25.
+
+## Dec 23, 2026: a log sharing try's line before the background task ends
+
+Nuzzle's log sharing lab, run 51397475943, found that a try's line may be lost when the app leaves the screen. `sendIfDue` ended its background task as soon as `send()` returned, while the line still waited on LogFile's queue, and iOS suspends an app once its last background task ends. Since then, `sendIfDue` waits for `LogFile.waitUntilWritten()`, new in Ammy/LogFile.swift, before it ends the task. LogSharing.swift is the same file in Ammy, Albums and Nuzzle, and Nuzzle's HISTORY.md has the lab's details.
