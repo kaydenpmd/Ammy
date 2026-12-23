@@ -378,11 +378,8 @@ enum LogSharing {
         configuration.timeoutIntervalForResource = timeout
         let session = URLSession(configuration: configuration)
         defer { session.finishTasksAndInvalidate() }
-        return await withCheckedContinuation { continuation in
-            session.uploadTask(with: request, from: body) { _, response, _ in
-                continuation.resume(returning: (response as? HTTPURLResponse)?.statusCode)
-            }.resume()
-        }
+        let answer = try? await session.upload(for: request, from: body)
+        return (answer?.1 as? HTTPURLResponse)?.statusCode
     }
 }
 
