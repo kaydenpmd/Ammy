@@ -137,8 +137,10 @@ final class ListingTests: XCTestCase {
         // The path Issun answers on.
         let endpoint = "https://\(host)/now-playing"
         let app = XCUIApplication(bundleIdentifier: Self.ammy)
-        // A saved address makes Ammy start sending by itself.
-        app.launchArguments = ["-relay_endpoint", endpoint, "-demoStoreID", song]
+        // A saved address makes Ammy start sending by itself. -ShareLog NO
+        // answers the log sharing page, so the page stays away and the
+        // simulator sends no log.
+        app.launchArguments = ["-relay_endpoint", endpoint, "-demoStoreID", song, "-ShareLog", "NO"]
         app.launch()
         _ = app.wait(for: .runningForeground, timeout: 20)
         log("launched with \(app.launchArguments)")

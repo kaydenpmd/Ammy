@@ -44,7 +44,9 @@ struct AmmyApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView().environmentObject(controller)
+            ContentView()
+                .environmentObject(controller)
+                .logSharingPage()
         }
     }
 }
@@ -473,7 +475,7 @@ private struct NowPlayingRow: View {
                 guard !old.isEmpty, !new.isEmpty, scenePhase != .background else { return }
                 let back = monitor.steppedBack
                 LogFile.write(reduceMotion
-                    ? "[screen] Now Playing faded to the \(back ? "previous" : "next") song, because Reduce Motion is on"
+                    ? "[screen] Now Playing faded to the \(back ? "previous" : "next", privacy: .public) song, because Reduce Motion is on"
                     : back ? "[screen] Now Playing slid back to the previous song" : "[screen] Now Playing slid to the next song")
             }
         }
@@ -913,17 +915,19 @@ struct ContentView: View {
 
     /// What the screen shows and what the fields hold, one line each, for the
     /// log file. The names are the screen's own.
-    private var recorded: [String] {
+    private var recorded: [LogMessage] {
         let buttons = controller.isRunning
             ? (isEdited ? "Stop and Restart" : "Stop")
             : (canAutoStart ? "Start" : "Start, disabled")
+        // The address the alert offers is the person's, so it's private.
+        let https: LogMessage = schemeToConfirm.map { address -> LogMessage in "shown, for \(address)" } ?? "not shown"
         return [
-            "Status = \(controller.resolving ? "spinner" : controller.linkStatus)",
-            "Buttons = \(buttons)",
-            "Access prompt = \(controller.monitor.authorized ? "not shown" : "shown")",
-            "Connection Failed = \(controller.pendingFailure?.summary ?? "not shown")",
-            "Use HTTPS? = \(schemeToConfirm ?? "not shown")",
-            "Fields = \(controller.configChanged ? "edited since the last Start" : "as the last Start saved them")",
+            "Status = \(controller.resolving ? "spinner" : controller.linkStatus, privacy: .public)",
+            "Buttons = \(buttons, privacy: .public)",
+            "Access prompt = \(controller.monitor.authorized ? "not shown" : "shown", privacy: .public)",
+            "Connection Failed = \(controller.pendingFailure?.summary ?? "not shown", privacy: .public)",
+            "Use HTTPS? = \(https)",
+            "Fields = \(controller.configChanged ? "edited since the last Start" : "as the last Start saved them", privacy: .public)",
         ]
     }
 
@@ -1019,7 +1023,7 @@ struct ContentView: View {
             proxy.safeAreaInsets.bottom
         } action: { inset in
             bottomWithKeyboard = inset
-            LogFile.write("[bar] bottom edge \(inset) pt with the keyboard counted, keyboard \(keyboardUp ? "up" : "down")")
+            LogFile.write("[bar] bottom edge \(inset) pt with the keyboard counted, keyboard \(keyboardUp ? "up" : "down", privacy: .public)")
         }
         .background {
             Color.clear
@@ -1036,6 +1040,7 @@ struct ContentView: View {
             // or not a session does. That is what lets Now Playing and the
             // access prompt say something true before anything has started.
             controller.appDidBecomeActive()
+            LogSharing.sendIfDue()
             await controller.monitor.start()
             await autoStartIfPossible()
         }
@@ -1046,6 +1051,11 @@ struct ContentView: View {
         .onChange(of: scenePhase) { _, phase in
             // ScenePhase's own case names: active, inactive and background.
             LogFile.write("[app] \(phase)")
+            // Log sharing sends when Ammy comes to the front and when it
+            // leaves the screen, at most once an hour. The Settings app may
+            // have changed its setting meanwhile.
+            if phase == .active { LogSharing.apply() }
+            if phase != .inactive { LogSharing.sendIfDue() }
             if phase == .active {
                 SigningExpiry.log()
                 controller.appDidBecomeActive()
@@ -1556,13 +1566,13 @@ private struct BarRoom: UIViewControllerRepresentable {
                 let chain = sequence(first: self as UIViewController, next: \.parent)
                     .map { String(String(describing: type(of: $0)).prefix(40)) }
                     .joined(separator: " in ")
-                LogFile.write("[bar] bar room \(height) pt, with no page to give it to yet, \(chain)")
+                LogFile.write("[bar] bar room \(height) pt, with no page to give it to yet, \(chain, privacy: .public)")
                 return
             }
             let old = page.additionalSafeAreaInsets.bottom
             guard old != height else { return }
             page.additionalSafeAreaInsets.bottom = height
-            LogFile.write("[bar] bar room changed from \(old) to \(height) pt, page \(String(String(describing: type(of: page)).prefix(40)))")
+            LogFile.write("[bar] bar room changed from \(old) to \(height) pt, page \(String(String(describing: type(of: page)).prefix(40)), privacy: .public)")
         }
     }
 }

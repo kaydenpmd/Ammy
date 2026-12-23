@@ -118,7 +118,7 @@ final class NowPlayingMonitor: ObservableObject {
         let status: MPMediaLibraryAuthorizationStatus = await withCheckedContinuation { cont in
             MPMediaLibrary.requestAuthorization { cont.resume(returning: $0) }
         }
-        LogFile.write("[music] media access \(Self.describe(status)), answered in \(asked.millisecondsAgo) ms")
+        LogFile.write("[music] media access \(Self.describe(status), privacy: .public), answered in \(asked.millisecondsAgo) ms")
         access = status
         authorized = (status == .authorized)
         guard authorized else { running = false; return }
@@ -205,16 +205,18 @@ final class NowPlayingMonitor: ObservableObject {
         queueIndex = index
         track = next
 
-        log("\(isPlaying ? "playing" : "paused") \(title) by \(artist), album \(album.isEmpty ? "none" : album), "
-            + "store ID \(next.storeID)\(live ? ", live" : "")\(next.explicit ? ", explicit" : ""), "
-            + (index.map { "queue index \($0)" } ?? "no queue index"))
+        // The song's title, artist, album and catalog ID are private.
+        let albumName: LogMessage = album.isEmpty ? "none" : "\(album)"
+        let place: LogMessage = index.map { place -> LogMessage in "queue index \(place)" } ?? "no queue index"
+        log("\(isPlaying ? "playing" : "paused", privacy: .public) \(title) by \(artist), album \(albumName), "
+            + "store ID \(next.storeID)\(live ? ", live" : "", privacy: .public)\(next.explicit ? ", explicit" : "", privacy: .public), \(place)")
     }
 
     /// What the log file was last told about the music, so a line goes in
     /// when that changes and not on every 5 s poll.
-    private var logged: String?
+    private var logged: LogMessage?
 
-    private func log(_ summary: String) {
+    private func log(_ summary: LogMessage) {
         guard summary != logged else { return }
         logged = summary
         LogFile.write("[music] \(summary)")
@@ -303,22 +305,24 @@ final class NowPlayingMonitor: ObservableObject {
             let dropped = current ? "" : ", dropped because the song changed"
             switch result {
             case .success(let cover):
-                LogFile.write("[artwork] cover from the catalog for store ID \(id), \(cover.jpeg.count / 1024) KB in \(asked.millisecondsAgo) ms\(dropped)")
+                LogFile.write("[artwork] cover from the catalog for store ID \(id), \(cover.jpeg.count / 1024) KB in \(asked.millisecondsAgo) ms\(dropped, privacy: .public)")
                 guard current else { return }
                 catalogFailed = nil
                 remember(key: key, jpeg: cover.jpeg, image: cover.image)
                 refresh()
             case .failure(let failure):
+                let final = failure.final ? ", final for this song" : ""
                 LogFile.write("[artwork] no cover from the catalog for store ID \(id) after \(asked.millisecondsAgo) ms, "
-                    + "\(failure.description)\(failure.final ? ", final for this song" : "")\(dropped)")
+                    + "\(failure.detail)\(final, privacy: .public)\(dropped, privacy: .public)")
                 guard current else { return }
                 catalogFailed = (key, Date(), failure.final)
             }
         }
     }
 
-    private struct CatalogFailure: Error, CustomStringConvertible {
-        let description: String
+    private struct CatalogFailure: Error {
+        /// What went wrong, with an error's message private in log sharing.
+        let detail: LogMessage
         /// The catalog answered and the answer was no, so asking again for the
         /// same song won't change it.
         let final: Bool
@@ -338,7 +342,7 @@ final class NowPlayingMonitor: ObservableObject {
         // country, because the country that failed may be the only one with
         // the song. Albums' lookup does the same.
         var retryable: CatalogFailure?
-        var last = CatalogFailure(description: "no lookup was made", final: false)
+        var last = CatalogFailure(detail: "no lookup was made", final: false)
         for country in countries {
             switch await coverURL(storeID: storeID, country: country) {
             case .success(let url):
@@ -361,7 +365,7 @@ final class NowPlayingMonitor: ObservableObject {
             lookup.queryItems?.append(URLQueryItem(name: "country", value: country))
         }
         guard let url = lookup.url else {
-            return .failure(.init(description: "couldn't build the lookup URL", final: true))
+            return .failure(.init(detail: "couldn't build the lookup URL", final: true))
         }
         do {
             let (data, response) = try await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 10))
@@ -372,17 +376,17 @@ final class NowPlayingMonitor: ObservableObject {
                 // and Issun's lookups ask again after any other status, and
                 // so does this one, after the 429 the lookup answers past its
                 // rate limit as much as after a 503.
-                return .failure(.init(description: "lookup answered \(status)", final: status == 400))
+                return .failure(.init(detail: "lookup answered \(status)", final: status == 400))
             }
             guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let first = (json["results"] as? [[String: Any]])?.first
-            else { return .failure(.init(description: "not in the catalog", final: true)) }
+            else { return .failure(.init(detail: "not in the catalog", final: true)) }
             guard let small = first["artworkUrl100"] as? String, !small.isEmpty,
                   let smallURL = URL(string: small)
-            else { return .failure(.init(description: "in the catalog, with no cover", final: true)) }
+            else { return .failure(.init(detail: "in the catalog, with no cover", final: true)) }
             return .success(sized(smallURL, pixels: 512))
         } catch {
-            return .failure(.init(description: error.localizedDescription, final: false))
+            return .failure(.init(detail: "\(error)", final: false))
         }
     }
 
@@ -406,14 +410,14 @@ final class NowPlayingMonitor: ObservableObject {
             let (data, response) = try await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 10))
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             guard status == 200 else {
-                return .failure(.init(description: "the cover answered \(status)", final: (400..<500).contains(status)))
+                return .failure(.init(detail: "the cover answered \(status)", final: (400..<500).contains(status)))
             }
             guard let image = UIImage(data: data), let jpeg = image.jpegData(compressionQuality: 0.8) else {
-                return .failure(.init(description: "the cover wasn't an image", final: true))
+                return .failure(.init(detail: "the cover wasn't an image", final: true))
             }
             return .success((jpeg, image))
         } catch {
-            return .failure(.init(description: error.localizedDescription, final: false))
+            return .failure(.init(detail: "\(error)", final: false))
         }
     }
 
@@ -432,7 +436,7 @@ final class NowPlayingMonitor: ObservableObject {
             image = cover.image
             LogFile.write("[demo] cover from the catalog for store ID \(id), \(cover.jpeg.count / 1024) KB")
         case .failure(let failure):
-            LogFile.write("[demo] no cover from the catalog for store ID \(id), \(failure.description)")
+            LogFile.write("[demo] no cover from the catalog for store ID \(id), \(failure.detail)")
         }
         demo = (song, image)
         refresh()
