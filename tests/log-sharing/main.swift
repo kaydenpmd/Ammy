@@ -112,6 +112,10 @@ do {
     enum Failure: Error { case refused, gone }
     let swiftError: LogMessage = "\(Failure.gone)"
     check(!swiftError.shared.contains("<private>") && swiftError.shared.hasSuffix(" 1"), "a Swift error's type and number: \(swiftError.shared)")
+    check(swiftError.full.hasPrefix("gone ("), "a Swift error's case in the full line: \(swiftError.full)")
+    struct Unreadable: Error { let key: String }
+    let decoding: LogMessage = "\(Unreadable(key: "results"))"
+    check(decoding.full.contains("results") && !decoding.shared.contains("results"), "a Swift error's values in the full line only: \(decoding.full) / \(decoding.shared)")
 
     let title = "Don’t Chart"
     let part: LogMessage = "song \(title)"

@@ -166,13 +166,15 @@ enum LogSharing {
     /// The run's first line, without a stamp: "==== Ammy
     /// 2026.12.23-dev-a1b2c3d, copy 0123456789abcdef, iOS 27.2, iPhone14,6,
     /// UTC-06:00". It names the device's model, never its name, and gives the
-    /// offset from UTC without the time zone's city.
+    /// offset from UTC without the time zone's city. An app extension's run
+    /// says "extension" after the copy's number.
     static func run() -> String {
         let system = ProcessInfo.processInfo.operatingSystemVersion
         let patch = system.patchVersion > 0 ? ".\(system.patchVersion)" : ""
         let copy = number.map { ", copy \($0)" } ?? ""
+        let process = isExtension ? ", extension" : ""
         let offset = DateFormatter(fixedFormat: "'UTC'xxx").string(from: Date())
-        return runMark + "\(app.name) \(versionAndCommit)\(copy), iOS \(system.majorVersion).\(system.minorVersion)\(patch), \(model), \(offset)\n"
+        return runMark + "\(app.name) \(versionAndCommit)\(copy)\(process), iOS \(system.majorVersion).\(system.minorVersion)\(patch), \(model), \(offset)\n"
     }
 
     /// "2026.12.23-dev-a1b2c3d", or "2026.12.23-dev-local" for a build made
