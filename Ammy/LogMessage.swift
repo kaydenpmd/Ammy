@@ -114,11 +114,17 @@ struct LogMessage: ExpressibleByStringInterpolation, CustomStringConvertible, Eq
         }
 
         /// An error: its message and its type and number in the app's own
-        /// log, and its type and number alone in the shared line.
+        /// log, and its type and number alone in the shared line. An error
+        /// made in Swift, such as a DecodingError, gives its whole
+        /// description in the app's own log, because its localized message
+        /// is only "The operation couldn't be completed" and leaves out
+        /// which case it is and what it holds.
         mutating func appendInterpolation(_ error: some Error) {
             let bridged = error as NSError
             let number = "\(bridged.domain) \(bridged.code)"
-            append("\(error.localizedDescription) (\(number))", number)
+            let fromFoundation = error is CustomNSError || error is LocalizedError || type(of: error) is NSError.Type
+            let message = fromFoundation ? error.localizedDescription : String(describing: error)
+            append("\(message) (\(number))", number)
         }
 
         /// A part of a line that something else made, with its own private
