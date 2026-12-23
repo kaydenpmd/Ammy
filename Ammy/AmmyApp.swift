@@ -1030,7 +1030,6 @@ struct ContentView: View {
             // or not a session does. That is what lets Now Playing and the
             // access prompt say something true before anything has started.
             controller.appDidBecomeActive()
-            LogSharing.sendIfDue()
             await controller.monitor.start()
             await autoStartIfPossible()
         }
