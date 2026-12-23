@@ -126,6 +126,10 @@ final class PresenceController: ObservableObject {
         linkStatus = "Connected"
         resolving = false
         watchdog.postpone()
+        // Ammy works in the background for days, where it never comes to the
+        // front or leaves the screen, so a push that goes through is also a
+        // chance to send the log, 6 hours after the last one that got through.
+        LogSharing.sendIfDue(sinceLastSent: LogSharing.backgroundInterval)
     }
 
     /// Record a failure and put it in front of someone, without putting it on

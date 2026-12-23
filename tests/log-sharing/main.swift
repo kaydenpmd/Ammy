@@ -4,7 +4,8 @@ import FoundationNetworking
 #endif
 
 // Tests for LogMessage.swift and LogSharing.swift, the files Ammy, Albums and
-// Nuzzle share, on Linux, against receiver.py. log-sharing-tests.yml builds
+// Nuzzle share, the first with Issun's Mac app too, on Linux, against
+// receiver.py. log-sharing-tests.yml builds
 // and runs them. Each check prints ok or FAIL, and any FAIL fails the run.
 
 nonisolated(unsafe) var failures = 0
@@ -152,6 +153,20 @@ do {
     check(publicRoute.shared.contains("BluetoothA2DPOutput"), "any other value marked public: \(publicRoute.shared)")
 
     equal("\(nested)", nested.full, "description is the full line")
+
+    let empty = ""
+    let unset: LogMessage = "[app] name \(empty), next"
+    equal(unset.shared, "[app] name , next", "an empty value stays empty")
+    let emptyMarked: LogMessage = "\(empty, privacy: .private)"
+    equal(emptyMarked.shared, "", "an empty value marked private stays empty")
+
+    let types: LogMessage = "[items] of type \(typeIdentifiers: ["public.url", "com.apple.notes.richtext", "com.example.notes.item"])"
+    equal(types.full, "[items] of type public.url, com.apple.notes.richtext, com.example.notes.item", "type identifiers in full")
+    equal(types.shared, "[items] of type public.url, com.apple.notes.richtext, <private>", "the system's type identifiers go, and others are private")
+    let oneType: LogMessage = "\(typeIdentifier: "dyn.ah62d4rv4ge80")"
+    equal(oneType.shared, "<private>", "a type identifier that isn't the system's is private")
+    let noTypes: LogMessage = "of type \(typeIdentifiers: [])"
+    equal(noTypes.shared, "of type ", "no type identifiers leave nothing")
 }
 
 // MARK: LogSharing
@@ -163,13 +178,20 @@ let manager = FileManager.default
 try? manager.createDirectory(at: LogSharing.app.folder(), withIntermediateDirectories: true)
 UserDefaults.standard.removeObject(forKey: LogSharing.settingKey)
 UserDefaults.standard.removeObject(forKey: "LogSharingLastTry")
+UserDefaults.standard.removeObject(forKey: "LogSharingLastSent")
 
 equal(LogSharing.answer, nil, "no answer at first")
-check(LogSharing.isWriting, "an app that says it shares writes before the answer")
+check(!LogSharing.isWriting, "nothing goes to the outbox before the answer")
 check(!LogSharing.takeTry(), "no try before the answer")
-
 LogSharing.apply()
-eventually("apply makes an outbox with the run's line") { lines(outbox).count == 1 }
+LogSharing.add("2026-12-23 00:59:00.000  [app] line before the answer")
+usleep(300_000)
+check(!manager.fileExists(atPath: outbox.path), "no outbox before the answer")
+
+LogSharing.setAnswer(true, from: "in the tests")
+equal(LogSharing.answer, true, "the answer is saved")
+check(LogSharing.isWriting, "lines go to the outbox after a yes")
+eventually("a yes makes an outbox with the run's line") { lines(outbox).count == 1 }
 let first = lines(outbox).first ?? ""
 // fetch.py's RUN, with Python's \w as ASCII.
 let run = try! NSRegularExpression(pattern: "^==== [A-Za-z0-9_]+ ([A-Za-z0-9_.+-]{1,60})(?:, copy ([0-9a-f]{16}))?")
@@ -189,8 +211,6 @@ for n in 1...3 {
 eventually("three lines in the outbox") { lines(outbox).count == 4 }
 equal(lines(outbox).filter { $0.hasPrefix("==== ") }.count, 1, "the run's line once")
 
-LogSharing.setAnswer(true)
-equal(LogSharing.answer, true, "the answer is saved")
 let now = Date()
 check(LogSharing.takeTry(now: now), "a try is due once the answer is yes")
 check(!LogSharing.takeTry(now: now.addingTimeInterval(10)), "no second try within the hour")
@@ -220,6 +240,11 @@ let headers = read(received.appendingPathComponent("2.headers.txt")) ?? ""
 check(headers.contains("path /ammy/ios"), "sent to the app's address")
 check(headers.lowercased().contains("content-type: text/plain; charset=utf-8"), "sent as plain text")
 check(headers.lowercased().contains("content-length:"), "sent with its length, which the receiver needs")
+
+// Ammy's try from the background, after a push goes through, waits 6 hours
+// from the last log that got through, which was the one just sent.
+check(!LogSharing.takeTry(now: now.addingTimeInterval(3601 + 3610), sinceLastSent: LogSharing.backgroundInterval), "a try from the background waits 6 hours after the last log that got through")
+check(LogSharing.takeTry(now: Date().addingTimeInterval(LogSharing.backgroundInterval + 60), sinceLastSent: LogSharing.backgroundInterval), "a try from the background 6 hours after the last log that got through")
 
 await LogSharing.send()
 equal(receivedCount(), 2, "nothing sent when only the run's line waits")
@@ -259,7 +284,7 @@ LogSharing.add(stamp + "[app] line D1")
 LogSharing.receiver = "http://127.0.0.1:9"
 await LogSharing.send()
 check(manager.fileExists(atPath: waiting.path), "a log waits before sharing is turned off")
-LogSharing.setAnswer(false)
+LogSharing.setAnswer(false, from: "in the tests")
 eventually("turning sharing off deletes the outbox and what waits") {
     !manager.fileExists(atPath: outbox.path) && !manager.fileExists(atPath: waiting.path)
 }
@@ -268,7 +293,7 @@ LogSharing.add(stamp + "[app] line E1")
 usleep(300_000)
 check(!manager.fileExists(atPath: outbox.path), "a line with sharing off goes nowhere")
 
-LogSharing.setAnswer(true)
+LogSharing.setAnswer(true, from: "in the tests")
 eventually("turning sharing on starts a new outbox") { lines(outbox).count == 1 }
 check(lines(outbox).first?.hasPrefix("==== ") ?? false, "the new outbox starts with the run's line")
 

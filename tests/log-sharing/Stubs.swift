@@ -25,8 +25,7 @@ extension LogSharing {
     static let app = App(
         name: "Ammy",
         address: "ammy/ios",
-        asksFirst: false,
-        text: "To help improve Ammy, this version automatically shares its log with the developer.",
+        text: "Help improve Ammy by sharing its log with the developer.",
         numbersItsCopy: true,
         folder: { URL(fileURLWithPath: ProcessInfo.processInfo.environment["LOG_TEST_DIR"] ?? NSTemporaryDirectory()) },
         defaultsSuite: { nil }

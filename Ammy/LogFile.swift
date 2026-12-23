@@ -156,8 +156,7 @@ extension LogSharing {
     static let app = App(
         name: "Ammy",
         address: "ammy/ios",
-        asksFirst: false,
-        text: "To help improve Ammy, this version automatically shares its log with the developer. It takes out names, songs, addresses, and file locations first. You can change this in Settings.",
+        text: "Help improve Ammy by sharing its log with the developer. The log says what Ammy did and what went wrong. Ammy takes out names, songs, addresses, and file locations first. You can change this later in Ammy.",
         numbersItsCopy: true,
         folder: { .applicationSupportDirectory },
         defaultsSuite: { nil }

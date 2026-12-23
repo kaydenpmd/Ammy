@@ -1209,8 +1209,11 @@ struct ContentView: View {
 
             // A section of its own at the very bottom, since Dec 17, 2026, as
             // the owner asked: "move 'version' to its own section at the very
-            // bottom".
+            // bottom". Share Log with Developer is above Version since Dec 23,
+            // 2026, as the owner asked: "and actually put diagnostic data with
+            // version".
             Section {
+                LogSharingToggle()
                 LabeledContent("Version", value: Bundle.main.displayVersion)
             }
         }
