@@ -48,11 +48,14 @@ enum LogSharing {
         /// logs together into a record of one person.
         let numbersItsCopy: Bool
         /// The outbox's folder. Albums' is its App Group's, so its share
-        /// extension adds to the same outbox.
-        let folder: URL
-        /// Where the copy's number and the last try's time are kept. Albums
-        /// keeps them in its App Group's, for its share extension.
-        let defaultsSuite: String?
+        /// extension adds to the same outbox. It's asked for when the outbox
+        /// is first used, because finding Albums' App Group writes log lines.
+        let folder: @Sendable () -> URL
+        /// The defaults suite where the copy's number and the last try's time
+        /// are kept, or nil for the app's own. Albums keeps them in its App
+        /// Group's, for its share extension. Asked for when first used, as
+        /// `folder` is.
+        let defaultsSuite: @Sendable () -> String?
     }
 
     /// The setting's key in UserDefaults, which Settings.bundle shows as
@@ -74,18 +77,23 @@ enum LogSharing {
 
     private static let queue = DispatchQueue(label: "log-sharing", qos: .utility)
     /// Where shared lines go.
-    static let outbox = app.folder.appendingPathComponent("log-outbox.txt")
+    static let outbox = app.folder().appendingPathComponent("log-outbox.txt")
     /// What a try sends: the outbox moved aside, after any that didn't get
     /// through. It stays until the receiver has it.
-    static let waiting = app.folder.appendingPathComponent("log-waiting.txt")
+    static let waiting = app.folder().appendingPathComponent("log-waiting.txt")
     private static let lastTryKey = "LogSharingLastTry"
     private static let numberKey = "LogSharingCopy"
     private static var defaults: UserDefaults {
-        app.defaultsSuite.flatMap { UserDefaults(suiteName: $0) } ?? .standard
+        app.defaultsSuite().flatMap { UserDefaults(suiteName: $0) } ?? .standard
     }
 
     /// Whether this run's first line is in the outbox. On `queue` only.
     nonisolated(unsafe) private static var runWritten = false
+    /// Whether this process is an app extension, such as Albums' share
+    /// extension. An extension can't read the setting, which is in the app's
+    /// own defaults, so it only adds lines to the outbox the app keeps, and
+    /// never makes, deletes or sends one.
+    private static let isExtension = Bundle.main.bundleURL.pathExtension == "appex"
 
     // MARK: The setting
 
@@ -117,6 +125,7 @@ enum LogSharing {
     /// its first line, and the app calls it each time it comes to the front,
     /// because the Settings app may have changed the setting meanwhile.
     static func apply() {
+        guard !isExtension else { return }
         let writing = isWriting
         queue.async {
             let manager = FileManager.default
@@ -136,7 +145,7 @@ enum LogSharing {
 
     /// Adds a shared line, already stamped, to the outbox. There's no outbox
     /// while sharing is off, and the line then goes nowhere. That's how
-    /// Albums' share extension knows too.
+    /// Albums' share extension knows, which can't read the setting.
     static func add(_ line: String) {
         queue.async {
             let descriptor = open(outbox.path, O_WRONLY | O_APPEND)
@@ -204,7 +213,7 @@ enum LogSharing {
 
     /// A new outbox, with this run's first line in it. On `queue` only.
     private static func startOutbox() {
-        try? FileManager.default.createDirectory(at: app.folder, withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(at: app.folder(), withIntermediateDirectories: true)
         let descriptor = open(outbox.path, O_WRONLY | O_APPEND | O_CREAT, 0o600)
         guard descriptor >= 0 else { return }
         append(run(), to: descriptor)

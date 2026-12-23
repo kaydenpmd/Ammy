@@ -28,8 +28,8 @@ extension LogSharing {
         asksFirst: false,
         text: "To help improve Ammy, this version automatically shares its log with the developer.",
         numbersItsCopy: true,
-        folder: URL(fileURLWithPath: ProcessInfo.processInfo.environment["LOG_TEST_DIR"] ?? NSTemporaryDirectory()),
-        defaultsSuite: nil
+        folder: { URL(fileURLWithPath: ProcessInfo.processInfo.environment["LOG_TEST_DIR"] ?? NSTemporaryDirectory()) },
+        defaultsSuite: { nil }
     )
 }
 
