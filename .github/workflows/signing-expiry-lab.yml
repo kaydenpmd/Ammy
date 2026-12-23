@@ -28,5 +28,10 @@ jobs:
         run: |
           swift --version
           swiftc -swift-version 5 -o out/signing-test Ammy/SigningExpiry.swift lab/signing/Stubs.swift lab/signing/main.swift
-      - name: Test
-        run: TZ=UTC out/signing-test out
+      - name: Test, with a profile beside the binary as in an app's bundle
+        run: TZ=UTC out/signing-test out bundled
+      - name: Test, with no profile beside the binary as in the simulator
+        run: |
+          mkdir alone
+          cp out/signing-test alone/
+          TZ=UTC alone/signing-test out alone

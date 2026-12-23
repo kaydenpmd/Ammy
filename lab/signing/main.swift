@@ -2,7 +2,10 @@ import Foundation
 
 // Runs SigningExpiry against profiles signed as Apple signs them, a CMS
 // SignedData with the property list inside, made by the workflow with
-// openssl. The argument is the folder with them. Run with TZ=UTC.
+// openssl. The first argument is the folder with them. The second says
+// whether this binary's own folder, its Bundle.main, has a profile as an
+// app's bundle does: "bundled" beside the lab's profile, "alone" without.
+// Run with TZ=UTC.
 
 var failures = 0
 
@@ -46,8 +49,14 @@ if case .unreadable(let why) = SigningExpiry.read(folder.appendingPathComponent(
     failures += 1
 }
 
-check(SigningExpiry.reading, .missing, "this test's own bundle has no profile")
-check(SigningExpiry.date, nil, "so it has no date")
+let bundled = CommandLine.arguments[2] == "bundled"
+if bundled {
+    check(SigningExpiry.reading, .profile(name: name, created: made, expires: expires), "Bundle.main's profile is read")
+    check(SigningExpiry.date, expires, "and gives its date")
+} else {
+    check(SigningExpiry.reading, .missing, "a bundle with no profile is missing")
+    check(SigningExpiry.date, nil, "and has no date")
+}
 
 check(SigningExpiry.describe(.profile(name: name, created: made, expires: expires), at: now),
       "profile \"\(name)\", made 2026-12-23 01:53:12, expires 2026-12-30 01:53:12, 6 days 23 hours from now",
@@ -66,7 +75,9 @@ check(SigningExpiry.distance(from: now, to: now.addingTimeInterval(365 * 86_400)
 check(SigningExpiry.distance(from: now, to: now.addingTimeInterval(-90_000)), "1 day 1 hour ago", "a day and an hour ago")
 
 SigningExpiry.log(at: now)
-check(LogFile.lines, ["[signing] no embedded.mobileprovision, as in the simulator and in an App Store build"], "log() writes one line")
+check(LogFile.lines, [bundled
+    ? "[signing] profile \"\(name)\", made 2026-12-23 01:53:12, expires 2026-12-30 01:53:12, 6 days 23 hours from now"
+    : "[signing] no embedded.mobileprovision, as in the simulator and in an App Store build"], "log() writes one line")
 
 print(failures == 0 ? "all passed" : "\(failures) failed")
 exit(failures == 0 ? 0 : 1)
