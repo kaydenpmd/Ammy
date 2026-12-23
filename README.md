@@ -5,3 +5,7 @@ Ammy sends what Apple Music is playing on an iPhone to an HTTPS endpoint you cho
 It's made for [Issun](https://github.com/kaydenpmd/Issun), which receives the pushes on a Windows PC, and it works with any endpoint that accepts them.
 
 Ammy needs iOS 26 or later. To install it with AltStore or SideStore, open [Ammy's page](https://apps.kaydenpmd.net/app/ammy) on the iPhone, tap Add to AltStore or Add to SideStore, and install Ammy from Kayden's Source. For any other way to sideload, each build is in [Releases](https://github.com/kaydenpmd/Ammy/releases) as an unsigned `.ipa`.
+
+## Log sharing
+
+Ammy asks once, on a screen of its own, whether it can share its log with the developer, who uses it to find and fix problems. The log says what Ammy did, when, and what went wrong, with the versions of Ammy and of iOS, the model of your iPhone or iPad, the offset from UTC, and a random number that stands for your copy of Ammy. Ammy takes out names, songs, addresses, links, and file locations before it sends the log. To change your answer, use **Share Log with Developer**, above Version at the end of Ammy's screen.
