@@ -157,7 +157,7 @@ extension LogSharing {
         name: "Ammy",
         address: "ammy/ios",
         asksFirst: false,
-        text: "To help improve Ammy, this version automatically shares its log with the developer. Names, songs, addresses and file locations are taken out first. You can change this in Settings.",
+        text: "To help improve Ammy, this version automatically shares its log with the developer. It takes out names, songs, addresses, and file locations first. You can change this in Settings.",
         numbersItsCopy: true,
         folder: { .applicationSupportDirectory },
         defaultsSuite: { nil }
