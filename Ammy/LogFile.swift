@@ -20,6 +20,9 @@ import Foundation
 ///
 /// KeepAliveJournal keeps its own file as well, because the next run sends
 /// its tail to the receiver. Its lines are copied here too.
+///
+/// Log sharing (LogSharing.swift) gets every line that `write` takes, with
+/// its private values taken out, once the person has said it may.
 enum LogFile {
     private static let maxBytes: UInt64 = 5 * 1024 * 1024
     private static let queue = DispatchQueue(label: "com.local.ammy.log", qos: .utility)
@@ -32,15 +35,26 @@ enum LogFile {
     private static var syncPending = false
 
     /// One line, stamped with `date`. The first call of a run puts the run's
-    /// first line in ahead of it.
-    static func write(_ text: String, at date: Date = Date()) {
+    /// first line in ahead of it. Log sharing gets the line too, with its
+    /// private values taken out, so `message` is a `LogMessage`, which marks
+    /// them (LogMessage.swift).
+    static func write(_ message: LogMessage, at date: Date = Date()) {
+        _ = header
+        enqueue(message.full, shared: LogSharing.isWriting ? message.shared : nil, at: date)
+    }
+
+    /// A line for this log alone, which log sharing never gets: what log
+    /// sharing itself did, and what the person pressed on its page.
+    static func writeUnshared(_ text: String, at date: Date = Date()) {
         _ = header
         enqueue(text, at: date)
     }
 
     /// The first line of every run says what is running. Its own stamp says
-    /// when.
+    /// when. Log sharing's outbox is put in step with the setting first, so
+    /// it's there for the first line that goes to it.
     private static let header: Void = {
+        LogSharing.apply()
         let info = Bundle.main.infoDictionary ?? [:]
         let version = info["CFBundleShortVersionString"] as? String ?? "unknown"
         let commit = info["GitCommit"] as? String ?? "local"
@@ -55,9 +69,13 @@ enum LogFile {
         DateFormatter(fixedFormat: "'UTC'xxx").string(from: Date()) + " " + TimeZone.current.identifier
     }
 
-    private static func enqueue(_ text: String, at date: Date) {
+    private static func enqueue(_ text: String, shared: String? = nil, at date: Date) {
         queue.async {
-            append(stamp.string(from: date) + "  " + text + "\n")
+            let stamped = stamp.string(from: date) + "  "
+            append(stamped + text + "\n")
+            if let shared {
+                LogSharing.add(stamped + shared)
+            }
         }
     }
 
@@ -129,4 +147,19 @@ extension DateFormatter {
         locale = Locale(identifier: "en_US_POSIX")
         dateFormat = fixedFormat
     }
+}
+
+extension LogSharing {
+    /// Ammy's part of log sharing. It says that it shares rather than asking,
+    /// as Albums does, and keeps a number for its copy. The text is the one
+    /// in logs/NOTES.md in the site's repository.
+    static let app = App(
+        name: "Ammy",
+        address: "ammy/ios",
+        asksFirst: false,
+        text: "To help improve Ammy, this version automatically shares its log with the developer. Names, songs, addresses and file locations are taken out first. You can change this in Settings.",
+        numbersItsCopy: true,
+        folder: .applicationSupportDirectory,
+        defaultsSuite: nil
+    )
 }

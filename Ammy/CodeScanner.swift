@@ -84,7 +84,7 @@ struct CodeScannerSheet: View {
                         }
                     }
                     .onAppear {
-                        LogFile.write("[screen] Scanner shows Camera Not Available, \(restricted ? "restricted" : "with Open Settings")")
+                        LogFile.write("[screen] Scanner shows Camera Not Available, \(restricted ? "restricted" : "with Open Settings", privacy: .public)")
                     }
                 }
             }
@@ -155,7 +155,7 @@ private struct CodeScanner: UIViewControllerRepresentable {
                 guard case .barcode(let barcode) = item, let text = barcode.payloadStringValue else { continue }
                 if let code = EndpointCode.parse(text) {
                     done = true
-                    LogFile.write("[scan] scanned an endpoint code with \(code.endpoint == nil ? "no endpoint" : "an endpoint") and \(code.key.map { "a key of \($0.count) characters" } ?? "no key")")
+                    LogFile.write("[scan] scanned an endpoint code with \(code.endpoint == nil ? "no endpoint" : "an endpoint", privacy: .public) and \(code.key.map { "a key of \($0.count) characters" } ?? "no key", privacy: .public)")
                     onFound(code)
                     return
                 }

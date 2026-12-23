@@ -38,10 +38,12 @@ enum KeepAliveJournal {
         return (Array(lines.suffix(25)), alive)
     }()
 
-    static func note(_ text: String) {
+    /// One event, in this journal and in the log. The journal has it in full,
+    /// because it goes to the person's own receiver.
+    static func note(_ text: LogMessage) {
         _ = previousRun // the previous run is read before this one adds to it
         LogFile.write("[keepalive] \(text)")
-        let line = "\(Date().formatted(.iso8601)) \(text)\n"
+        let line = "\(Date().formatted(.iso8601)) \(text.full)\n"
         queue.async {
             guard let handle = try? FileHandle(forWritingTo: logURL) else {
                 try? Data(line.utf8).write(to: logURL)

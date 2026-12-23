@@ -69,7 +69,7 @@ struct LinkHistoryView: View {
         .onAppear { LogFile.write("[screen] History opened") }
         .onDisappear { LogFile.write("[screen] History closed") }
         .onChange(of: failuresOnly) { _, only in
-            LogFile.write("[screen] History shows \(only ? "Failures" : "All")")
+            LogFile.write("[screen] History shows \(only ? "Failures" : "All", privacy: .public)")
         }
         // The dialog's Cancel is the system's, with no action to log it from.
         // A close with no "Clear History pressed" line before it was a Cancel.

@@ -83,7 +83,7 @@ final class EventLog: ObservableObject {
             entries.removeLast(entries.count - Self.limit)
         }
         save()
-        LogFile.write("[history] \(kind.label), \(summary)")
+        LogFile.write("[history] \(kind.label, privacy: .public), \(summary, privacy: .public)")
     }
 
     func clear() {

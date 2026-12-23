@@ -41,10 +41,10 @@ final class SilenceWatchdog {
     func requestAuthorizationIfNeeded() async {
         do {
             authorized = try await center.requestAuthorization(options: [.alert, .sound])
-            LogFile.write("[notifications] \(authorized ? "allowed" : "not allowed")")
+            LogFile.write("[notifications] \(authorized ? "allowed" : "not allowed", privacy: .public)")
         } catch {
             authorized = false
-            LogFile.write("[notifications] couldn't ask to send notifications. \(error.localizedDescription)")
+            LogFile.write("[notifications] couldn't ask to send notifications. \(error)")
         }
     }
 
@@ -74,7 +74,7 @@ final class SilenceWatchdog {
 
         center.add(request) { error in
             if let error {
-                LogFile.write("[notifications] couldn't schedule the notice for a silence. \(error.localizedDescription)")
+                LogFile.write("[notifications] couldn't schedule the notice for a silence. \(error)")
             }
         }
     }
@@ -93,7 +93,7 @@ final class SilenceWatchdog {
     /// here, because coming to the front restarts a session that failed.
     func reportFailure(_ notice: FailureNotice) {
         guard authorized else {
-            LogFile.write("[notifications] no notice for \(notice.summary), because notifications aren't allowed")
+            LogFile.write("[notifications] no notice for \(notice.summary, privacy: .public), because notifications aren't allowed")
             return
         }
 
@@ -106,9 +106,9 @@ final class SilenceWatchdog {
             UNNotificationRequest(identifier: Self.failureID, content: content, trigger: nil)
         ) { error in
             if let error {
-                LogFile.write("[notifications] couldn't send the notice for \(notice.summary). \(error.localizedDescription)")
+                LogFile.write("[notifications] couldn't send the notice for \(notice.summary, privacy: .public). \(error)")
             } else {
-                LogFile.write("[notifications] sent the notice for \(notice.summary)")
+                LogFile.write("[notifications] sent the notice for \(notice.summary, privacy: .public)")
             }
         }
     }

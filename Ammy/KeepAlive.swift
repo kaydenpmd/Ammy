@@ -206,7 +206,7 @@ final class KeepAlive {
         if !engine.isRunning || !node.isPlaying {
             diag.selfHeals += 1
             if diag.downSince == nil { diag.downSince = Date() }
-            KeepAliveJournal.note("verify: engine \(engine.isRunning ? "running, node silent" : "stopped")")
+            KeepAliveJournal.note("verify: engine \(engine.isRunning ? "running, node silent" : "stopped", privacy: .public)")
             attempt()
         }
     }
@@ -244,7 +244,7 @@ final class KeepAlive {
                     return
                 }
                 if self.diag.downSince == nil { self.diag.downSince = Date() }
-                KeepAliveJournal.note("after began +\(Int(delay))s: engine \(self.engine.isRunning ? "running, node silent" : "stopped"), trying")
+                KeepAliveJournal.note("after began +\(Int(delay))s: engine \(self.engine.isRunning ? "running, node silent" : "stopped", privacy: .public), trying")
                 self.attempt()
             }
             if delay == 0 {
@@ -282,7 +282,7 @@ final class KeepAlive {
         // couldn't say. Only for the first few tries of a run. A long outage
         // tries every few seconds and would push the rest out of the 400 lines.
         let traceSteps = diag.downSince != nil && diag.failRun < 3
-        func step(_ text: String) { if traceSteps { KeepAliveJournal.note(text) } }
+        func step(_ text: LogMessage) { if traceSteps { KeepAliveJournal.note(text) } }
 
         // These were `try?` until Sept 2026. A session that refuses to activate
         // is the single most likely cause of a silent keepalive death, and
@@ -354,6 +354,9 @@ final class KeepAlive {
         diag.failStage = stage
         diag.lastFailAt = Date()
         if diag.downSince == nil { diag.downSince = Date() }
+        // The journal's line has the same words as `lastError`, with the
+        // error's message private in log sharing.
+        let failure: LogMessage
         if let error {
             let ns = error as NSError
             diag.failCode = ns.code
@@ -361,12 +364,14 @@ final class KeepAlive {
             // lines read as they always have and include the code with no change
             // on Issun's side.
             diag.lastError = "\(stage): \(ns.localizedDescription) [\(ns.code)\(Self.fourCC(ns.code))]"
+            failure = "\(stage, privacy: .public): \(ns.localizedDescription) [\(ns.code)\(Self.fourCC(ns.code), privacy: .public)]"
         } else {
             diag.failCode = nil
             diag.lastError = "\(stage): could not build silence buffer"
+            failure = "\(stage, privacy: .public): could not build silence buffer"
         }
         if stage == "engine.start" { freshGraphNext = true }
-        KeepAliveJournal.note("failed, \(diag.failRun) in a row: \(diag.lastError ?? stage)")
+        KeepAliveJournal.note("failed, \(diag.failRun) in a row: \(failure)")
         refreshDiagnostics()
         return false
     }
@@ -426,8 +431,9 @@ final class KeepAlive {
                 // as the mark on a late "you were suspended" notice.
                 let onResume = (note.userInfo?["AVAudioSessionInterruptionWasSuspendedKey"] as? Bool) == true
                 if onResume { self.diag.interruptionsOnResume += 1 }
-                KeepAliveJournal.note("interruption began" + (onResume ? " (delivered late: the app had been suspended)" : "")
-                    + ", reason \(self.diag.lastInterruptionReason.map(String.init) ?? "-")")
+                let late = onResume ? " (delivered late: the app had been suspended)" : ""
+                let reason = self.diag.lastInterruptionReason.map(String.init) ?? "-"
+                KeepAliveJournal.note("interruption began\(late, privacy: .public), reason \(reason, privacy: .public)")
                 self.refreshDiagnostics()
                 self.restartAfterBegan()
                 return

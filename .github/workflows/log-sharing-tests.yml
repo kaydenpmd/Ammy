@@ -1,0 +1,27 @@
+name: Log sharing tests
+
+# Tests the files Ammy, Albums and Nuzzle share for log sharing,
+# Ammy/LogMessage.swift and Ammy/LogSharing.swift, on Linux, against a
+# receiver of the tests' own (tests/log-sharing). A Linux runner is quick to
+# get, where a Mac can wait an hour, and the files build there without UIKit.
+
+on:
+  push:
+    paths:
+      - 'Ammy/LogMessage.swift'
+      - 'Ammy/LogSharing.swift'
+      - 'tests/log-sharing/**'
+      - '.github/workflows/log-sharing-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and run the tests
+        run: bash tests/log-sharing/run.sh

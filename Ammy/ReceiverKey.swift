@@ -89,7 +89,9 @@ enum ReceiverKey {
     }
 
     /// A Keychain result code with the system's words for it.
-    private static func describe(_ status: OSStatus) -> String {
+    /// The status's number, and the system's words for it, which log sharing
+    /// leaves out with every error's message.
+    private static func describe(_ status: OSStatus) -> LogMessage {
         let words = SecCopyErrorMessageString(status, nil) as String? ?? "no description"
         return "Error \(status), \(words)"
     }
