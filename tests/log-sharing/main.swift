@@ -317,5 +317,22 @@ eventually("a line too long to fit takes the outbox with it, and a new one start
 LogSharing.add(stamp + "[app] after the long line")
 eventually("a line after the long one goes in the new outbox") { lines(outbox).last?.contains("after the long line") ?? false }
 
+// A no stops a try that is under way, as on Android. The receiver keeps a
+// log sent to /slow for 10 s before it answers. The try runs detached,
+// because the checks here hold the main thread while they wait.
+LogSharing.add(stamp + "[app] line F1")
+eventually("a line for the try that a no stops") { lines(outbox).last?.contains("line F1") ?? false }
+LogSharing.receiver = "http://127.0.0.1:\(port)/slow"
+let beforeSlow = receivedCount()
+let slowStarted = Date()
+let slowTry = Task.detached { await LogSharing.send() }
+eventually("the try reached the receiver, which waits 10 s to answer") { receivedCount() == beforeSlow + 1 }
+LogSharing.setAnswer(false, from: "in the tests")
+await slowTry.value
+let slowSeconds = Date().timeIntervalSince(slowStarted)
+check(slowSeconds < 8, "a no stopped the try after \(Int(slowSeconds * 1000)) ms, before the receiver answered")
+check(LogFile.written.last?.contains("stopped the try") ?? false, "the try wrote that it stopped: \(LogFile.written.last ?? "")")
+check(!manager.fileExists(atPath: outbox.path) && !manager.fileExists(atPath: waiting.path), "nothing is kept after the no")
+
 print(failures == 0 ? "all passed" : "\(failures) failed")
 exit(failures == 0 ? 0 : 1)
