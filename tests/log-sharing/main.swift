@@ -298,5 +298,24 @@ LogSharing.setAnswer(true, from: "in the tests")
 eventually("turning sharing on starts a new outbox") { lines(outbox).count == 1 }
 check(lines(outbox).first?.hasPrefix("==== ") ?? false, "the new outbox starts with the run's line")
 
+// The run's line and two lines that pass the limit together keep the run's
+// line and the newer line. A line that can't fit with the run's line takes
+// the outbox with it, and a new outbox starts. A trim that never ends fails
+// both checks after their 10 s.
+let long = String(repeating: "a", count: 600_000)
+LogSharing.add(stamp + "[app] older " + long)
+LogSharing.add(stamp + "[app] newer " + long)
+eventually("two long lines past the limit keep the run's line and the newer", timeout: 10) {
+    let kept = lines(outbox)
+    return kept.count == 2 && kept[0].hasPrefix("==== ") && kept[1].contains("[app] newer ")
+}
+LogSharing.add(stamp + "[app] too long " + String(repeating: "b", count: LogSharing.limit))
+eventually("a line too long to fit takes the outbox with it, and a new one starts", timeout: 10) {
+    let kept = lines(outbox)
+    return kept.count == 1 && kept[0].hasPrefix("==== ")
+}
+LogSharing.add(stamp + "[app] after the long line")
+eventually("a line after the long one goes in the new outbox") { lines(outbox).last?.contains("after the long line") ?? false }
+
 print(failures == 0 ? "all passed" : "\(failures) failed")
 exit(failures == 0 ? 0 : 1)
