@@ -94,9 +94,6 @@ enum LogSharing {
 
     /// Whether this run's first line is in the outbox. On `queue` only.
     nonisolated(unsafe) private static var runWritten = false
-    /// The post of the try under way, which a no stops (`apply`). On `queue`
-    /// only.
-    nonisolated(unsafe) private static var posting: Task<Int?, Never>?
     /// Whether this process is an app extension, such as Albums' share
     /// extension. An extension can't read the setting, which is in the app's
     /// own defaults, so it adds lines to the outbox whenever the app keeps
@@ -135,8 +132,7 @@ enum LogSharing {
     /// Puts the outbox in step with the setting: a new one, with this run's
     /// first line, when there's none and shared lines should go to it, and
     /// none at all when they shouldn't. Turning the setting off deletes the
-    /// outbox at once, and the log that waits too, and stops a try that is
-    /// under way, as Nuzzle's Android app does. LogFile calls this before
+    /// outbox at once, and the log that waits too. LogFile calls this before
     /// its first line, and `setAnswer` after each answer. Albums calls it
     /// each time it comes to the front too, because its switch is in the
     /// Settings app, which may have changed the setting meanwhile.
@@ -149,13 +145,10 @@ enum LogSharing {
                 if !manager.fileExists(atPath: outbox.path) {
                     startOutbox()
                 }
-            } else {
-                posting?.cancel()
-                if manager.fileExists(atPath: outbox.path) || manager.fileExists(atPath: waiting.path) {
-                    try? manager.removeItem(at: outbox)
-                    try? manager.removeItem(at: waiting)
-                    LogFile.writeUnshared("[logs] deleted what wasn't sent, because sharing is off")
-                }
+            } else if manager.fileExists(atPath: outbox.path) || manager.fileExists(atPath: waiting.path) {
+                try? manager.removeItem(at: outbox)
+                try? manager.removeItem(at: waiting)
+                LogFile.writeUnshared("[logs] deleted what wasn't sent, because sharing is off")
             }
         }
     }
@@ -346,37 +339,22 @@ enum LogSharing {
     }
 
     /// One try: moves the outbox to the end of what waits, sends that, and
-    /// deletes it once the receiver has it. A no stops it (`apply`). Nobody
-    /// sees a try, even one that fails, and each writes one line to the
-    /// app's own log.
+    /// deletes it once the receiver has it. Nobody sees a try, even one that
+    /// fails, and each writes one line to the app's own log.
     static func send() async {
-        let started = Date()
-        // The post starts in the step on `queue` that moves the outbox aside,
-        // so a no that deletes what was moved also finds the post to stop.
-        let tried: (task: Task<Int?, Never>, size: Int)? = await onQueue {
-            guard let body = prepare() else { return nil }
-            let task = Task { await post(body) }
-            posting = task
-            return (task: task, size: body.count)
-        }
-        guard let tried else {
+        guard let body = await onQueue({ prepare() }) else {
             LogFile.writeUnshared("[logs] nothing to send")
             return
         }
-        let status = await tried.task.value
-        let stopped = await onQueue { () -> Bool in
-            posting = nil
-            return tried.task.isCancelled
-        }
+        let started = Date()
+        let status = await post(body)
         let milliseconds = Int(Date().timeIntervalSince(started) * 1000)
-        let kilobytes = (tried.size + 1023) / 1024
+        let kilobytes = (body.count + 1023) / 1024
         switch status {
         case .some(200..<300):
             await onQueue { _ = try? FileManager.default.removeItem(at: waiting) }
             defaults.set(Date(), forKey: lastSentKey)
             LogFile.writeUnshared("[logs] sent \(kilobytes) KB in \(milliseconds) ms")
-        case _ where stopped:
-            LogFile.writeUnshared("[logs] stopped the try after \(milliseconds) ms, because sharing is off")
         case .some(let status):
             LogFile.writeUnshared("[logs] the receiver answered \(status) after \(milliseconds) ms, so \(kilobytes) KB wait for the next try")
         case nil:
