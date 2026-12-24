@@ -364,10 +364,9 @@ enum LogSharing {
             return
         }
         let status = await tried.task.value
-        let stopped = await onQueue { () -> Bool in
-            posting = nil
-            return tried.task.isCancelled
-        }
+        // This step is on `queue` too, so the line that says the try stopped
+        // comes after the one `apply` writes for the no.
+        await onQueue { posting = nil }
         let milliseconds = Int(Date().timeIntervalSince(started) * 1000)
         let kilobytes = (tried.size + 1023) / 1024
         switch status {
@@ -375,7 +374,7 @@ enum LogSharing {
             await onQueue { _ = try? FileManager.default.removeItem(at: waiting) }
             defaults.set(Date(), forKey: lastSentKey)
             LogFile.writeUnshared("[logs] sent \(kilobytes) KB in \(milliseconds) ms")
-        case _ where stopped:
+        case _ where tried.task.isCancelled:
             LogFile.writeUnshared("[logs] stopped the try after \(milliseconds) ms, because sharing is off")
         case .some(let status):
             LogFile.writeUnshared("[logs] the receiver answered \(status) after \(milliseconds) ms, so \(kilobytes) KB wait for the next try")
