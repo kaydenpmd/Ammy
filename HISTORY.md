@@ -1590,3 +1590,11 @@ CLAUDE.md said iOS hadn't ended Ammy since build 181. The Everything session fou
 In the same days Issun logged eight restarts of the phone, each with `devup` going back, six of them between 17:44 on Dec 17 and 17:43 on Dec 18. Issun hasn't logged a gap since 2026.12.22-dev reached the phone at 19:54 on Dec 22.
 
 Analytics Data in the phone's Settings, searched for `2026-12-18-17`, `2026-12-18-18`, `2026-12-20-23` and `2026-12-21-15`, would show a report named after Ammy for a crash or a watchdog kill, and a JetsamEvent for a memory kill. A close from the app switcher leaves none.
+
+## Dec 23, 2026: the site's iPad pictures of 2026.12.23-dev
+
+Run 51503530280 of the Listing pictures took Ammy's pictures from 1d0ca13, its 2026.12.23-dev, as the Everything session asked that day: "Ammy's listing pictures once its release is out, wherever 1d0ca13 or the releases before it look different from what the site shows." Since 2026.12.22-dev, the buttons on the iPad are at most 326 pt wide and centered (Dec 22, 2026, above), and the site's iPad pictures of 2026.12.17.1-dev showed Stop as wide as the list. Since Dec 23, 2026, the site shows the four new iPad pictures. Run 51215732377 had taken the iPad pictures of 2026.12.22-dev, which never went on the site.
+
+On the iPhone 18 Pro Max, the iPhone 17e and the iPhone 14 Plus, all in iOS 27.2, the new pictures differ from the site's only in the Version row, which reads 2026.12.23-dev in place of 2026.12.17.1-dev. The site keeps its five iPhone pictures, because a release that changes only the version doesn't need new pictures (global CLAUDE.md, "App screenshots stay current").
+
+The jobs of the 11-inch iPad, the iPhone SE and the 6.3-inch iPhone didn't get a Mac, and GitHub said "The job was not acquired by Runner of type hosted even after multiple attempts". The 11-inch iPad's job, run again alone, took its picture. The other two weren't run again, because the site keeps their pictures.
