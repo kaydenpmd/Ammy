@@ -50,6 +50,8 @@ project.yml                          XcodeGen spec; no .xcodeproj is committed
 .github/day-number.sh                The number of a day's later releases, from the release tags; Albums, Issun and Nuzzle have copies
 .github/workflows/listing-pictures.yml The listing's pictures, one for each App Store screenshot class
 pictures/                            Their UI test, receiver, certificates, status bar and clock
+.github/workflows/log-sharing-tests.yml The log sharing tests, run on Linux when the files they test change
+tests/log-sharing/                   Those tests and their receiver
 scripts/make_icon.py                 Draws the app icon, like Albums' script of the same name
 scripts/measure_marquee.py           Times a scrolling line in a screen recording
 source.config.json                   Ammy's listing in Kayden's Source (user-facing copy)
@@ -65,6 +67,8 @@ Ammy/
   KeepAlive.swift                    Silent audio that keeps the app running in the background
   KeepAliveJournal.swift             The keepalive's log on disk; the next run sends its tail with its pushes
   LogFile.swift                      Everything the app does, in ammy.log in Documents
+  LogMessage.swift                   Each log line in two forms, in full and as log sharing sends it; Albums and Nuzzle have copies
+  LogSharing.swift                   Log sharing's page, outbox and tries; Albums and Nuzzle have copies
   Diagnostics.swift                  The phone's self-report, sent with every push
   SilenceWatchdog.swift              Notification for when the app isn't running
   EventLog.swift                     Link history: failures, interruptions, recoveries
@@ -162,6 +166,16 @@ The Files app shows the file in an Ammy folder under On My iPhone, because Info.
 
 `LogFile.swift` is a copy of Tuner's with Ammy's names, and Albums has another copy. A fix to one goes to all three.
 
+## Log sharing
+
+After a yes, Ammy sends the lines it may share to logs.kaydenpmd.net, where they wait until the owner's PC fetches them. The design is `logs/NOTES.md` in kaydenpmd/apps, which says when each app sends, what's private and what the page says. Ammy, Albums and Nuzzle have log sharing on branches, and Ammy's is `log-sharing` (Dec 23, 2026).
+
+- **A value in a log line is shared only when the code says so**, as in Apple's `Logger`. `LogFile.write` takes a `LogMessage`, which makes the line in two forms. The words in the code, numbers, dates, and true and false are shared. An enum gives its case's name and an error its type and number. Any other value, text above all, goes as "<private>" unless it says `privacy: .public`, which is only for a value from a list that the code or the system knows. `LogFile.writeUnshared` writes a line for Ammy's own log alone, such as log sharing's own lines and the signing line, because a provisioning profile's name can hold an email address or a person's name.
+- **Nothing is kept for the receiver, and nothing is sent, before a yes.** A no deletes what wasn't sent at once and ends a try that is under way. Ammy asks on a page over the whole screen the first time it opens, as the owner asked on Dec 23, 2026: "for my ios apps i think i would want a whole screen for it on first open too". The page closes only with Share with Developer or Don't Share. The switch, Share Log with Developer, is right above Version, as the owner asked on Dec 23, 2026: "and actually put diagnostic data with version".
+- **Tries are due when Ammy comes to the screen or leaves it, at most once an hour.** Ammy works in the background for days, where it never comes to the screen. A push that goes through is a try too, once 6 hours have passed since the last log that got through or since the yes, because Cloudflare's free plan takes 1,000 logs a day. Tries don't follow redirects.
+- **No lab, test or picture may send anything to logs.kaydenpmd.net.** The listing's pictures start Ammy with `-ShareLog NO`, which answers the page. The log sharing lab gave Ammy a receiver of its own on the runner (HISTORY.md, Dec 23, 2026), and `tests/log-sharing` points `LogSharing.receiver` at one of its own.
+- `LogSharing.swift` and `LogMessage.swift` are Albums' and Nuzzle's files, byte for byte, and `tests/log-sharing` tests them on Linux, so a fix to one goes to all three. Ammy's part is `LogSharing.app` in `LogFile.swift`, with the page's text, the address `ammy/ios` and a number for its copy, 16 random hex digits made at its first start, which say nothing about the person or the phone.
+
 ## Diagnostics
 
 Issun's log is `%LOCALAPPDATA%\Issun\issun.log`, its check-in history is `%LOCALAPPDATA%\Issun\uptime.log`, and its window's Diagnostics section has the summary. **Read them from PowerShell, not the Bash tool**, which shows a stale sandboxed copy.
@@ -197,7 +211,7 @@ Since Dec 23, 2026, `diag` has `signing_expires`, the provisioning profile's Exp
 2. **JPEG from the phone** (`artwork_b64`), for tracks with no catalog ID, and when the lookup by catalog ID fails. Issun caches it under a hash and serves it at `/art/<hash>.jpg`. It has run once, on Nov 15, 2026, when a lookup timed out (HISTORY.md, Dec 18, 2026).
 3. **Fuzzy iTunes Search**, best effort, with a floor of 0.35 (`ArtMinScore`, locked by the owner). An `[art] weak match` line means the phone didn't send a store ID. The search's last line in any log is from late August 2026, in relay.py's.
 
-The phone sends the JPEG once per track, and Issun reuses the file on disk. When `MPMediaItemArtwork.image(at:)` returns nil for a streamed song, `NowPlayingMonitor` tries the artwork's `bounds` size, then iTunes Lookup by store ID (device region, once per track, 60 s back-off, dropped if the song changed). A lookup that fails is tried again after the back-off, unless it answered 400, which ends the lookups for that song. That lookup is the only request Ammy makes to anything but the endpoint.
+The phone sends the JPEG once per track, and Issun reuses the file on disk. When `MPMediaItemArtwork.image(at:)` returns nil for a streamed song, `NowPlayingMonitor` tries the artwork's `bounds` size, then iTunes Lookup by store ID (device region, once per track, 60 s back-off, dropped if the song changed). A lookup that fails is tried again after the back-off, unless it answered 400, which ends the lookups for that song. That lookup and log sharing's tries, after a yes, are the only requests Ammy makes to anything but the endpoint.
 
 ## The explicit badge
 
