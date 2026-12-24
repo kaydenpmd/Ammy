@@ -317,6 +317,19 @@ eventually("a line too long to fit takes the outbox with it, and a new one start
 LogSharing.add(stamp + "[app] after the long line")
 eventually("a line after the long one goes in the new outbox") { lines(outbox).last?.contains("after the long line") ?? false }
 
+// A redirect isn't followed, so only the receiver's own answer counts, as in
+// Nuzzle's apps for Android and Windows. The receiver answers a log sent to
+// /moved with 307, and its Location is the address without /moved, which
+// takes logs.
+LogSharing.add(stamp + "[app] line R1")
+eventually("a line for the try that meets a redirect") { lines(outbox).last?.contains("line R1") ?? false }
+LogSharing.receiver = "http://127.0.0.1:\(port)/moved"
+let beforeMoved = receivedCount()
+await LogSharing.send()
+check(LogFile.written.last?.contains("answered 307") ?? false, "the redirect's answer is the try's: \(LogFile.written.last ?? "")")
+equal(receivedCount(), beforeMoved, "nothing followed the redirect")
+check(lines(waiting).contains { $0.contains("line R1") }, "the log waits for the next try")
+
 // A no stops a try that is under way, as on Android. The receiver keeps a
 // log sent to /slow for 10 s before it answers. The try runs detached,
 // because the checks here hold the main thread while they wait.
