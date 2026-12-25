@@ -93,7 +93,7 @@ final class BarTests: XCTestCase {
         log("done")
     }
 
-    /// Flings each version of the page up under its bar and back to its top, eight times. LAB_PAGE has the versions as name=address, with a space between two.
+    /// Flings each version of the page up under its bar and back to its top, eight times, and then past its end. LAB_PAGE has the versions as name=address, with a space between two.
     @MainActor
     func testTrips() {
         for part in page.split(separator: " ") {
@@ -108,6 +108,9 @@ final class BarTests: XCTestCase {
                 drag("\(name) \(trip) down", size.width / 2, size.height * 0.35, by: 300, velocity, hold: 0)
                 drag("\(name) \(trip) down again", size.width / 2, size.height * 0.35, by: 300, velocity, hold: 0)
             }
+            // To the page's end and past it, with the finger held there.
+            for _ in 0..<3 { drag("\(name) to the end", size.width / 2, size.height * 0.8, by: -320, 6000, hold: 0) }
+            drag("\(name) past the end", size.width / 2, size.height * 0.8, by: -260, 500, hold: 0.8)
         }
         log("done")
     }

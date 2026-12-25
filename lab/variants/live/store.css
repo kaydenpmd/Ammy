@@ -100,11 +100,12 @@
   theirs". The other one is moerat, whose glass the X over a screenshot has. How
   the App Store's own bar appears isn't measured.
 
-  UiUi's springs for the bar don't bounce, so one curve serves them all, over
-  1.5 times a spring's response. What's in the bar starts 15 px down under a
-  4 px blur. It comes in with a response of .45 s and goes out with .7 s
-  (NavigationBar/Internal/ContentView.cpp). The bar's blur, fill and line fade
-  with .35 s (ScrollView/Internal/ScrollEdgeEffectView.h).
+  What's in the bar starts 15 px down, and its spring follows the scroll's speed
+  (barSpring, in store.js). UiUi also blurs it by 4 px on the way. The owner
+  asked that day for no blur: "components shouldn't have blur when they fade
+  in". The bar's own blur, fill and line fade on a spring without a bounce, with
+  a response of .35 s (ScrollView/Internal/ScrollEdgeEffectView.h). Its curve is
+  drawn over 1.5 times that.
 
   The blur is UiUi's "thin film": full at the top, eased to a quarter at the
   foot, over an even fill that ends in a line. The App Store's bar has that fill
@@ -115,11 +116,8 @@
 */
 :root {
   --spring: linear(0, .0011 .5%, .0091 1.5%, .0238 2.5%, .0438 3.5%, .0681 4.5%, .1107 6%, .1748 8%, .3801 14%, .4604 16.5%, .5344 19%, .6011 21.5%, .6603 24%, .7122 26.5%, .7573 29%, .7961 31.5%, .8354 34.5%, .8677 37.5%, .8979 41%, .9246 45%, .9467 49.5%, .9653 55%, .9802 62%, .9908 71.5%, .9974 86.5%, 1);
-  --bar-in: .675s;
-  --bar-out: 1.05s;
   --bar-edge: .525s;
   --bar-rise: 15px;
-  --bar-haze: 4px;
   --bar-blur: 4px;
   --bar-ramp: linear-gradient(#000, #000000fe 12.5%, #000000fb 25%, #000000f0 37.5%, #000000cf 50%, #0000008c 62.5%, #00000040 75%, #0000000f 87.5%, #0000);
   --bar-tint: 85%;
@@ -325,11 +323,11 @@ a:focus-visible, button:not(.shot):focus-visible { box-shadow: 0 0 0 4px rgba(va
   thick (design-research/apple/app-store-ios/NOTES.md, 5.15). The Mac layout has
   the Mac app's. The block above has its motion, its blur and its tint.
 
-  The bar sticks to the window's top, and stays there while the page bounces at
-  either end on an iPhone. In Safari a sticky box holds still past the page's end
-  for as long as its container has room for it, so its container is a track as
-  long as the page, which begins far above it. Past the top Safari moves every
-  sticky box down with the page (both seen in the simulator, Dec 25, 2026).
+  The bar sticks to the window's top, and stays there while an iPhone bounces at
+  the page's end. Safari holds a sticky box still there for as long as its
+  container has room for it, so its container is a track as long as the page,
+  which begins far above it. Past the top Safari moves every sticky box down with
+  the page (both seen in the simulator, Dec 25, 2026).
 
   The page shows through the bar up to the top of the screen, behind an iPhone's
   status bar too, as in the App Store. The owner wrote on Dec 25, 2026: "opaque
@@ -369,19 +367,31 @@ a:focus-visible, button:not(.shot):focus-visible { box-shadow: 0 0 0 4px rgba(va
 .page-bar::before, .page-bar::after, .page-bar > * { opacity: 0; }
 .scrolled .page-bar { visibility: visible; pointer-events: auto; }
 .scrolled .page-bar::before, .scrolled .page-bar::after, .scrolled .page-bar > * { opacity: 1; }
-@media (min-width: 484px) { .page-bar { display: grid; } }
+/* A window under 484 px with a mouse has the menu's bar, and not this one. */
+@media (min-width: 484px), (hover: none) and (pointer: coarse) {
+  .page-bar { display: grid; }
+  /* What the bar shows isn't on the page while the bar has it: an app's icon and
+     button, or another page's title. The owner asked on Dec 25, 2026: "app icon
+     and blue button should disappear from the page behind when they appear in
+     the nav bar". A button that isn't seen can't be tapped either. */
+  .scrolled .in-bar { opacity: 0; }
+  .scrolled .hero-button.in-bar { visibility: hidden; }
+}
 
 /* The bar comes and goes. A page that opens scrolled has it at once, before
    store.js adds "moves". Under reduced motion it only fades. */
-.page-bar.moves { transition: visibility 0s var(--bar-out); }
-.scrolled .page-bar.moves { transition-delay: 0s; }
-.page-bar.moves::before, .page-bar.moves::after { transition: opacity var(--bar-edge) var(--spring); }
-.page-bar.moves > * { transition: opacity var(--bar-out) var(--spring), transform var(--bar-out) var(--spring), filter var(--bar-out) var(--spring); }
-.scrolled .page-bar.moves > * { transition-duration: var(--bar-in); }
+.moves .page-bar { transition: visibility 0s var(--bar-time); }
+.moves.scrolled .page-bar { transition-delay: 0s; }
+.moves .page-bar::before, .moves .page-bar::after { transition: opacity var(--bar-edge) var(--spring); }
+.moves .page-bar > * { transition: opacity var(--bar-time) var(--bar-curve), transform var(--bar-time) var(--bar-curve); }
 @media (prefers-reduced-motion: no-preference) {
-  .page-bar > * { transform: translateY(var(--bar-rise)); filter: blur(var(--bar-haze)); }
-  .scrolled .page-bar > * { transform: none; filter: none; }
+  .page-bar > * { transform: translateY(var(--bar-rise)); }
+  .scrolled .page-bar > * { transform: none; }
 }
+/* UiUi fades a large title so (applyLargeTitleHeight in NavigationController.cpp).
+   The button keeps its own fade under the pointer. */
+:root.moves main .in-bar { transition: opacity .2s ease-in-out, visibility 0s, background-color .14s ease-out; }
+.moves.scrolled main .in-bar { transition-delay: 0s, .2s, 0s; }
 /* More contrast, less transparency and a contrast theme get a plain fill. */
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active) {
   :root { --bar-tint: 100%; }
@@ -1118,7 +1128,8 @@ html:has(.gallery:not([inert])) { overflow: hidden; }
      the sides and the foot. The page fades in over .3 s, fitted to the
      recording as ease-in-out. The app's back button wasn't recorded, so
      closing has no motion. */
-  .gallery { left: 220px; background: inherit; }
+  .gallery-layer, .gallery { background: inherit; }
+  .gallery { left: 220px; }
   .gallery-bar { display: flex; inset: 0 0 auto; padding: 0 7px; }
   .gallery-close {
     flex: none; width: 38px; height: 38px; background: #fff; color: #000;
@@ -1323,7 +1334,6 @@ html:has(.gallery:not([inert])) { overflow: hidden; }
      the app's icon where another page has its title: 40 px, with a corner of
      10.35 and the ring of the other icons, 2 px down (spec 5.15). The app's
      Back isn't here, because a browser has its own. */
-  .page-bar { display: grid; }
   .product .bar-title { padding-top: 2px; }
   .bar-button, .bar-button:hover, .bar-button:active { background: var(--as-blue); color: var(--as-on-blue); }
   .product .page-bar .bar-name { display: none; }
@@ -1533,7 +1543,17 @@ html:has(.gallery:not([inert])) { overflow: hidden; }
      recording. The spring is that of UiUi's sheet
      (Presentation/SheetPresentationController.cpp), which doesn't bounce and
      has a response of .344 s. The recording's is within 3 ms of it. Nobody has
-     captured the iPad's, so no other layout slides. */
+     captured the iPad's, so no other layout slides.
+
+     The view reaches over the strips behind the clock and the address bar, or
+     Safari would fill the second with the view's color from the first frame on.
+     The sliding pages below do the same, with the same layer around them. A
+     clock's strip is 62 px at most, on an iPhone with the Dynamic Island. The
+     view keeps a transform at rest, because WebKit cuts a fixed box without one
+     off at the window (shouldClipCompositedBounds in RenderLayerBacking.cpp),
+     and the page's text then showed behind the address bar. */
+  .gallery-layer { position: relative; z-index: 9902; will-change: opacity; }
+  .gallery { inset: -62px 0 -150px; border: solid transparent; border-width: 62px 0 150px; transform: translateY(0); }
   @media (prefers-reduced-motion: no-preference) {
     .gallery { transition: transform .516s var(--spring); }
     .gallery[inert] { transform: translateY(100%); }
@@ -1733,12 +1753,17 @@ html:has(.gallery:not([inert])) { overflow: hidden; }
 
   The copy reaches 120 px above the window and 150 px below it, over the strips
   behind the clock and the address bar, which are 20 and 98 px on an iPhone SE.
+  The 120 px are padding, so what the page had there shows in them.
   WebKit draws a layer taller than 1280 px in tiles, those in the window first
   (requiresTiledLayer in GraphicsLayerCA.cpp), and then a part of the copy came
   a frame or two late. So the copy is shorter than that, and its overflow is
   hidden, because with overflow: clip its layer is as tall as the old page.
-  The black over the page beneath reaches as far up as the copy.
+  The black over the page beneath reaches as far up as the copy. Safari draws
+  nothing above a page's top, so a page that slides in is 120 px longer at its
+  top until it's there, and store.js scrolls it past them. A finger doesn't
+  scroll the page meanwhile, as in iOS's own push.
 */
+.sliding * { touch-action: none; }
 .sliding .app-container { overflow-x: clip; pointer-events: none; will-change: opacity; }
 .sliding .app-container::before, .sliding .main-column, .last-page {
   animation: .45s var(--spring) both;
@@ -1747,10 +1772,10 @@ html:has(.gallery:not([inert])) { overflow: hidden; }
   content: ""; position: fixed; inset: -120px 0 -100vh; z-index: 1; background: #000; opacity: 0;
   animation-name: ios-push-dim;
 }
-.sliding .main-column { position: relative; padding-bottom: 100vh; background: var(--as-page); animation-name: ios-push-in; }
-.last-page { position: fixed; inset: -120px 0 -150px; border-top: 120px solid var(--as-page); overflow: hidden; background: var(--as-page); animation-name: ios-push-under; }
+.sliding .main-column { position: relative; padding-bottom: 100vh; border-top: 120px solid var(--as-page); background: var(--as-page); animation-name: ios-push-in; }
+.last-page { position: fixed; inset: -120px 0 -150px; padding-top: 120px; overflow: hidden; background: var(--as-page); animation-name: ios-push-under; }
 .pop .app-container::before { animation-name: ios-pop-dim; }
-.pop .main-column { animation-name: ios-pop-under; }
+.pop .main-column { border: 0; animation-name: ios-pop-under; }
 .pop .last-page { animation-name: ios-pop-off; }
 /* The page on top. */
 .sliding:not(.pop) .main-column, .pop .last-page { z-index: 1; box-shadow: 0 0 24px #0000000a; }

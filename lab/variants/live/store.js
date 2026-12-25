@@ -430,26 +430,62 @@
 
   // The bar over a page that has scrolled. Once the page's title, or an app's
   // icon, is under it, <html> gets the class "scrolled", and store.css brings
-  // the bar in. That's when it ends 44 px from the window's top, so the bar
-  // covers it and nothing under it. The observer's first report is of the page
-  // as it opened, and a page that opens scrolled has its bar at once. From the
-  // second on, the class "moves" gives the bar its motion. Screen readers skip
-  // the title in the bar, because the page has the same one.
+  // the bar in and fades what it shows, the class "in-bar", from the page.
+  // That's when it ends 44 px from the window's top, so the bar covers it and
+  // nothing under it. The observer's first report is of the page as it opened,
+  // and a page that opens scrolled has its bar at once. From the second on, the
+  // class "moves" gives all of it its motion. Screen readers skip the title in
+  // the bar, because the page has the same one.
   function pageBar(main) {
-    var title = main.querySelector('h1'), art = main.querySelector('.hero .icon img');
-    var track = el('div', 'bar-track'), hold = el('div', 'bar-hold'), bar = el('div', 'page-bar'), name = titleBar('bar-title', title.textContent, art && art.src), button = barButton(main), opened;
+    var title = main.querySelector('h1'), art = main.querySelector('.hero .icon img'), shown = art ? art.parentNode : title;
+    var track = el('div', 'bar-track'), hold = el('div', 'bar-hold'), bar = el('div', 'page-bar'), name = titleBar('bar-title', title.textContent, art && art.src), button = barButton(main), speed = scrollSpeed(), opened;
     track.appendChild(hold).appendChild(bar);
     name.setAttribute('aria-hidden', 'true');
     bar.appendChild(name);
     if (button) bar.appendChild(button);
+    shown.classList.add('in-bar');
     new IntersectionObserver(function (seen) {
-      if (opened) bar.classList.add('moves');
-      opened = true;
       // A title that's out of view beside the window, as in a page that slides
       // in, isn't under the bar.
-      document.documentElement.classList.toggle('scrolled', seen.pop().boundingClientRect.bottom < 44);
-    }, { rootMargin: '-44px 0px 0px 0px' }).observe(art ? art.parentNode : title);
+      var scrolled = seen.pop().boundingClientRect.bottom < 44;
+      if (opened) { barSpring(bar, scrolled ? .45 : .7, speed()); root.classList.add('moves'); }
+      opened = true;
+      root.classList.toggle('scrolled', scrolled);
+    }, { rootMargin: '-44px 0px 0px 0px' }).observe(shown);
     return track;
+  }
+
+  // The spring that brings in what's in the bar, or takes it out, as ktiays's
+  // UiUi has it (setInlineTitleHidden in NavigationBar/Internal/ContentView.cpp,
+  // read at 02fb420). The faster the page scrolls, up to 2000 px a second, the
+  // shorter the spring's response, down to half, and the bigger its bounce, up to
+  // .4. UiUi brings a title in at the speed of the scroll that last took one out.
+  // Here both go by the scroll at hand, as the owner asked on Dec 25, 2026: "nav
+  // bar animation speed should vary with scroll speed". The curve is drawn over
+  // 1.5 times the response, and the spring is at rest by then.
+  function barSpring(bar, response, speed) {
+    var fast = Math.min(Math.abs(speed) / 2000, 1), damping = 1 - .4 * fast, wave = Math.sqrt(1 - damping * damping), curve = [];
+    for (var i = 0; i < 40; i++) {
+      var t = 3 * Math.PI * i / 40;
+      curve.push((1 - Math.exp(-damping * t) * (Math.cos(wave * t) + damping * (wave ? Math.sin(wave * t) / wave : t))).toFixed(4));
+    }
+    bar.style.setProperty('--bar-curve', 'linear(' + curve + ', 1)');
+    bar.style.setProperty('--bar-time', 1.5 * response * (1 - fast / 2) + 's');
+  }
+  // How fast the page scrolls, in px a second. As UiUi does with a finger's, it
+  // takes a fifth of the last move's speed and the rest from the one before, and
+  // starts over with each new scroll, here after .13 s without a move. How long a
+  // scroll's first move took isn't known, so it counts as one frame. Safari can
+  // report the title under the bar before it reports that move.
+  function scrollSpeed() {
+    var place = scrollY, time = 0, last, speed = 0;
+    function first() { return 60 * (scrollY - place); }
+    addEventListener('scroll', function (e) {
+      var passed = Math.max(e.timeStamp - time, 1), rest = passed > 130, move = rest ? first() : 1000 * (scrollY - place) / passed;
+      speed = rest || last === undefined ? move : .2 * move + .8 * last;
+      place = scrollY; time = e.timeStamp; last = rest ? undefined : move;
+    }, { passive: true });
+    return function () { return performance.now() - time > 130 ? first() : speed; };
   }
 
   // The button at the end of an app's bar, where the App Store has Get. It's a
@@ -462,6 +498,7 @@
     var blue = Array.from(main.querySelectorAll('.hero-button.blue:not([hidden])')), own = navigator.platform.slice(0, 3);
     var button = !TOUCH.matches && blue.find(function (a) { return a.textContent.startsWith(own); }) || blue[0];
     if (!button) return;
+    button.classList.add('in-bar');
     button = button.cloneNode(true);
     button.removeAttribute('id');
     button.className = 'bar-button';
@@ -520,7 +557,7 @@
   // view's button, Escape, a click beside the picture and the browser's Back
   // all close it, so a swipe back on a phone stays on the app's page.
   function gallery(app, tag, pics, at, e) {
-    var opener = e.currentTarget, box = el('div', 'gallery'), bar = titleBar('gallery-bar', app.name, app.iconURL), close = el('button', 'gallery-close');
+    var opener = e.currentTarget, layer = el('div', 'gallery-layer'), box = layer.appendChild(el('div', 'gallery')), bar = titleBar('gallery-bar', app.name, app.iconURL), close = el('button', 'gallery-close');
     var list = pictures('gallery-row', tag, pics), file = glass(), life = new AbortController(), until = { signal: life.signal }, held, scene;
     var behind = document.querySelector(MAC.matches ? '.main-column' : '.app-container');
     // Safari draws the focus ring when a script moves the focus after a tap, so
@@ -542,7 +579,7 @@
     }
     function gone() {
       if (scene) scene.destroy();
-      box.remove();
+      layer.remove();
     }
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-label', TEXT.screenshots(SHOT_CLASSES[tag][0]));
@@ -564,7 +601,7 @@
     // doesn't wrap again as the picture fades in over it.
     behind.style.width = behind.getBoundingClientRect().width + 'px';
     behind.inert = true;
-    document.body.appendChild(box);
+    document.body.appendChild(layer);
     list.children[at].scrollIntoView({ inline: 'center' });
     focus(close, e);
     // Safari doesn't tell a page where the reader's Liquid Glass slider is, so
@@ -923,8 +960,12 @@
     lastPage.attachShadow({ mode: 'open' }).innerHTML = copy;
     lastPage.shadowRoot.prepend(document.querySelector('link[rel="stylesheet"]').cloneNode());
   }
+  // Scrolls by the 120 px that store.css puts above a page while it slides in.
+  function scrollPast(room) { scrollTo({ top: scrollY + room, behavior: 'instant' }); }
   function endSlide() {
+    var pushed = root.matches('.sliding:not(.pop)');
     root.classList.remove('sliding', 'pop');
+    if (pushed) scrollPast(-120);
     if (lastPage) lastPage.remove();
     lastPage = null;
   }
@@ -949,6 +990,7 @@
     app.prepend(lastPage);
     root.classList.add('sliding');
     root.classList.toggle('pop', !linked);
+    if (linked) scrollPast(120);
     var slide = lastPage.shadowRoot.firstChild.sheet && lastPage.getAnimations()[0];
     if (slide) slide.finished.then(endSlide, endSlide); else endSlide();
   });
