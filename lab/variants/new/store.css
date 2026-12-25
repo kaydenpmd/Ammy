@@ -325,18 +325,20 @@ a:focus-visible, button:not(.shot):focus-visible { box-shadow: 0 0 0 4px rgba(va
 
   The bar sticks to the window's top, and stays there while an iPhone bounces at
   the page's end. Safari holds a sticky box still there for as long as its
-  container has room for it, so its container is a track as long as the page,
-  which begins far above it. Past the top Safari moves every sticky box down with
-  the page (both seen in the simulator, Dec 25, 2026).
+  container has room for it, so its container is a track as long as the page. Past
+  the top Safari moves every sticky box down with the page (both seen in the
+  simulator, Dec 25, 2026).
 
   The page shows through the bar up to the top of the screen, behind an iPhone's
   status bar too, as in the App Store. The owner wrote on Dec 25, 2026: "opaque
   status bar no bueno". Safari's window ends under the status bar, and two of
   its rules had to be gone around (WebKit 7626.1.17, read the same day):
   - Safari fills the strip behind the status bar with one color when a sticky or
-    fixed box is at the window's top, unless the box is more than 1.05 windows
-    tall (fixedContainerEdges in LocalFrameView.cpp). So the box that sticks is
-    1.1 windows taller than the bar, all of it above the window.
+    fixed box is at the window's top, unless the box is narrower than nine tenths
+    of the window (fixedContainerEdges in LocalFrameView.cpp). So the box that
+    sticks is half as wide as the window, and the bar in it is twice as wide as
+    the box. A box over 1.05 windows tall gets past the rule too, but in one Safari
+    left the bar's parts out for a frame as they began to fade.
   - It cuts such a box off at the window's edge, unless what the box is in has a
     layer of its own (viewportConstrainedSublayers in RenderLayerCompositor.cpp).
     will-change gives the track one.
@@ -348,11 +350,11 @@ a:focus-visible, button:not(.shot):focus-visible { box-shadow: 0 0 0 4px rgba(va
   share of it that makes letters look as blurred as UiUi's radius does at that
   height. With one box alone, sharp text showed through.
 */
-.bar-track { position: absolute; inset: -250vh 0 0; z-index: 3; pointer-events: none; will-change: transform; }
-.bar-hold { position: sticky; top: -110vh; height: calc(110vh + var(--bar-height)); }
+.bar-track { position: absolute; inset: 0; z-index: 3; pointer-events: none; will-change: transform; }
+.bar-hold { position: sticky; top: 0; width: 50%; height: var(--bar-height); }
 .page-bar {
   display: none; grid-template-columns: 1fr minmax(0, auto) minmax(max-content, 1fr); column-gap: 10px;
-  position: absolute; inset: auto 0 0; height: var(--bar-height); padding: 0 20px .33px; visibility: hidden;
+  position: absolute; top: 0; left: 0; width: 200%; height: var(--bar-height); padding: 0 20px .33px; visibility: hidden;
 }
 .page-bar::before, .page-bar::after { content: ""; position: absolute; inset: -200px 0 0; z-index: -1; }
 .page-bar::before {
@@ -948,8 +950,8 @@ html:has(.gallery:not([inert])) { overflow: hidden; }
      History have their title alone. The band isn't see-through, and how it
      appears wasn't measured, so it comes in as the bar above does. Safari on a
      Mac gives its toolbar the band's color. */
-  .bar-hold { top: 0; height: 53px; }
-  .page-bar { align-items: center; height: 53px; padding: 0 8px 1px; }
+  .bar-hold, .page-bar { height: 53px; }
+  .page-bar { align-items: center; padding: 0 8px 1px; }
   .page-bar::before { border-width: 0 0 1px; }
   .page-bar::after { content: none; }
   .bar-title { align-items: center; padding-top: 0; }

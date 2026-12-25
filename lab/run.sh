@@ -42,9 +42,11 @@ if [ "$PART" = colors ]; then
 elif [ "$PART" = flicks ]; then
   xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/flicks.mp4" >> "$OUT/record.txt" 2>&1 &
   RECORDER=$!
-  ui_test flicks "narrow=http://127.0.0.1:8872/ammy?marks&v=narrow column=http://127.0.0.1:8875/?v=script&trips" testTrips
+  ui_test flicks "now=http://127.0.0.1:8872/ammy?marks" testTrips
   kill -INT "$RECORDER"; wait "$RECORDER"
-  record auto 8872 "marks&auto=live,narrow,inside,fixed,short" 200
+  record auto-dark 8872 "marks&auto=live" 60; record slides-dark 8872 "go=1&from=420"
+  xcrun simctl ui "$UDID" appearance light; sleep 1
+  record auto-light 8872 "marks&auto=live" 60; record slides-light 8872 "go=2&from=420"
   grep '"spring"\|"error"\|"leave"' "$LOG"
 elif [ "$PART" = column ]; then
   ui_test column "timeline=http://127.0.0.1:8875/?v=timeline script=http://127.0.0.1:8875/?v=script bare=http://127.0.0.1:8875/?v=script&bare" testColumn
