@@ -340,9 +340,6 @@ a:focus-visible, button:not(.shot):focus-visible { box-shadow: 0 0 0 4px rgba(va
   - It cuts such a box off at the window's edge, unless what the box is in has a
     layer of its own (viewportConstrainedSublayers in RenderLayerCompositor.cpp).
     will-change gives the track one.
-  The sticky box has a layer of its own as well. Without one, Safari stopped
-  drawing what's in the bar for a moment as it began to fade out (seen in the
-  simulator, Dec 25, 2026).
   The bar's fill and blur reach 200 px above the window. The strip is 20 px tall
   on an iPhone SE and 62 on an iPhone with the Dynamic Island.
 
@@ -352,7 +349,7 @@ a:focus-visible, button:not(.shot):focus-visible { box-shadow: 0 0 0 4px rgba(va
   height. With one box alone, sharp text showed through.
 */
 .bar-track { position: absolute; inset: -250vh 0 0; z-index: 3; pointer-events: none; will-change: transform; }
-.bar-hold { position: sticky; top: -110vh; height: calc(110vh + var(--bar-height)); will-change: transform; }
+.bar-hold { position: sticky; top: -110vh; height: calc(110vh + var(--bar-height)); }
 .page-bar {
   display: none; grid-template-columns: 1fr minmax(0, auto) minmax(max-content, 1fr); column-gap: 10px;
   position: absolute; inset: auto 0 0; height: var(--bar-height); padding: 0 20px .33px; visibility: hidden;

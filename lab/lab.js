@@ -32,12 +32,48 @@
     var bar = all[0].target;
     if (bar.className === 'page-bar') say('spring', { time: bar.style.getPropertyValue('--bar-time'), now: Math.round(performance.now()), moves: moves.slice(), finger: finger.slice(), version: location.search });
   }).observe(document, { attributes: true, attributeFilter: ['style'], subtree: true });
-  // At /ammy?marks the bar has three squares that never fade. The green one is beside the bar, the yellow one in it, and the magenta one in it but visible by itself. With &still the bar is never hidden, and with &layers its parts keep layers of their own.
-  if (/[?]marks/.test(location.search)) addEventListener('load', function () {
-    var style = document.createElement('style');
+  // The bar built another way, to find what makes Safari stop drawing its parts as they begin to go.
+  var BARS = {
+    live: '',
+    fixed: '.bar-track { will-change: opacity !important; } .bar-hold { position: fixed !important; left: 0; right: 0; transform: translateY(0); }',
+    own: '.bar-hold { will-change: transform; }',
+    flat: '.bar-track { will-change: auto !important; }',
+    short: '.bar-hold { top: 0 !important; height: var(--bar-height) !important; }',
+    page: 'main .in-bar { opacity: 1 !important; visibility: visible !important; transition: none !important; }',
+    blur: '.page-bar::before, .page-bar::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; -webkit-mask: none !important; mask: none !important; } .page-bar::after { content: none !important; }',
+    place: '.page-bar > * { transform: none !important; }',
+    curve: '.page-bar { --bar-curve: cubic-bezier(.2, .8, .2, 1) !important; --bar-time: 1s !important; }',
+    class: ''
+  };
+  var style = document.createElement('style'), query = new URLSearchParams(location.search), root = document.documentElement;
+  function build(name) {
     style.textContent = '.mark { position: absolute; bottom: 20px; width: 8px; height: 8px; opacity: 1 !important; transition: none !important; transform: none !important; }' +
       (/&still/.test(location.search) ? '.page-bar { visibility: visible !important; transition: none !important; }' : '') +
-      (/&layers/.test(location.search) ? '.page-bar::before, .page-bar::after, .page-bar > * { will-change: opacity, transform; }' : '');
+      (/&layers/.test(location.search) ? '.page-bar::before, .page-bar::after, .page-bar > * { will-change: opacity, transform; }' : '') + BARS[name];
+    // For "class", what the page's root is told goes to the bar's own box alone, so nothing else on the page changes with it.
+    var track = document.querySelector('.bar-track'), list = root.classList;
+    delete list.toggle; delete list.add; track.classList.remove('scrolled', 'moves');
+    if (name === 'class') {
+      list.remove('scrolled', 'moves');
+      list.toggle = function (c, on) { return DOMTokenList.prototype.toggle.call(c === 'scrolled' ? track.classList : list, c, on); };
+      list.add = function (c) { DOMTokenList.prototype.add.call(c === 'moves' ? track.classList : list, c); };
+    }
+  }
+  // With &auto the page goes down and back to its top eight times for each of them, by itself.
+  function tour() {
+    var names = Object.keys(BARS), trip = 0;
+    (function next() {
+      if (trip === names.length * 8) return say('done');
+      var name = names[Math.floor(trip / 8)], first = trip % 8 === 0;
+      if (first) build(name);
+      setTimeout(function () {
+        scrollTo({ top: 420, behavior: 'smooth' });
+        setTimeout(function () { say('leave', { bar: name, trip: trip % 8 }); trip++; scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(next, 1500); }, 1500);
+      }, first ? 2500 : 0);
+    })();
+  }
+  // At /ammy?marks the bar has three squares that never fade. The green one is beside the bar, the yellow one in it, and the magenta one in it but visible by itself. With &still the bar is never hidden, and with &layers its parts keep layers of their own. &v= takes one of the bars above.
+  if (/[?]marks/.test(location.search)) addEventListener('load', function () {
     document.head.appendChild(style);
     var ready = setInterval(function () {
       var bar = document.querySelector('.page-bar');
@@ -48,6 +84,8 @@
         mark.className = 'mark'; mark.style.cssText = 'left:' + m[1] + 'px;background:' + m[2] + ';visibility:' + m[3];
         m[0].appendChild(mark);
       });
+      build(query.get('v') || 'live');
+      if (query.has('auto')) setTimeout(tour, 1500);
     }, 50);
   });
   var slow = 0;
