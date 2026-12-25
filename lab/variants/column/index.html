@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Column lab</title>
 <style>
-/* A page whose column scrolls by itself under a bar, for the lab alone. ?v= says what brings the bar's blur in: "timeline" is the column's scroll timeline, "script" is a scroll listener. With &bare there's no band, so the button's glass lies over the page itself. */
+/* A page whose column scrolls by itself under a bar, for the lab alone. ?v= says what brings the bar's blur in: "timeline" is the column's scroll timeline, "script" is a scroll listener. With &bare there's no band, so the button's glass lies over the page itself. With &auto it opens Tiles and scrolls it by itself. */
 @property --under { syntax: "<number>"; inherits: true; initial-value: 0; }
 :root { --inset: env(safe-area-inset-top, 0px); --ramp: linear-gradient(#000, #000000fe 12.5%, #000000fb 25%, #000000f0 37.5%, #000000cf 50%, #0000008c 62.5%, #00000040 75%, #0000000f 87.5%, #0000);
   height: 100%; overflow: hidden; overscroll-behavior: none; background: #000; color: #fff; color-scheme: dark; font: 17px/22px -apple-system, sans-serif; }
@@ -58,6 +58,7 @@ function show(second) {
   page.animate([{ transform: 'translateX(100%)' }, { transform: 'none' }], { duration: 450, fill: 'forwards' }).finished.then(a => { old.remove(); page.classList.remove('top'); a.cancel(); say('opened'); });
 }
 show(false);
+if (q.has('auto')) setTimeout(() => { stage.querySelector('.row').click(); setTimeout(() => stage.lastElementChild.querySelector('.col').scrollTo({ top: 110, behavior: 'smooth' }), 1500); }, 1500);
 // Where the page is, and a line more when the bar's blur has had time to come in.
 let last, after;
 setInterval(() => { const y = stage.lastElementChild.querySelector('.col').scrollTop; if (y === last) return; last = y; say('at'); clearTimeout(after); after = setTimeout(say, 900, 'still'); }, 200);

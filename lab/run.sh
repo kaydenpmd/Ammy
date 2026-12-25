@@ -1,5 +1,5 @@
 #!/bin/bash
-# Photographs and records pages in the simulator, from the versions lab/serve.py serves.   run.sh UDID column|site
+# Photographs and records pages in the simulator, from the versions lab/serve.py serves.   run.sh UDID colors|site|column
 set -u
 UDID="$1"; PART="$2"; OUT="$PWD/out"; LOG="$OUT/serve.log"
 mkdir -p "$OUT"
@@ -28,7 +28,18 @@ record() { # NAME PORT QUERY
   sleep 0.5; kill -INT "$RECORDER"; wait "$RECORDER"
 }
 
-if [ "$PART" = column ]; then
+# The page of colors in Safari, which opens and scrolls by itself. The picture is taken once the bar's blur has had time to come in.
+colors() { # NAME QUERY
+  before=$(grep -c "\"still\",.*\"y\":110" "$LOG" || true)
+  xcrun simctl openurl "$UDID" "http://127.0.0.1:8875/?auto&$2"
+  for _ in $(seq 200); do [ "$(grep -c "\"still\",.*\"y\":110" "$LOG" || true)" -gt "$before" ] && break; sleep 0.25; done
+  sleep 1; xcrun simctl io "$UDID" screenshot "$OUT/colors-$1.png"
+}
+
+if [ "$PART" = colors ]; then
+  colors script "v=script"; colors timeline "v=timeline"; colors bare "v=script&bare"
+  grep " 8875 " "$LOG"
+elif [ "$PART" = column ]; then
   ui_test column "timeline=http://127.0.0.1:8875/?v=timeline script=http://127.0.0.1:8875/?v=script bare=http://127.0.0.1:8875/?v=script&bare" testColumn
   grep " 8875 " "$LOG"
 else
@@ -38,6 +49,5 @@ else
   xcrun simctl ui "$UDID" appearance light; sleep 1
   record gallery-light-new-slow 8874 "gallery=3"; record slides-light-new-slow-100 8874 "go=3&from=100"; record slides-light-new-420 8872 "go=4&from=420"
 fi
-xcrun simctl shutdown "$UDID"
 kill "$SERVER"
 ls -la "$OUT"
