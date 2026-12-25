@@ -32,6 +32,11 @@ body, #stage { position: relative; height: 100%; overflow: clip; }
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #1c1c1e; padding: 16px; border-radius: 26px; }
 .tiles i { aspect-ratio: 1; border-radius: 5px; background: rgb(109 208 249); }
 .tiles i:nth-child(4n + 2) { background: rgb(240 151 72); } .tiles i:nth-child(4n + 3) { background: rgb(113 123 247); } .tiles i:nth-child(4n) { background: #fff; }
+/* With &trips the page opens under its bar, which has two squares: b fades on a spring and moves with it, and c only fades. */
+.square { position: absolute; top: 6px; width: 44px; height: 44px; display: grid; place-items: center; font-weight: 600; background: linear-gradient(135deg, #00a800 50%, #00e000 50%); opacity: var(--under); }
+.square.b { left: 62px; transform: translateY(calc((1 - var(--under)) * 15px)); transition: opacity 1.05s var(--curve), transform 1.05s var(--curve); }
+.square.c { left: 114px; transition: opacity .7s cubic-bezier(.2, .8, .2, 1); }
+:root { --curve: linear(0, .0466 5%, .1528 10%, .2832 15%, .4153 20%, .5358 25%, .6388 30%, .7231 35%, .7901 40%, .8425 45%, .8828 50%, .9134 55%, .9365 60%, .9537 65%, .9664 70%, .9757 75%, .9826 80%, .9875 85%, .9911 90%, .9937 95%, 1); }
 </style>
 </head>
 <body>
@@ -57,7 +62,12 @@ function show(second) {
   page.classList.add('top');
   page.animate([{ transform: 'translateX(100%)' }, { transform: 'none' }], { duration: 450, fill: 'forwards' }).finished.then(a => { old.remove(); page.classList.remove('top'); a.cancel(); say('opened'); });
 }
-show(false);
+show(q.has('trips'));
+if (q.has('trips')) {
+  const page = stage.lastElementChild;
+  page.querySelector('.bar').insertAdjacentHTML('beforeend', '<span class="square b">b</span><span class="square c">c</span>');
+  page.querySelector('.col').insertAdjacentHTML('afterbegin', '<p><a href="#">Line</a></p>');
+}
 if (q.has('auto')) setTimeout(() => { stage.querySelector('.row').click(); setTimeout(() => stage.lastElementChild.querySelector('.col').scrollTo({ top: 110, behavior: 'smooth' }), 1500); }, 1500);
 // Where the page is, and a line more when the bar's blur has had time to come in.
 let last, after;
