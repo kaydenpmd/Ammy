@@ -1,0 +1,259 @@
+{
+  "screenshots": {
+    "ammy": {
+      "ipad-10.5": [
+        {
+          "url": "/screenshots/ammy/ipad-10.5.webp?v=2bd4fe8fb04c",
+          "width": 1668,
+          "height": 2224
+        }
+      ],
+      "ipad-11": [
+        {
+          "url": "/screenshots/ammy/ipad-11.webp?v=a70cfe4e7df4",
+          "width": 1668,
+          "height": 2420
+        }
+      ],
+      "ipad-13": [
+        {
+          "url": "/screenshots/ammy/ipad-13.webp?v=8278f75f00e8",
+          "width": 2064,
+          "height": 2752
+        }
+      ],
+      "ipad-9.7": [
+        {
+          "url": "/screenshots/ammy/ipad-9.7.webp?v=6921c377b071",
+          "width": 1536,
+          "height": 2048
+        }
+      ],
+      "iphone-dynamic-island-large": [
+        {
+          "url": "/screenshots/ammy/iphone-dynamic-island-large.webp?v=c722ade0",
+          "width": 1320,
+          "height": 2868
+        }
+      ],
+      "iphone-dynamic-island-medium": [
+        {
+          "url": "/screenshots/ammy/iphone-dynamic-island-medium.webp?v=fb46f49a",
+          "width": 1206,
+          "height": 2622
+        }
+      ],
+      "iphone-face-id-large": [
+        {
+          "url": "/screenshots/ammy/iphone-face-id-large.webp?v=26769b81",
+          "width": 1284,
+          "height": 2778
+        }
+      ],
+      "iphone-face-id-medium": [
+        {
+          "url": "/screenshots/ammy/iphone-face-id-medium.webp?v=e6dbf23b",
+          "width": 1170,
+          "height": 2532
+        }
+      ],
+      "iphone-home-button-medium": [
+        {
+          "url": "/screenshots/ammy/iphone-home-button-medium.webp?v=49b7f824",
+          "width": 750,
+          "height": 1334
+        }
+      ]
+    },
+    "issun": {
+      "mac": [
+        {
+          "url": "/screenshots/issun/mac.webp?v=ea310b52",
+          "width": 1440,
+          "height": 900
+        }
+      ],
+      "windows": [
+        {
+          "url": "/screenshots/issun/windows.webp?v=10f91428",
+          "width": 2160,
+          "height": 1350
+        }
+      ],
+      "linux": [
+        {
+          "url": "/screenshots/issun/linux-gnome.webp?v=e5490622ff3a",
+          "width": 2880,
+          "height": 1800
+        },
+        {
+          "url": "/screenshots/issun/linux-kde.webp?v=274a69117e82",
+          "width": 2880,
+          "height": 1800
+        }
+      ]
+    },
+    "albums": {
+      "ipad-10.5": [
+        {
+          "url": "/screenshots/albums/ipad-10.5.webp?v=f95f66e67a19",
+          "width": 1668,
+          "height": 2224
+        }
+      ],
+      "ipad-11": [
+        {
+          "url": "/screenshots/albums/ipad-11.webp?v=bb1c8088344a",
+          "width": 1668,
+          "height": 2420
+        }
+      ],
+      "ipad-13": [
+        {
+          "url": "/screenshots/albums/ipad-13.webp?v=1e37f27b4e39",
+          "width": 2064,
+          "height": 2752
+        }
+      ],
+      "ipad-9.7": [
+        {
+          "url": "/screenshots/albums/ipad-9.7.webp?v=3d35269c66e3",
+          "width": 1536,
+          "height": 2048
+        }
+      ],
+      "iphone-dynamic-island-large": [
+        {
+          "url": "/screenshots/albums/iphone-dynamic-island-large.webp?v=a2d01f73cf11",
+          "width": 1320,
+          "height": 2868
+        }
+      ],
+      "iphone-dynamic-island-medium": [
+        {
+          "url": "/screenshots/albums/iphone-dynamic-island-medium.webp?v=76a1027caca1",
+          "width": 1206,
+          "height": 2622
+        }
+      ],
+      "iphone-face-id-large": [
+        {
+          "url": "/screenshots/albums/iphone-face-id-large.webp?v=6b4677eb51a0",
+          "width": 1284,
+          "height": 2778
+        }
+      ],
+      "iphone-face-id-medium": [
+        {
+          "url": "/screenshots/albums/iphone-face-id-medium.webp?v=2043a094175c",
+          "width": 1170,
+          "height": 2532
+        }
+      ],
+      "iphone-home-button-medium": [
+        {
+          "url": "/screenshots/albums/iphone-home-button-medium.webp?v=697f63949b6f",
+          "width": 750,
+          "height": 1334
+        }
+      ]
+    },
+    "nuzzle": {
+      "android-phone": [
+        {
+          "url": "/screenshots/nuzzle/android-phone.webp?v=b623b6da",
+          "width": 1080,
+          "height": 2339
+        }
+      ],
+      "iphone-dynamic-island-large": [
+        {
+          "url": "/screenshots/nuzzle/iphone-dynamic-island-large.webp?v=8b644b3ade9d",
+          "width": 1320,
+          "height": 2868
+        }
+      ],
+      "iphone-dynamic-island-medium": [
+        {
+          "url": "/screenshots/nuzzle/iphone-dynamic-island-medium.webp?v=cec2955811ff",
+          "width": 1206,
+          "height": 2622
+        }
+      ],
+      "iphone-face-id-large": [
+        {
+          "url": "/screenshots/nuzzle/iphone-face-id-large.webp?v=8059a6364315",
+          "width": 1284,
+          "height": 2778
+        }
+      ],
+      "iphone-face-id-medium": [
+        {
+          "url": "/screenshots/nuzzle/iphone-face-id-medium.webp?v=683c7c06c2aa",
+          "width": 1170,
+          "height": 2532
+        }
+      ],
+      "iphone-home-button-medium": [
+        {
+          "url": "/screenshots/nuzzle/iphone-home-button-medium.webp?v=1fb058a2d985",
+          "width": 750,
+          "height": 1334
+        }
+      ],
+      "windows": [
+        {
+          "url": "/screenshots/nuzzle/windows.webp?v=0eb9cd2950e7",
+          "width": 2160,
+          "height": 1350
+        }
+      ]
+    }
+  },
+  "apps": [
+    {
+      "name": "Issun",
+      "bundleIdentifier": "com.local.issun",
+      "developerName": "kaydenpmd",
+      "subtitle": "Show what's playing on Discord",
+      "localizedDescription": "Issun shows what you're playing on Discord, as Rich Presence. It runs on a Windows PC, a Mac or a Linux PC beside the Discord desktop app.",
+      "iconURL": "https://apps.kaydenpmd.net/issun-icon.png?v=1",
+      "tintColor": "0088ff",
+      "category": "social networking",
+      "versions": [
+        {
+          "version": "2026.12.23-dev",
+          "date": "2026-12-24T04:02:34+00:00",
+          "localizedDescription": "Issun runs on Linux, as a GNOME app on GNOME and a KDE app on KDE Plasma\n\nIssun for Linux is a Flatpak for x86_64 and ARM64 PCs. On GNOME, its window is laid out as GNOME Settings lays out its pages, and on KDE Plasma as KDE's own apps lay out theirs. Both windows show what's playing, the endpoint, the key and its QR code, and a message for each thing that's wrong while it's wrong.\n\nIssun keeps running after its window closes. GNOME lists it under Background Apps in the system menu, with what's playing or the time of the source's last push, as Issun for Windows' tray icon shows them, and quits it from there. On KDE Plasma, Quit is in the window's main menu, and a tray icon you can turn on shows while something's wrong.\n\nOn Linux, Tailscale lets Issun turn on Funnel only after you run `sudo tailscale set --operator=$USER` once in a terminal, and Issun shows that command when it's needed.\n\nIf Funnel is off and your tailnet hasn't allowed it yet, Issun's message says the same on Windows, the Mac and Linux. Tailscale gives you a link to allow Funnel when you turn it on, and the message ends with the command that does that.\n\nOn the Mac, Public now playing has a second line in Settings, \"Anyone who has the address can then see what you're listening to.\", as on Windows and Linux.\n\nOn Windows, a screen reader now reads out a message at the top of the window when its words change, such as Tailscale's after you select Check again. Before, it read a message only as it appeared.\n\nIf you open Issun on Windows while it's still quitting, it starts again once it has quit. Before, nothing opened.\n\nIf you make Issun's window on Windows narrower and then wider, the box under Log gets wider with it. It used to keep the narrow width.\n\nStarted with `--theme dark` while Windows was in light mode, Issun's windows were dark under a light title bar with black buttons. `--theme light` on a dark Windows did the opposite. Each window's title bar now takes the window's own theme and follows it when it changes, as Microsoft's guidance for title bars asks. Without `--theme`, the title bar is as it was.\n\nWhen a window took 600 ms or longer to finish opening, its taskbar button could keep Windows' default picture in place of Issun's icon. The taskbar had stopped waiting for the window to answer with its icon, and WinUI's window class has none to use instead. Each window's icons now go on its class too. In Windows Sandbox, the build before this change had the default picture in all 6 starts held up for 600 ms or more, and the build with it had Issun's icon in all 10 of its starts.\n\nWhen the source stops and Issun doesn't get its last message, uptime.log now says \"stopped on the phone\" for the gap. It used to say that the phone had ended the source.",
+          "downloads": [
+            {
+              "platform": "Mac",
+              "downloadURL": "https://github.com/kaydenpmd/Issun/releases/download/v2026.12.23-dev-245412c/Issun-2026.12.23-dev-245412c-mac.zip",
+              "size": 13422121,
+              "sha256": "048cfb598562a8768e8324af19d3c7cbbe87b1ced7c1d494338dbf3fc9a2d591",
+              "requires": "macOS 15.0"
+            },
+            {
+              "platform": "Windows",
+              "downloadURL": "https://github.com/kaydenpmd/Issun/releases/download/v2026.12.23-dev-245412c/Issun-2026.12.23-dev-245412c.exe",
+              "size": 110824519,
+              "sha256": "c7e704a3feecf6f4abea39a20f62c72a8ff97820d269cf119403fd0121ba9c59",
+              "requires": "Windows 10 version 2004"
+            },
+            {
+              "platform": "Linux",
+              "downloadURL": "https://github.com/kaydenpmd/Issun/releases/download/v2026.12.23-dev-245412c/Issun-2026.12.23-dev-245412c-x86_64.flatpak",
+              "size": 13106944,
+              "sha256": "ba22e29083a7c317a8bf342363ee4f42f60e62e46997c0ecb9bc6bf5761eedf3"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "appdrop": {
+    "ammy": "https://appdrop.app/d/xvii77w8g5",
+    "albums": "https://appdrop.app/d/af6vdipv85",
+    "nuzzle": "https://appdrop.app/d/k45x2fc777"
+  }
+}

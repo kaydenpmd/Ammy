@@ -1,0 +1,18 @@
+# Each app's page is at /<slug>, and its Version History under that. app.html
+# and version-history.html are the pages, and they read the slug from the
+# address. The rules are read in order, and they come before the files, so a
+# rule for any /<slug> would take /store.js too. That's why each app has a line
+# of its own here, and a new app needs one.
+#
+# The targets have no .html, because Pages redirects .html addresses to their
+# extensionless form, and its own proxying example targets that form.
+#
+# Until Dec 25, 2026, the pages were at /app/<slug>. Those addresses lead to
+# the new ones.
+/app/*  /:splat  301
+/:slug/  /:slug  301
+/:slug/version-history  /version-history  200
+/ammy  /app  200
+/albums  /app  200
+/nuzzle  /app  200
+/issun  /app  200

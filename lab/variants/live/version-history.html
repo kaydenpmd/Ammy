@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" class="history">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="icon" href="/source-icon.jpg">
+<link rel="apple-touch-icon" href="/source-icon.jpg">
+<link rel="stylesheet" href="/store.css?v=2026-12-25-7">
+<!-- These two lines block rendering until the page is drawn, as on the
+     source's page, where index.html says why. -->
+<link rel="expect" href="#drawn" blocking="render">
+<script src="/store.js?v=2026-12-25-7"></script>
+<!--
+  An app's Version History, the page that What's New on the app's page opens,
+  as the owner asked on Dec 22, 2026: "make "what's new" tappable into its own
+  page". It's served at /<slug>/version-history (_redirects) and lists the
+  versions in /versions/<slug>.json, newest first, which each release adds to
+  (keep_version, in scripts/build_source.py).
+
+  It has the same three layouts as an app's page (app.html), and store.css
+  picks between them by the class "history" on <html>. The website's is
+  measured from Apple's own Version History. Nobody has captured the page in
+  the App Store app on iOS 27 or macOS 27, so the Mac's and the phone's are
+  built from the app's other pages.
+-->
+</head>
+<body>
+<main class="page">
+  <!-- The way up to the app's page, which Apple's website has over the title.
+       In the Mac layout the sidebar shows the app instead. -->
+  <p class="up"><a id="app" href="#" translate="no"></a></p>
+  <h1 class="large-title" id="name"></h1>
+  <ul class="versions" id="versions" role="list"></ul>
+</main>
+<script>
+(function () {
+  var S = Store, T = S.TEXT;
+  var $ = function (id) { return document.getElementById(id); };
+
+  S.startApp(function (app, src, site, history) {
+    document.title = app.name + ' – ' + T.versionHistory + ' – ' + T.title;
+    $('app').textContent = app.name;
+    $('app').href = S.appURL(app);
+    // When the app's page is the one before this, the link goes back to it, so
+    // it's where it was, as the app's back button leaves it. A browser without
+    // the Navigation API, which says what the page before is, follows the link.
+    $('app').addEventListener('click', function (e) {
+      var nav = window.navigation, before = nav && nav.entries()[nav.currentEntry.index - 1];
+      if (!before || before.url !== this.href || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      window.history.back();
+    });
+    $('name').textContent = T.versionHistory;
+    // The file lacks the newest version when it didn't load, or when a release
+    // couldn't write to it.
+    var newest = S.newestVersion(app), versions = history.versions || [];
+    if (!versions.some(function (v) { return v.version === newest.version; })) versions = [newest].concat(versions);
+    versions.forEach(function (v) {
+      var item = S.el('li');
+      item.appendChild(S.release(v, v.version));
+      $('versions').appendChild(item);
+    });
+  }, true);
+})();
+</script>
+<div id="drawn"></div>
+</body>
+</html>

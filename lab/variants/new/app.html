@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en" class="product">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="icon" href="/source-icon.jpg">
+<link rel="apple-touch-icon" href="/source-icon.jpg">
+<link rel="stylesheet" href="/store.css?v=2026-12-25-9">
+<!-- These two lines block rendering until the page is drawn, as on the
+     source's page, where index.html says why. -->
+<link rel="expect" href="#drawn" blocking="render">
+<script src="/store.js?v=2026-12-25-9"></script>
+<!--
+  One app's page. It's served at /<slug> (_redirects), the slug being the
+  last part of the app's bundle ID; /app?id=<slug> works too. The app is an
+  iOS app from source.json or a desktop app from site.json's "apps", and
+  sections appear only when its entry has something for them.
+
+  Three layouts share this markup, and store.css picks between them. With a
+  mouse in a window 1000 px or wider, it's the product page of the App Store
+  app on the Mac (design-research/apple/app-store-macos/NOTES.md). With a
+  mouse in a narrower window, or touch at 600 px or more both ways, it's an
+  app's page on Apple's web App Store
+  (design-research/apple/app-store-web/NOTES.md). On a phone (touch, under
+  600 px wide or, turned sideways, tall) it's the product page of the App
+  Store app, which is what an iPhone shows in place of that website
+  (design-research/apple/app-store-ios/NOTES.md). The class "product" on
+  <html> is what the Mac and phone layouts depend on; a page with no app
+  drops it.
+-->
+</head>
+<body>
+<main class="page">
+
+  <header class="hero" id="hero">
+    <div class="hero-blur"></div>
+    <div class="hero-content">
+      <div class="hero-icon">
+        <div class="icon" id="icon"></div>
+        <div class="hero-glow" aria-hidden="true"><img id="glow" alt="" hidden></div>
+      </div>
+      <div class="hero-text">
+        <h1 id="name" translate="no"></h1>
+        <p class="subtitle" id="subtitle" hidden></p>
+        <!-- The .ipa first and in blue, the owner's choice of Nov 20, 2026,
+             and right after it the app's AppDrop link where it has one, as
+             the owner asked on Dec 17, 2026. Then AltStore and SideStore, in
+             alphabetical order, as on the source page. A desktop app has
+             none of these, and in their place a blue capsule for each
+             download, which the script adds before the .ipa's. -->
+        <div class="button-row" id="buttons" hidden>
+          <a class="hero-button blue" id="ipa" href="#" hidden></a>
+          <a class="hero-button" id="appdrop" href="#" hidden></a>
+          <a class="hero-button" id="alt" href="#"></a>
+          <a class="hero-button" id="side" href="#"></a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- The ribbon of badges: the website's, or the App Store app's on a phone. -->
+  <div class="ribbon" id="ribbon" hidden>
+    <dl class="ribbon-cells" id="cells"></dl>
+  </div>
+
+  <!-- The screenshots, which Store.media draws from site.json. -->
+  <div class="shelf-media" id="mediaShelf" hidden></div>
+
+  <section class="shelf shelf-desc">
+    <p class="description" id="desc"></p>
+    <!-- The developer's name beside the description, a link to the source's
+         page, and under it the app's page on GitHub. Only the Mac layout shows
+         them. -->
+    <p class="developer" id="developer"><a id="developerLink" href="/" translate="no"></a></p>
+  </section>
+
+  <!-- What's New, which the script adds under the heading. The heading opens
+       the app's Version History, and so does the link at the row's end, which
+       only the Mac layout shows. -->
+  <section class="shelf shelf-new" id="newShelf" aria-labelledby="newTitle" hidden>
+    <div class="shelf-title-row">
+      <h2 id="newTitle"></h2>
+      <a class="see-all" id="history" href="#"></a>
+    </div>
+  </section>
+
+  <section class="shelf shelf-info" id="infoShelf" aria-labelledby="infoTitle" hidden>
+    <div class="shelf-title-row"><h2 class="shelf-title" id="infoTitle"></h2></div>
+    <dl class="info" id="info"></dl>
+    <!-- The app's page on GitHub. The Mac layout has it by the description. -->
+    <p class="links" id="links" hidden></p>
+  </section>
+
+  <section class="shelf shelf-more" id="moreShelf" aria-labelledby="moreTitle" hidden>
+    <div class="shelf-title-row">
+      <h2 id="moreTitle"></h2>
+      <!-- The Mac app's link at the shelf's end. Only the Mac layout shows it. -->
+      <a class="see-all" id="seeAll" href="/"></a>
+    </div>
+    <div class="lockups small" id="more"></div>
+  </section>
+
+</main>
+<script>
+(function () {
+  var S = Store, T = S.TEXT;
+  var $ = function (id) { return document.getElementById(id); };
+
+  // A row of Information. A value too long for one line (the SHA-256) is
+  // marked "long", and on a phone goes under its label. A hash isn't
+  // translated. A value that isn't text is a list from eachPlatform(), marked
+  // "list", which takes the room it needs.
+  function info(label, value, long) {
+    if (!value) return;
+    var item = S.el('div', long ? 'long' : null), dd = S.el('dd');
+    if (value instanceof Node) { item.classList.add('list'); dd.appendChild(value); }
+    else dd.textContent = value;
+    item.appendChild(S.el('dt', null, label));
+    item.appendChild(long ? S.noTranslate(dd) : dd);
+    $('info').appendChild(item);
+  }
+
+  // The value of a row of Information for a desktop app's downloads, from
+  // `valueOf(download)`. With one download it's that download's text. With
+  // more, it's the list that Apple's website opens under Compatibility for
+  // an app on more than one platform: each platform's name in bold, its value
+  // on the next line, and 16 px between platforms (store.css). With `closed`,
+  // the list is in Apple's disclosure, which shows the first platform's value
+  // and a chevron and opens the list in its place, as Compatibility's does.
+  // Apple has nothing for a size or a hash of each platform, so those lists
+  // show open. On a phone every list shows open, because the App Store app's
+  // form for it isn't captured.
+  function eachPlatform(downloads, valueOf, closed) {
+    var listed = downloads.filter(function (d) { return valueOf(d); });
+    if (listed.length < 2) return listed.length ? valueOf(listed[0]) : '';
+    var list = S.el('ul');
+    listed.forEach(function (d) {
+      var li = S.el('li');
+      li.append(S.el('strong', null, d.platform), S.el('br'), document.createTextNode(valueOf(d)));
+      list.appendChild(li);
+    });
+    if (!closed) return list;
+    var details = S.el('details'), summary = S.el('summary', null, valueOf(listed[0]) + ' ');
+    summary.appendChild(S.chevronDown(true));
+    details.append(summary, list);
+    function onPhone() { if (S.PHONE.matches) details.open = true; }
+    onPhone();
+    S.PHONE.addEventListener('change', onPhone);
+    return details;
+  }
+
+  // A cell of the ribbon: label, value, and the line under the value.
+  function cell(label, value, sub) {
+    var item = S.el('div', 'cell');
+    item.appendChild(S.el('dt', null, label));
+    item.appendChild(S.el('dd', 'value', value));
+    item.appendChild(S.el('dd', 'sub', sub));
+    $('cells').appendChild(item);
+  }
+
+  // Draws the page from the app's entry in source.json or site.json, with the
+  // screenshots from site.json (Store.startApp, in store.js).
+  S.startApp(function (app, src, site) {
+    // The owner's title scheme since Dec 17, 2026, "<app> – Kayden's Apps",
+    // with the front page's title after the app's name.
+    document.title = app.name + ' – ' + T.title;
+    $('name').textContent = app.name;
+    if (app.subtitle) { $('subtitle').textContent = app.subtitle; $('subtitle').hidden = false; }
+    if (app.iconURL) {
+      $('icon').appendChild(S.icon(app.iconURL, 194).firstChild);
+      $('glow').src = app.iconURL; $('glow').hidden = false;
+      $('hero').style.setProperty('--background-image', 'url("' + app.iconURL.replace(/"/g, '%22') + '")');
+    }
+    var v = S.newestVersion(app);
+    // A desktop app's version lists its downloads, one for each platform, in
+    // the order its capsules show them.
+    var downloads = Array.isArray(v.downloads) ? v.downloads : null;
+    if (downloads) {
+      downloads.forEach(function (d) {
+        if (!d.downloadURL) return;
+        var a = S.el('a', 'hero-button blue');
+        a.href = d.downloadURL;
+        a.appendChild(S.downloadLabel(d.platform));
+        $('buttons').insertBefore(a, $('ipa'));
+      });
+      $('alt').hidden = $('side').hidden = true;
+      $('buttons').hidden = !downloads.some(function (d) { return d.downloadURL; });
+    } else {
+      if (v.downloadURL) {
+        $('ipa').href = v.downloadURL;
+        $('ipa').textContent = '';
+        $('ipa').appendChild(S.downloadLabel(T.ipa));
+        $('ipa').hidden = false;
+      }
+      $('side').textContent = T.addSideStore;
+      $('alt').textContent = T.addAltStore;
+      S.sourceLinks($('side'), $('alt'));
+      // site.json keeps each app's AppDrop link by slug (scripts/appdrop.py).
+      var drop = (site.appdrop || {})[S.slugOf(app)];
+      if (drop) {
+        $('appdrop').href = drop;
+        $('appdrop').textContent = T.installAppDrop;
+        $('appdrop').hidden = false;
+      }
+      $('buttons').hidden = false;
+    }
+
+    // The ribbon holds only cells whose value is text. The app's Category
+    // and Developer cells show one of Apple's glyphs as their value, which
+    // this site has no right to use, and its other cells (ratings, age
+    // rating, chart, language) are things the source doesn't say. A desktop
+    // app's size is a download's, so the ribbon has it only when there's
+    // one download.
+    var size = S.megabyteParts(downloads ? downloads.length === 1 && downloads[0].size : v.size);
+    if (size) cell(T.size, size[0], size[1]);
+    $('ribbon').hidden = !$('cells').children.length;
+
+    S.media($('mediaShelf'), (site.screenshots || {})[S.slugOf(app)], app);
+
+    // The Mac layout shows this section for the developer's column even when
+    // there's no description.
+    $('desc').textContent = app.localizedDescription || '';
+    $('developerLink').textContent = app.developerName || '';
+
+    if (v.localizedDescription) {
+      $('newTitle').appendChild(S.headingLink(T.whatsNew, S.historyURL(app)));
+      $('history').textContent = T.versionHistory;
+      $('history').href = S.historyURL(app);
+      $('newShelf').appendChild(S.release(v, T.version(v.version)));
+      // Version History finds its versions saved, so it slides in drawn.
+      S.loadExtra(S.versionsURL(S.slugOf(app)));
+      $('newShelf').hidden = false;
+    }
+
+    var sizes, compatibility, hashes;
+    if (downloads) {
+      sizes = eachPlatform(downloads, function (d) { return S.megabytes(d.size); });
+      compatibility = eachPlatform(downloads, function (d) { return d.requires && T.requires(d.requires); }, true);
+      hashes = eachPlatform(downloads, function (d) { return d.sha256; });
+    } else {
+      sizes = S.megabytes(v.size);
+      compatibility = v.minOSVersion && T.requires('iOS ' + v.minOSVersion);
+      hashes = v.sha256;
+    }
+    $('infoTitle').textContent = T.information;
+    info(T.developer, app.developerName);
+    info(T.size, sizes);
+    info(T.category, S.categoryName(app.category));
+    info(T.compatibility, compatibility);
+    info(T.sha256, hashes, true);
+    $('infoShelf').hidden = !$('info').children.length;
+
+    var repo = S.repoURL(v);
+    if (repo) {
+      $('developer').append(S.repoLink(repo));
+      $('links').append(S.repoLink(repo));
+      $('links').hidden = false;
+    }
+
+    var others = S.allApps(src, site).filter(function (a) { return a !== app; });
+    if (others.length) {
+      $('moreTitle').appendChild(S.headingLink(T.moreBy(app.developerName || src.name || ''), '/'));
+      $('seeAll').textContent = T.seeAll;
+      others.forEach(function (a) { $('more').appendChild(S.lockup(a, true)); });
+      $('moreShelf').hidden = false;
+    }
+  });
+})();
+</script>
+<div id="drawn"></div>
+</body>
+</html>

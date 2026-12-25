@@ -1,0 +1,209 @@
+{
+  "versions": [
+    {
+      "version": "2026.12.23-dev",
+      "date": "2026-12-24T04:02:34+00:00",
+      "localizedDescription": "Issun runs on Linux, as a GNOME app on GNOME and a KDE app on KDE Plasma\n\nIssun for Linux is a Flatpak for x86_64 and ARM64 PCs. On GNOME, its window is laid out as GNOME Settings lays out its pages, and on KDE Plasma as KDE's own apps lay out theirs. Both windows show what's playing, the endpoint, the key and its QR code, and a message for each thing that's wrong while it's wrong.\n\nIssun keeps running after its window closes. GNOME lists it under Background Apps in the system menu, with what's playing or the time of the source's last push, as Issun for Windows' tray icon shows them, and quits it from there. On KDE Plasma, Quit is in the window's main menu, and a tray icon you can turn on shows while something's wrong.\n\nOn Linux, Tailscale lets Issun turn on Funnel only after you run `sudo tailscale set --operator=$USER` once in a terminal, and Issun shows that command when it's needed.\n\nIf Funnel is off and your tailnet hasn't allowed it yet, Issun's message says the same on Windows, the Mac and Linux. Tailscale gives you a link to allow Funnel when you turn it on, and the message ends with the command that does that.\n\nOn the Mac, Public now playing has a second line in Settings, \"Anyone who has the address can then see what you're listening to.\", as on Windows and Linux.\n\nOn Windows, a screen reader now reads out a message at the top of the window when its words change, such as Tailscale's after you select Check again. Before, it read a message only as it appeared.\n\nIf you open Issun on Windows while it's still quitting, it starts again once it has quit. Before, nothing opened.\n\nIf you make Issun's window on Windows narrower and then wider, the box under Log gets wider with it. It used to keep the narrow width.\n\nStarted with `--theme dark` while Windows was in light mode, Issun's windows were dark under a light title bar with black buttons. `--theme light` on a dark Windows did the opposite. Each window's title bar now takes the window's own theme and follows it when it changes, as Microsoft's guidance for title bars asks. Without `--theme`, the title bar is as it was.\n\nWhen a window took 600 ms or longer to finish opening, its taskbar button could keep Windows' default picture in place of Issun's icon. The taskbar had stopped waiting for the window to answer with its icon, and WinUI's window class has none to use instead. Each window's icons now go on its class too. In Windows Sandbox, the build before this change had the default picture in all 6 starts held up for 600 ms or more, and the build with it had Issun's icon in all 10 of its starts.\n\nWhen the source stops and Issun doesn't get its last message, uptime.log now says \"stopped on the phone\" for the gap. It used to say that the phone had ended the source."
+    },
+    {
+      "version": "2026.12.22-dev",
+      "date": "2026-12-23T09:08:49+00:00",
+      "localizedDescription": "issun.log says when the app on the phone stops opening\n\nA sender may put signing_expires in its diag object: the expiry of the provisioning profile its copy was signed with, in UTC. Issun logs the date in local time when it first arrives and whenever it changes, as \"[init] phone reports its signing expires 2026-12-29T19:53:12\". An iPhone app signed with a free Apple ID stops opening 7 days after it was signed, until it's signed again."
+    },
+    {
+      "version": "2026.12.18.1-dev",
+      "date": "2026-12-18T18:39:31+00:00",
+      "localizedDescription": "Issun's Discord application IDs move out of its source code\n\nThe build now reads the IDs of Issun's Discord applications from a file kept out of the repository, and CI writes that file from a secret. Issun connects to Discord as before."
+    },
+    {
+      "version": "2026.12.18-dev",
+      "date": "2026-12-18T08:37:59+00:00",
+      "localizedDescription": "Issun runs on .NET 10\n\nIssun for Windows and Issun's receiver on the Mac now run on .NET 10, which Microsoft supports until Nov 14, 2028. Microsoft's support for .NET 9 ended on Nov 10, 2026, so it gets no more security fixes. The .exe and the Mac app include .NET 10.0.16, from Microsoft's security update of Dec 8, 2026.\n\nOn the Mac, when the receiver gets SIGTERM, its log keeps the last lines and says why it stopped.\n\nEach build uses the newest .NET 10 SDK, which global.json names. Before, each used the newest SDK on GitHub's runners, which was .NET 11's on Dec 17, 2026."
+    },
+    {
+      "version": "2026.12.17.2-dev",
+      "date": "2026-12-17T21:18:10+00:00",
+      "localizedDescription": "The Mac app is back in this release\n\n2026.12.17.1-dev came out for Windows alone, because one of the server's tests failed on the Mac. The fault was in the test, which ended its connection before the server had started the request it tested. The test now waits until the server is reading the request.\n\nThe Mac app in this release has 2026.12.17.1-dev's change, so Status says Connected without a check mark. On Windows, this release is the same as 2026.12.17.1-dev."
+    },
+    {
+      "version": "2026.12.17.1-dev",
+      "date": "2026-12-17T19:05:49+00:00",
+      "localizedDescription": "Status says Connected without a check mark\n\nOnce a source has connected, Status says Connected on its own, with no check mark, on Windows and the Mac.\n\nA day's later releases have a number after the date, such as 2026.12.17.1-dev. Explorer shows that release's file version as 2026.12.17.1."
+    },
+    {
+      "version": "2026.12.17-dev",
+      "date": "2026-12-17T09:03:50+00:00",
+      "localizedDescription": "Issun for the Mac\n\nIssun now runs on the Mac too. It runs in the menu bar and shows what your source sends on Discord, as Issun for Windows does. It needs macOS 15.0 or later and Discord's desktop app.\n\nIssun's version is now the date of the commit it's built from, such as 2026.12.17-dev, on Windows and the Mac. Issun has no build number anymore."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-12-16T23:36:03+00:00",
+      "localizedDescription": "Problems show at the top of the window, and Issun picks its port\n\nThe Status section is gone. When Discord isn't open, or another program is using Issun's port, a message at the top of the main window says so and what to do. Each message goes away by itself once its problem is fixed, and you can select and copy its text.\n\nIn Connect your relay, the Status card, which shows whether your source is connected, is now first. A new Port card under Key shows the port Issun listens on, and Settings has no Port field now. On its first run, Issun picks port 8787, or the next free port if another program is using 8787. To use another port, change \"port\" in Issun's settings file while Issun isn't running."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-12-12T15:38:14+00:00",
+      "localizedDescription": "Main window: no page title, and headings for Narrator\n\nThe main window opened with Issun in large type, under a title bar that already says Issun. Windows titles a page with the page's own name, under a title bar with the app's name, as Settings shows \"Date & time\" under \"Settings\". Issun's window has one page, so it now opens at Now playing.\n\nNarrator's heading keys move between the section headers, such as Now playing and Status. Each setup page's title is a heading too."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-12-12T14:58:51+00:00",
+      "localizedDescription": "The \"Couldn't start\" message can be selected and copied\n\nWhen Issun can't start, the window shows \"Issun couldn't start\" and the reason at the top. You can select and copy that message now, as you can Issun's other error messages since build 222."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-12-12T14:41:12+00:00",
+      "localizedDescription": "Copy keeps the key out of clipboard history, and times use Windows' formats\n\nCopy, for the endpoint, the key and the log, keeps the text out of Windows' clipboard history and off the cloud clipboard. The key is a secret, and the endpoint and the log name your tailnet. Copy tries again when Windows refuses the text, as it does when another program holds the clipboard, and when it still can't, it says \"Couldn't copy. Try again.\"\n\nTimes in the window and in the tray icon's tooltip use the time and date formats set in Windows, such as \"9:14 PM\" today and \"September 20, 9:14 PM\" on another day. They were 24-hour, such as \"21:14\" and \"20 Sep 21:14\".\n\nThe tooltip has Issun on its first line and the state on the second. Error messages in the window can be selected and copied. Narrator calls the QR code \"QR code with the endpoint and key\", the name of the Endpoint field, where it said \"address\".\n\nSome messages use Windows' own words. Tailscale's line reads \"Funnel is on for port 8787\", where it had an arrow. The port's error says \"from 1 through 65535\". The messages that ask you to quit Issun before an install or an uninstall say \"system tray\", where they said \"notification area\". Where a message had \"may\" for a possibility, it has \"might\", as Windows' own messages do.\n\nIssun writes its log file from a thread of its own, so a slow disk never holds up the window or a push. Lines still queued are written before Issun quits, and before it ends after an error it can't recover from. When a line can't be written to the file, the next line that can be written says how many were lost and why."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-12-11T13:17:35+00:00",
+      "localizedDescription": "Setup: Connect your relay, and words where placeholders were\n\nSetup's second page is now called Connect your relay, and so is the main window's section with the same cards. The log still calls the page Connect your source, so a search of the log finds it in every build.\n\nMessages that showed placeholder text now say what happened and what to do next. While Tailscale installs, the line under the progress bar reads \"Installing Tailscale…\". When Next can't go on, setup says what Tailscale still needs, such as \"Funnel isn't on for Issun. Turn on Funnel, and then select Next.\" An endpoint that doesn't start with https:// gets \"Enter an endpoint that starts with https://.\".\n\nWhen something fails, such as installing Tailscale or making a new key, the message says what failed and adds the error that came back. If Discord no longer knows the application this build names, the Discord row says \"Discord doesn't recognize this version of Issun. Install the latest version.\""
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-11-29T04:55:31+00:00",
+      "localizedDescription": "Issun's window and setup look like Windows Settings, and seven more fixes\n\nThe window now opens with its name, Issun, at the top, as each page of Windows Settings opens with its own, and its sections are spaced as Settings spaces them. Public now playing and Start with Windows are check boxes at the left of their cards, with their names beside them. Diagnostics and Log have icons, and what they open lines up under their titles. The version is in an About section at the end.\n\nTailscale's buttons are at the right of its card, under its words, in the window and in setup. An error is now in the normal text colour with an error icon beside it, and Public now playing shows a warning icon while it's ticked. Tailscale Funnel's reply is no longer in a box that looks highlighted. Connect your source's last card is titled Source, with Waiting... or Connected at its right.\n\nSetup's Back, Skip, Next and Cancel are in a band of their own under a line, as in Windows' own dialogs. Setup is taller, and each page shows whole without scrolling, Connect your source included. On a screen too short for it, setup shrinks to fit and the page scrolls. The main window is 16 by 39 pixels larger at 100% scale, because both windows now set the size of their inside and Windows adds its own title bar and borders.\n\nSet up again no longer turns Start with Windows back on after you picked No. Its Yes and No match what Windows has, even when it's on.\n\nScreen readers such as Narrator now read out Saved, Copied, Connected and Waiting..., Tailscale's reply to Turn on Funnel, and each error as it appears. Moving to another page in setup reads out the page's title.\n\nWith a Contrast theme on, the mark beside Connected shows its check again.\n\nIf you cancel a shutdown or a sign-out, Issun keeps running. Before, it stopped, and its tray icon was gone until you signed in again.\n\nAfter the display's scale changes, such as moving between 150% and 100% or connecting over Remote Desktop, the tray icon is redrawn sharp at its new size."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-11-17T05:31:04+00:00",
+      "localizedDescription": "Build: the workflow's actions move off Node 20\n\nactions/checkout goes from v4 to v7 and softprops/action-gh-release from v2 to v3. GitHub's run annotation said both target Node 20, which is deprecated, and that it was forcing them onto Node 24."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-11-16T12:54:33+00:00",
+      "localizedDescription": "Window: no more status dots; setup offers Install\n\nThe coloured dots beside the status rows are gone, in the main window and in setup. When Tailscale isn't installed, setup's Tailscale card now just says \"Tailscale isn't installed\", with an Install button on the right."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-11-16T10:34:45+00:00",
+      "localizedDescription": "Window: a cleared message no longer leaves an empty space\n\nWhen an error or Tailscale's output goes away, the space it took goes with it. Before, turning on Funnel after a failed try left an empty grey box under Check again, and a cleared error left a blank line, in setup and in the main window."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-11-16T09:10:05+00:00",
+      "localizedDescription": "Setup: the Discord page is removed\n\nSetup now opens on the Tailscale page and has three pages: Tailscale, Connect your source, and Start with Windows. The Discord page, its Open Discord button and the connection check behind its Next are gone. Opening setup asks Tailscale for its current state straight away."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-11-16T07:50:31+00:00",
+      "localizedDescription": "Uptime log: a device restart is no longer logged as a death\n\nWhen a source's device uptime goes back across a gap in its check-ins, the uptime log now says \"the phone restarted, devup <old>s -> <new>s\" instead of \"it died\", since restarting a device ends every app on it."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-11-16T05:27:17+00:00",
+      "localizedDescription": "Uptime log: an update is no longer logged as a death\n\nWhen a source's build changes across a gap in its check-ins, the uptime log now says \"updated, <old> -> <new>\" instead of \"it died\", since installing a build ends the process it replaces."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-11-14T11:45:00+00:00",
+      "localizedDescription": "The artist shows in full on hover, as the title does"
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-11-14T11:37:10+00:00",
+      "localizedDescription": "Covers that aren't square are shown whole, never cropped\n\nA cover that's taller or wider than it is square now fits inside the cover's square, centred, with rounded corners and its outline at its own edges, the way Ammy and the iPhone show it. Nothing of the artwork is cut off."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-11-14T11:27:05+00:00",
+      "localizedDescription": "Centre the setup window's column when the window is wide"
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-11-14T11:03:38+00:00",
+      "localizedDescription": "Covers shrunk the way Quick Settings shrinks them\n\nThe cover is now shrunk with Windows' Fant filter, which averages every pixel of the original that falls under each pixel drawn. That matches how Windows' own Quick Settings media card draws covers, and it's a little crisper than before."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-11-14T09:54:22+00:00",
+      "localizedDescription": "Icon in Discord's colours: a blurple circle, and white alone in the tray\n\nThe app icon is now a flat blurple disc with the waves and bubble in white, the way Discord's own Windows icon is drawn, with no gradient or shadow. The tray shows the white picture alone, as Discord's tray icon does."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-11-12T02:01:56+00:00",
+      "localizedDescription": "A setup window, and Issun installs itself\n\nOn a first run Issun opens a setup window: connect to Discord with your application's ID (checked against Discord as you paste it), make this PC reachable with Tailscale Funnel and Run unattended, start with Windows, and connect your source, by address and key or by QR code. Open setup in Settings opens it again later.\n\nOpened from a download, Issun now installs itself in %LOCALAPPDATA%\\Programs\\Issun, adds itself to Settings > Apps so it can be uninstalled, and starts from there. Opening a newer download replaces the installed copy, keeping the old one as Issun.exe.previous. If Issun 48 or earlier is running, quit it from the tray first."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-11-12T00:54:51+00:00",
+      "localizedDescription": "Tell a suspended, stopped or dead source apart in the check-in history\n\nThe check-in history used to call every quiet spell either a death or a failed path. Now:\n\n- A source that stayed up but didn't try to send during the gap reads \"suspended, no pushes failed\", where it used to blame the path.\n- A gap that began with the source being stopped on the phone says \"stopped on the phone\", and so does the silence line before it.\n- A source that was running from before the gap is no longer called dead because the push that ended the gap carried a snapshot from before it went quiet.\n\nWhen a restarted source sends its record of how its previous run ended, Issun writes it to its log in local time, once, and the gap line says when that run last ran. The Diagnostics line shows the newer keepalive details a source sends, next to the counts they explain."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-11-04T01:32:51+00:00",
+      "localizedDescription": "Take the description off the Start menu entry\n\nIssun's Start menu entry no longer shows a description when you rest the pointer on it. If an earlier build gave the entry one, Issun takes it off the next time it starts. A description you wrote yourself stays."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-10-29T02:15:55+00:00",
+      "localizedDescription": "Give Issun a new icon: two waves arriving at a speech bubble\n\nIssun's icon, in the window, the taskbar and the tray, is now two waves arriving at a speech bubble on a white tile. The sizes from 32 px down are laid out by hand on the pixel grid, so it stays sharp in the tray at 16 px."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-10-09T21:13:54+00:00",
+      "localizedDescription": "Say \"your source\", not Ammy, in two messages\n\nThe tray hint now says Issun \"keeps passing your music on to Discord\", and making a new key says your source's pushes are refused until it has the new key. Both used to name one particular source.\n\nBehind the scenes: the notes and the parity-test generators no longer expect the retired Python relay on disk, and read it from git history instead."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-10-09T21:13:35+00:00",
+      "localizedDescription": "No changes to Issun: drop two stray build files\n\nNothing in Issun changes in this build. The previous commit picked up two Python bytecode files by accident; they are removed and now ignored."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-09-24T08:49:57+00:00",
+      "localizedDescription": "Drop the window's progress bar, say Not playing, and type the E\n\nThe now-playing card no longer shows a progress bar or the song's position and length; Discord's card keeps its own. With nothing playing, the card and the tray now say \"Not playing\".\n\nThe explicit mark is now a typed 🅴 after the title, in the title's own colour, the way the Lock Screen shows it, instead of a hand-drawn badge. When Discord is closed, the card now picks up an explicit mark from the catalog as soon as the lookup finishes, even when the next song has the same cover."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-09-24T08:26:27+00:00",
+      "localizedDescription": "Notice Tailscale connecting within seconds, not ten minutes\n\nAt sign-in Issun can start before Tailscale has connected. It used to look again only every ten minutes, so the window said Tailscale wasn't connected for minutes after it was, until Refresh was pressed. While Tailscale is installed but not connected, Issun now checks every 15 seconds; once connected, every ten minutes as before."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-09-23T16:41:11+00:00",
+      "localizedDescription": "Show Apple Music's E after explicit titles\n\nThe now-playing card puts an E after the title when the source sends explicit: true, or, when the source says nothing, when the exact store-ID lookup says the track is explicit. Never from a fuzzy match, because a song's clean and explicit editions share a title. GET /now-playing adds \"explicit\": true in the same cases. Discord's activity has no field for it, so the card on Discord is unchanged.\n\nThe badge takes the theme's colours in light, dark and high contrast, is trimmed along with a title too long for two lines, and a screen reader hears \"explicit\" once."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-09-23T15:19:49+00:00",
+      "localizedDescription": "Show the source as its name and number: Source: Ammy 1.0 (97)\n\nReads app_name from each push and drops the word version from the card's caption, as the owner asked. A source that sends no name shows Source: 1.0 (97)."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-09-23T08:32:45+00:00",
+      "localizedDescription": "Use Windows' own corner radius instead of made-up ones\n\nCards and the cover were rounded at 6 and 8, neither of them a Windows 11 value. Microsoft Learn's Geometry guidance gives in-page elements 4 px (ControlCornerRadius) and keeps 8 for windows, flyouts and dialogs, so everything in the window now references ControlCornerRadius rather than a number. The cover's comment cites where each of its values comes from."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-09-23T08:30:46+00:00",
+      "localizedDescription": "Give the cover a hairline edge in Windows' control stroke colour\n\nA 1 epx stroke inside the cover's edge, following its corners, in the theme's ControlStrokeColorDefault (dark in light mode, light in dark mode), drawn over the art so a cover the same colour as the card still has an edge. The placeholder's card-coloured stroke gives way to the same one."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-09-23T08:27:12+00:00",
+      "localizedDescription": "Take the window's playhead from what Issun builds for Discord, open or not\n\nThe window had a second calculation for when Discord wasn't showing the track, which could disagree with Discord's by the playhead's own anchor rules. The presence worker already builds the activity every tick whether or not Discord is connected; it now exposes it as Intended, and the window reads only that. Right after a skip, before the worker has built the new track, the window shows no bar rather than guessing."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-09-23T08:25:38+00:00",
+      "localizedDescription": "Show the song's length and position the way Discord does\n\nDiscord draws its bar from a whole-second start and end, each truncated on its own, so a 180.9 s track read 3:01 there and 3:00 in the window. The window now uses the exact start and end Discord was sent when it is showing this track, and the same truncation ActivityBuilder applies otherwise."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-09-23T08:08:28+00:00",
+      "localizedDescription": "Make Issun a Discord receiver for any source\n\nAt the owner's request: nothing a user reads names Ammy any more. The Phone row is Source, the pairing section is Connect a source, notices and the README speak of a source, and the README now documents what a source sends. The member-list line, the album line and the cover match threshold are gone from the window and locked in the host (artist, no album, 0.35), the album line is gone from Now playing, and the check-in history moves to uptime.log on first start. X-Ammy-Relay and the relay.py-parity log lines keep the name, since Ammy and the tests depend on them."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-09-23T02:32:13+00:00",
+      "localizedDescription": "Add Issun to the Start menu on its first run\n\nIssun ships as one .exe with no installer, so nothing else would ever put it there, and once it lives in the tray the Start menu is where people look for it. The first run adds the entry, a moved .exe gets it repointed (the same rule Start with Windows follows), and an entry the person deleted stays deleted. Local dev builds never touch it."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-09-23T01:31:50+00:00",
+      "localizedDescription": "Wire the modules together in IssunHost\n\nThe composition root relay.py's main() used to be, plus what relay.py left to a .env file, a Scheduled Task and a PowerShell window. It retries the port every 15 s while something else holds it, so stopping relay.py's task is enough to hand over without restarting Issun. HostFactory now returns it unless --demo or --screenshot asked for the demo host."
+    }
+  ]
+}

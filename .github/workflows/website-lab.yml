@@ -1,0 +1,99 @@
+name: Website lab (iOS 27)
+
+# How the pages of apps.kaydenpmd.net look in Safari on an iPhone while they move: one page sliding over another, and a screenshot that opens, with what Safari draws behind the clock and the address bar meanwhile. Also a small page of the lab's own in an app's web view, for a bar over a column that scrolls by itself.
+#
+# lab/serve.py serves the site's pages on the runner alone, and nothing is released. Branch website-lab, never merged.
+
+on:
+  push:
+    branches: [website-lab]
+
+concurrency:
+  group: website-lab
+  cancel-in-progress: true
+
+jobs:
+  pages:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: column, device: "iPhone SE" }
+          - { part: site, device: "iPhone SE" }
+          - { part: site, device: "Dynamic Island" }
+    runs-on: xcode-27
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1 || true)
+          [ -n "$X" ] || X=/Applications/Xcode.app
+          sudo xcode-select -s "$X"
+          mkdir -p out
+          xcodebuild -version | tee out/device.txt
+
+      # Before the simulator starts. On Dec 25, 2026, Homebrew's check of its own files failed once beside a simulator that was starting.
+      - name: Install XcodeGen
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in 1 2 3; do
+            brew install xcodegen >> out/brew.txt 2>&1 && break
+            sleep 5
+          done
+          if ! command -v xcodegen; then
+            tail -20 out/brew.txt
+            gh release download -R yonaskolb/XcodeGen -p xcodegen.zip -D "$RUNNER_TEMP"
+            unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+            echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+          fi
+
+      # The simulator boots in the background while the test is built.
+      - name: Create the simulator and start it
+        run: |
+          set -euo pipefail
+          xcrun simctl list runtimes | tee out/runtimes.txt
+          # The newest iOS 27 this runner has. A runtime made for one device, such as iOS-27-2-iPhone19-4, is left out.
+          xcrun simctl list runtimes -j | python3 -c '
+          import json, re, sys
+          rs = [r for r in json.load(sys.stdin)["runtimes"] if r["platform"] == "iOS" and r["isAvailable"] and r["version"].startswith("27.") and re.search(r"\.iOS-\d+-\d+(-\d+)?$", r["identifier"])]
+          rs.sort(key=lambda r: [int(p) for p in r["version"].split(".") if p.isdigit()])
+          json.dump(rs[-1], open("out/runtime.json", "w"), indent=1)'
+          RUNTIME=$(python3 -c 'import json; print(json.load(open("out/runtime.json"))["identifier"])')
+          ROOT=$(python3 -c 'import json; print(json.load(open("out/runtime.json")).get("runtimeRoot", ""))')
+          TYPE=$(DEVICE="${{ matrix.device }}" python3 -c '
+          import json, os, re
+          names = {t["name"]: t["identifier"] for t in json.load(open("out/runtime.json"))["supportedDeviceTypes"]}
+          if os.environ["DEVICE"] == "iPhone SE": name = [n for n in names if n.startswith("iPhone SE (3rd generation)")][-1]
+          else: name = max((n for n in names if re.fullmatch(r"iPhone \d+ Pro", n)), key=lambda n: int(n.split()[1]))
+          print(names[name])')
+          UDID=$(xcrun simctl create "Website lab" "$TYPE" "$RUNTIME")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          { echo "device type: $TYPE"; echo "runtime: $RUNTIME"; echo "WebKit: $(plutil -extract CFBundleVersion raw "$ROOT/System/Library/Frameworks/WebKit.framework/Info.plist" || true)"; echo "Safari: $(plutil -extract CFBundleShortVersionString raw "$ROOT/Applications/MobileSafari.app/Info.plist" || true)"; } | tee -a out/device.txt
+          nohup xcrun simctl bootstatus "$UDID" -b > /dev/null 2>&1 &
+
+      - name: Build the UI test
+        run: |
+          (cd lab && xcodegen generate)
+          xcodebuild build-for-testing -project lab/SafariHost.xcodeproj -scheme SafariHost -destination "id=$UDID" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > out/build.log 2>&1 || {
+            grep -E -B3 -A12 "error:" out/build.log | head -200
+            tail -5 out/build.log
+            exit 1
+          }
+          grep -E "BUILD" out/build.log | tail -3
+
+      - name: Photograph and record the pages
+        timeout-minutes: 18
+        run: bash lab/run.sh "$UDID" ${{ matrix.part }}
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.part }}-${{ matrix.device == 'iPhone SE' && 'se' || 'island' }}
+          path: out
+          compression-level: 0
+          retention-days: 3

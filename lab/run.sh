@@ -1,0 +1,45 @@
+#!/bin/bash
+# Photographs and records pages in the simulator, from the versions lab/serve.py serves.   run.sh UDID column|site
+set -u
+UDID="$1"; PART="$2"; OUT="$PWD/out"; LOG="$OUT/serve.log"
+mkdir -p "$OUT"
+python3 lab/serve.py "$LOG" 8871=live 8872=new 8873=live:slow 8874=new:slow 8875=column > "$OUT/serve-errors.txt" 2>&1 &
+SERVER=$!
+curl -fsS --retry 20 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:8875/ || { cat "$OUT/serve-errors.txt"; exit 1; }
+for attempt in 1 2 3; do xcrun simctl bootstatus "$UDID" -b > "$OUT/boot.txt" 2>&1 && break; sleep 10; done
+xcrun simctl ui "$UDID" appearance dark
+xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
+
+ui_test() { # NAME PAGE TEST
+  TEST_RUNNER_LAB_OUT="$OUT" TEST_RUNNER_LAB_PAGE="$2" TEST_RUNNER_LAB_NAME="$1" xcodebuild test-without-building \
+    -project lab/SafariHost.xcodeproj -scheme SafariHost -destination "id=$UDID" -derivedDataPath dd \
+    -parallel-testing-enabled NO -only-testing:"SafariUITests/BarTests/$3" CODE_SIGNING_ALLOWED=NO > "$OUT/xcodebuild-$1.log" 2>&1
+  echo "$1 $3: xcodebuild exited $?"
+  grep -E "Test Case|error:|\[lab\]" "$OUT/xcodebuild-$1.log" | tail -30
+}
+
+# A tab that moves by itself, recorded until lab.js says it's done.
+record() { # NAME PORT QUERY
+  before=$(grep -c " $2 .*\"what\":\"done\"" "$LOG" || true)
+  xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/$1.mp4" >> "$OUT/record.txt" 2>&1 &
+  RECORDER=$!; sleep 1.5
+  xcrun simctl openurl "$UDID" "http://127.0.0.1:$2/ammy?$3"
+  for _ in $(seq 160); do [ "$(grep -c " $2 .*\"what\":\"done\"" "$LOG" || true)" -gt "$before" ] && break; sleep 0.25; done
+  sleep 0.5; kill -INT "$RECORDER"; wait "$RECORDER"
+}
+
+if [ "$PART" = column ]; then
+  ui_test column-timeline "http://127.0.0.1:8875/?v=timeline" testColumn
+  ui_test column-script "http://127.0.0.1:8875/?v=script" testColumn
+  ui_test column-bare "http://127.0.0.1:8875/?v=script&bare" testColumn
+  grep " 8875 " "$LOG"
+else
+  ui_test first http://127.0.0.1:8872/ammy testFirst
+  record gallery-dark-new 8872 "gallery=1"; record gallery-dark-live 8871 "gallery=2"; record gallery-dark-new-slow 8874 "gallery=3"
+  record slides-dark-new-100 8872 "go=1&from=100"; record slides-dark-new-420 8872 "go=2&from=420"; record slides-dark-new-slow-100 8874 "go=3&from=100"
+  xcrun simctl ui "$UDID" appearance light; sleep 1
+  record gallery-light-new 8872 "gallery=4"; record slides-light-new-420 8872 "go=5&from=420"; record slides-light-new-100 8872 "go=6&from=100"
+fi
+xcrun simctl shutdown "$UDID"
+kill "$SERVER"
+ls -la "$OUT"

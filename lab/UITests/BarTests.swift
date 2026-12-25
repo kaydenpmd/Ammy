@@ -1,0 +1,130 @@
+import XCTest
+
+/// Uses an app's page in the simulator's Safari as a finger does, while the lab records the screen. lab.js tells the server where the page is and how far it's zoomed. testColumn uses the lab's own page in an app's web view.
+final class BarTests: XCTestCase {
+    private var outDir: String { ProcessInfo.processInfo.environment["LAB_OUT"] ?? NSTemporaryDirectory() }
+    private var page: String { ProcessInfo.processInfo.environment["LAB_PAGE"] ?? "http://127.0.0.1:8873/ammy" }
+    private var version: String { ProcessInfo.processInfo.environment["LAB_NAME"] ?? "bar" }
+    private var questions = 0
+
+    @MainActor private var safari: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.mobilesafari") }
+
+    private func log(_ line: String) {
+        print("[lab] \(line)")
+        guard let file = fopen((outDir as NSString).appendingPathComponent("touch.txt"), "a") else { return }
+        fputs(String(format: "%.3f", Date().timeIntervalSince1970) + " \(version): \(line)\n", file)
+        fclose(file)
+    }
+
+    @MainActor
+    private func capture(_ step: String) {
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: outDir).appendingPathComponent("\(version)-\(step).png"))
+        log("shot \(step)")
+    }
+
+    /// Taps through what a fresh simulator may show before a page: a question from iOS about opening the address, and Safari's first-launch sheets.
+    @MainActor
+    private func answerQuestions() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let buttons = [
+            springboard.buttons.matching(NSPredicate(format: "label IN %@", ["Open", "Allow"] as NSArray)).firstMatch,
+            safari.buttons.matching(NSPredicate(format: "label IN %@", ["Continue", "Not Now", "OK", "Dismiss"] as NSArray)).firstMatch,
+        ]
+        for _ in 0..<4 {
+            guard let button = buttons.first(where: { $0.exists && $0.isHittable }) else { break }
+            questions += 1
+            log("tapping \(button.label)")
+            button.tap()
+            Thread.sleep(forTimeInterval: 1)
+        }
+    }
+
+    @MainActor
+    private func open() {
+        for attempt in 1...3 {
+            log("open \(page)\(attempt > 1 ? ", again" : "")")
+            XCUIDevice.shared.system.open(URL(string: page)!)
+            if !safari.wait(for: .runningForeground, timeout: 20) { answerQuestions() }
+            if safari.webViews.firstMatch.links.firstMatch.waitForExistence(timeout: 40) { return }
+            answerQuestions()
+        }
+        log("the page isn't there")
+    }
+
+    @MainActor
+    private func point(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
+        safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
+    }
+
+    /// Drags from one point to another and holds the finger there for a moment, so that nothing is flung.
+    @MainActor
+    private func drag(_ what: String, _ x: CGFloat, _ y: CGFloat, by dy: CGFloat, _ velocity: XCUIGestureVelocity = 300, hold: TimeInterval = 0.4) {
+        log("drag \(what)")
+        point(x, y).press(forDuration: 0.03, thenDragTo: point(x, y + dy), withVelocity: velocity, thenHoldForDuration: hold)
+        Thread.sleep(forTimeInterval: 0.9)
+    }
+
+    @MainActor
+    func testFirst() {
+        open()
+        Thread.sleep(forTimeInterval: 1)
+        answerQuestions()
+        capture("first")
+    }
+
+    /// Opens the page of colors as a tap does, and scrolls it a little, further, and back to its top.
+    @MainActor
+    func testColumn() {
+        let app = XCUIApplication()
+        app.launchEnvironment["LAB_PAGE"] = page
+        app.launch()
+        let row = app.webViews.firstMatch.buttons["Open Tiles"].firstMatch
+        guard row.waitForExistence(timeout: 60) else { capture("missing"); return XCTFail("the page isn't there") }
+        Thread.sleep(forTimeInterval: 0.5)
+        row.tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        capture("1-top")
+        let size = app.frame.size
+        func pull(_ dy: CGFloat, _ step: String) {
+            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: size.width / 2, dy: size.height * (dy < 0 ? 0.8 : 0.4)))
+            start.press(forDuration: 0.03, thenDragTo: start.withOffset(CGVector(dx: 0, dy: dy)), withVelocity: 300, thenHoldForDuration: 0.4)
+            Thread.sleep(forTimeInterval: 1.5)
+            capture(step)
+        }
+        pull(-150, "2-scrolled")
+        pull(-230, "3-further")
+        pull(420, "4-top")
+        log("done")
+    }
+
+    @MainActor
+    func testTouch() {
+        open()
+        Thread.sleep(forTimeInterval: 1.5)
+        let size = safari.frame.size
+        log("screen \(size.width) x \(size.height)")
+        drag("up the page", size.width / 2, size.height * 0.75, by: -260)
+        capture("1-scrolled")
+
+        // The bar's own button is the highest of the links with its name.
+        let buttons = safari.webViews.firstMatch.links.matching(NSPredicate(format: "label CONTAINS '.ipa'")).allElementsBoundByIndex.map(\.frame).sorted { $0.minY < $1.minY }
+        log("buttons at \(buttons)")
+        if let button = buttons.first(where: { $0.minY > 0 && $0.minY < 130 }) {
+            drag("down from the bar's button", button.midX, button.midY, by: 200)
+            drag("down from the bar beside it", 40, button.midY, by: 120)
+        }
+        log("pinch")
+        safari.webViews.firstMatch.pinch(withScale: 3, velocity: 1.5)
+        Thread.sleep(forTimeInterval: 1)
+        capture("2-pinched")
+        log("end of touch")
+        drag("past the top", size.width / 2, size.height * 0.4, by: size.height * 0.5, 500, hold: 1)
+        capture("3-top")
+
+        // To the end of the page and past it, with the finger held there, and the same at the top.
+        for _ in 0..<4 { drag("up fast", size.width / 2, size.height * 0.8, by: -size.height * 0.6, 3000, hold: 0) }
+        drag("past the end", size.width / 2, size.height * 0.8, by: -size.height * 0.5, 500, hold: 1)
+        capture("4-end")
+        log("done")
+    }
+}

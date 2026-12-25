@@ -1,0 +1,29 @@
+{
+  "versions": [
+    {
+      "version": "2026.12.23-dev",
+      "date": "2026-12-24T03:45:05+00:00",
+      "localizedDescription": "Nuzzle has its title, and Stop sits where iOS puts its wide buttons\n\nThe title is large at the top of the list and moves into the bar above it as the list scrolls, as titles do in Apple's own apps.\n\nStop is 38 points from each side and from the bottom of the screen, where iOS puts its own wide buttons, and its word is Medium. It's a glass button now, as Ammy's buttons are, and the strip behind it is gone.\n\nWith Linked Motors on, the vibration motors have one slider, Vibration. Turning the switch off gives each motor its own slider again, at that motor's level.\n\nA slider's thumb follows the finger between steps, and the value shown and sent to the toy is the nearest step. When the finger lifts, the thumb slides to that step.\n\nThe Log row has an arrow and opens the log on a page of its own, in place of a sheet, as Ammy's History row does. Stop stays at the foot of the page. From iOS 18, a log shorter than the page starts at the top of it. The times on the page end at the second, as they do in Nuzzle for Windows, and nuzzle.log in the Files app keeps the milliseconds. With nothing in it, the log says \"No Entries\" under a clock, as Ammy's empty History says \"No History\".\n\nWhile Nuzzle looks for a toy, or connects to the one it found, the status shows a spinner at the end of its row, as Ammy's does while it waits. When Bluetooth isn't allowed, the line under the status gives the reason iOS gave when it asked: the app uses Bluetooth to find your toy and send it the levels you set.\n\nNuzzle also writes the date its signing expires to its log when it opens and each time it comes back to the front. The log then says when iOS stops opening Nuzzle."
+    },
+    {
+      "version": "2026.12.17.2-dev",
+      "date": "2026-12-17T22:24:50+00:00",
+      "localizedDescription": "Log: Stop sits in a bar that the log scrolls under\n\nIn the log sheet, Stop is now in the same bar as on the main screen. On iOS 26 and later, the log scrolls under the bar and fades at its edge, as a list does under the system's own bars. Before iOS 26, the sheet looks as it did."
+    },
+    {
+      "version": "2026.12.17.1-dev",
+      "date": "2026-12-17T20:14:55+00:00",
+      "localizedDescription": "The screen is a grouped list, as Settings shows a device's controls\n\nThe status comes first, then a section for each kind of control, Log, and Turn Toy Off for a Lovense toy. Stop is a bar over the foot of the list, so it stays on screen while the list scrolls.\n\nA day's later releases have a number after the date, such as 2026.12.17.1-dev. AltStore and SideStore offer each release as an update."
+    },
+    {
+      "version": "2026.12.17-dev",
+      "date": "2026-12-17T17:08:22+00:00",
+      "localizedDescription": "Dates for versions, with no build number\n\nNuzzle's version is the date it was built, such as 2026.12.17-dev, in place of 0.1 and a build number. Releases from the same day have the same version, so AltStore and SideStore don't offer a later one from that day as an update.\n\nNuzzle is built with Xcode 27, so it fills the display of iPhone Duo.\n\nThe first line of nuzzle.log has the commit Nuzzle was built from, in place of the build number."
+    },
+    {
+      "version": "0.1",
+      "date": "2026-12-11T13:15:52+00:00",
+      "localizedDescription": "The first alpha of Nuzzle for iPhone\n\n- Nuzzle finds a Lovense toy over Bluetooth. A slider for each motor sets how strongly it vibrates.\n- Linked Motors gives every motor the same level.\n- The Pulse, Wave and Climb patterns change the level over a cycle you set.\n- Stop is always at the bottom of the screen. Turn Toy Off turns the toy off.\n- A steady level keeps going when the phone locks. Patterns run while Nuzzle is on the screen.\n- Everything Nuzzle does goes into nuzzle.log, which the Files app shows under On My iPhone.\n- The icon is pink, with ripples spreading from its lower-left corner.\n- This alpha has run in the iOS Simulator but hasn't been tried with a toy yet."
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "apps": [
+    {
+      "name": "Ammy",
+      "bundleIdentifier": "com.local.ammy",
+      "developerName": "kaydenpmd",
+      "localizedDescription": "Ammy sends what's playing in Apple Music to any HTTPS endpoint you choose.",
+      "iconURL": "https://apps.kaydenpmd.net/ammy-icon.png?v=3",
+      "versions": [
+        {
+          "version": "2026.12.23-dev",
+          "date": "2026-12-24T03:47:00+00:00",
+          "localizedDescription": "VoiceOver reads Stop and Restart where they're drawn, and the log says when Ammy's signing expires\n\nWith Stop and Restart both showing, VoiceOver drew its focus for Stop around both buttons. Now each button's focus is the half of the bar it fills, on the iPhone and the iPad, and the buttons look and move as before.\n\nAmmy writes the date its signing expires to its log when it opens and each time it comes back to the front, and sends the date to the endpoint with its pushes. The log then says when iOS stops opening Ammy.",
+          "downloadURL": "https://github.com/kaydenpmd/Ammy/releases/download/v2026.12.23-dev-1d0ca13/Ammy-2026.12.23-dev-1d0ca13.ipa",
+          "size": 483399,
+          "sha256": "e1be14f201d60c4f5a1f4ede444f19f853f33f8d443f436239db9a1e36ddaf5e",
+          "minOSVersion": "26.0"
+        }
+      ],
+      "category": "entertainment",
+      "tintColor": "0088ff",
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSAppleMusicUsageDescription": "Ammy reads what’s playing and sends it to the endpoint you choose.",
+          "NSCameraUsageDescription": "Ammy scans a QR code to fill in the endpoint’s address and key."
+        }
+      },
+      "subtitle": "Send your music somewhere"
+    },
+    {
+      "name": "Albums",
+      "bundleIdentifier": "com.local.albums",
+      "developerName": "kaydenpmd",
+      "localizedDescription": "",
+      "iconURL": "https://apps.kaydenpmd.net/albums-icon.png?v=2",
+      "versions": [
+        {
+          "version": "2026.12.23-dev",
+          "date": "2026-12-24T03:01:19+00:00",
+          "localizedDescription": "The grid, Add Album and the empty library as Apple's own apps draw them\n\nEach row of the grid is 8 pt taller, with more room around the title and the artist under each cover, as in Music.\n\nAdd Album closes with an X and adds with a checkmark, as Contacts' New Contact and Reminders' New List do. On an iPad it opens at their size, 580 by 660 pt, instead of nearly the screen's height. On an iPhone the handle at its top is gone, as Calendar's New Event and Reminders' New List have none.\n\nWhen you share an album to Albums, the sheet that opens has the X in place of Cancel while Albums looks the album up.\n\nAn empty library says \"No Albums\", as an empty Recents in Files says \"No Recents\".\n\nOn the card a long press opens, the E after an explicit album's title is as tall as the title's capitals, as the E in the grid is.\n\nAlbums writes the date its signing expires to its log when it opens and each time it comes back to the front. The log then says when iOS stops opening Albums.",
+          "downloadURL": "https://github.com/kaydenpmd/Albums/releases/download/v2026.12.23-dev-b412ed6/Albums-2026.12.23-dev-b412ed6.ipa",
+          "size": 553421,
+          "sha256": "4d41bddd553fdf6c94457a01680b940ad6a0db9e8a80350bef6581b7a550b1a1",
+          "minOSVersion": "26.0"
+        }
+      ],
+      "category": "entertainment",
+      "tintColor": "0088ff",
+      "appPermissions": {
+        "entitlements": [
+          "com.apple.security.application-groups"
+        ],
+        "privacy": {}
+      },
+      "subtitle": "Save albums for later"
+    },
+    {
+      "name": "Nuzzle",
+      "bundleIdentifier": "com.local.nuzzle",
+      "developerName": "kaydenpmd",
+      "localizedDescription": "Nuzzle connects to a Lovense toy over Bluetooth and sets how strongly each motor vibrates, by hand or in a pattern. It needs no Lovense app or account. This is an alpha. It has run in the iOS Simulator but hasn't been tried with a toy yet.",
+      "iconURL": "https://apps.kaydenpmd.net/nuzzle-icon.png?v=1",
+      "versions": [
+        {
+          "version": "2026.12.23-dev",
+          "date": "2026-12-24T03:45:05+00:00",
+          "localizedDescription": "Nuzzle has its title, and Stop sits where iOS puts its wide buttons\n\nThe title is large at the top of the list and moves into the bar above it as the list scrolls, as titles do in Apple's own apps.\n\nStop is 38 points from each side and from the bottom of the screen, where iOS puts its own wide buttons, and its word is Medium. It's a glass button now, as Ammy's buttons are, and the strip behind it is gone.\n\nWith Linked Motors on, the vibration motors have one slider, Vibration. Turning the switch off gives each motor its own slider again, at that motor's level.\n\nA slider's thumb follows the finger between steps, and the value shown and sent to the toy is the nearest step. When the finger lifts, the thumb slides to that step.\n\nThe Log row has an arrow and opens the log on a page of its own, in place of a sheet, as Ammy's History row does. Stop stays at the foot of the page. From iOS 18, a log shorter than the page starts at the top of it. The times on the page end at the second, as they do in Nuzzle for Windows, and nuzzle.log in the Files app keeps the milliseconds. With nothing in it, the log says \"No Entries\" under a clock, as Ammy's empty History says \"No History\".\n\nWhile Nuzzle looks for a toy, or connects to the one it found, the status shows a spinner at the end of its row, as Ammy's does while it waits. When Bluetooth isn't allowed, the line under the status gives the reason iOS gave when it asked: the app uses Bluetooth to find your toy and send it the levels you set.\n\nNuzzle also writes the date its signing expires to its log when it opens and each time it comes back to the front. The log then says when iOS stops opening Nuzzle.",
+          "downloadURL": "https://github.com/kaydenpmd/Nuzzle/releases/download/ios-v2026.12.23-dev-af51acc/Nuzzle-2026.12.23-dev-af51acc.ipa",
+          "size": 383992,
+          "sha256": "91ac213030f52593ac33d6364018c20692243920129967c95268e2aa6b7736e5",
+          "minOSVersion": "17.0"
+        }
+      ],
+      "subtitle": "Remote for sex toys",
+      "category": "lifestyle",
+      "tintColor": "0088ff",
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSBluetoothAlwaysUsageDescription": "The app uses Bluetooth to find your toy and send it the levels you set."
+        }
+      }
+    }
+  ],
+  "news": [],
+  "name": "Kayden's Source",
+  "identifier": "net.kaydenpmd.source",
+  "sourceURL": "https://apps.kaydenpmd.net/source.json",
+  "website": "https://apps.kaydenpmd.net",
+  "tintColor": "0088ff",
+  "iconURL": "https://apps.kaydenpmd.net/source-icon.jpg"
+}

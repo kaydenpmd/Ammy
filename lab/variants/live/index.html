@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" class="home">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="icon" href="/source-icon.jpg">
+<link rel="apple-touch-icon" href="/source-icon.jpg">
+<link rel="stylesheet" href="/store.css?v=2026-12-25-7">
+<!-- These two lines block rendering until the page is drawn, so a page
+     that slides in on a phone has its content. In Chromium and WebKit the
+     expect link blocks it until the parser inserts #drawn, after the
+     drawing script. A script in the head blocks it in every browser, so
+     store.js's pagereveal listener is in place before the push or pop
+     starts. -->
+<link rel="expect" href="#drawn" blocking="render">
+<script src="/store.js?v=2026-12-25-7"></script>
+<!--
+  The source's page, laid out as a developer's page on Apple's web App Store:
+  its title as the large title, then every app in source.json and then every
+  desktop app in site.json as a lockup that opens its page (app.html, at
+  /<slug>). Sizes and colors are in store.css, from
+  design-research/apple/app-store-web/NOTES.md. With a mouse
+  in a window 1000 px or wider, and on a phone (touch, under 600 px wide or,
+  turned sideways, tall), store.css lays it out from the App Store app's
+  developer page instead, the Mac's or the iPhone's, by the class "home" on
+  <html>.
+-->
+</head>
+<body>
+<main class="page">
+
+  <h1 class="large-title" id="name"></h1>
+
+  <!-- AltStore first, then SideStore, in alphabetical order, the owner's
+       choice of Dec 7, 2026. The developer page has no buttons of its own.
+       These are its View button's capsule, in the row the app page uses. -->
+  <section class="shelf" id="sourceShelf">
+    <div class="button-row source-buttons">
+      <a class="get-button" id="alt" href="#">Add to AltStore</a>
+      <a class="get-button" id="side" href="#">Add to SideStore</a>
+      <button class="get-button" id="copy" type="button">Copy</button>
+    </div>
+    <!-- Says Copied to a screen reader, which the button's own label doesn't
+         reliably do (copySourceURL, in store.js). -->
+    <p class="live" id="copyStatus" role="status"></p>
+  </section>
+
+  <section class="shelf" id="appsShelf" hidden>
+    <div class="lockups" id="apps"></div>
+  </section>
+
+</main>
+<script>
+(function () {
+  var S = Store, T = S.TEXT;
+  var $ = function (id) { return document.getElementById(id); };
+
+  $('side').textContent = T.addSideStore;
+  $('alt').textContent = T.addAltStore;
+  $('copy').textContent = T.copy;
+  S.sourceLinks($('side'), $('alt'));
+  $('copy').addEventListener('click', function () { S.copySourceURL($('copy'), $('copyStatus')); });
+
+  // The page's item in the frame is '' (Store.start, in store.js).
+  S.start(function (src, saved, site) {
+    var apps = S.allApps(src, site);
+    if (!apps.length) throw new Error('no apps listed in source.json or site.json');
+    document.title = T.title;
+    $('name').textContent = T.title;
+    apps.forEach(function (app) { $('apps').appendChild(S.lockup(app, false)); });
+    $('appsShelf').hidden = false;
+    return '';
+  }, function () {
+    document.title = T.unavailable;
+    S.message(T.error, false);
+    return '';
+  });
+})();
+</script>
+<div id="drawn"></div>
+</body>
+</html>

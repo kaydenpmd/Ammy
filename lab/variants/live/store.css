@@ -1,0 +1,1762 @@
+/*
+  The source's pages, laid out as Apple's App Store on the web (apps.apple.com,
+  version 2646.1.0-external): index.html as a developer page, app.html as an
+  app page, version-history.html as an app's Version History. Every size,
+  color and breakpoint comes from that site's own CSS, measured on Nov 20,
+  2026 (design-research/apple/app-store-web/NOTES.md), with the site's frame
+  and the wider layouts from captures of Nov 27, 2026
+  (design-research/audits/kaydens-source-site-2026-11-27), and the screenshots
+  from version 2648.4.0-external, measured on Dec 16, 2026. Where the owner
+  chose otherwise: the .ipa button first in the app page's header, in blue
+  (Nov 20, 2026), and an .ipa button in each lockup in place of View (Nov 26,
+  2026).
+
+  With a mouse in a window 1000 px or wider, the pages are laid out as the
+  App Store app on the Mac instead, and on a phone as the App Store app on
+  the iPhone, in the last blocks of this file.
+*/
+
+/* Pretendard stands in for SF Pro where the device has none. It is the owner's
+   choice of stand-in, unmodified from the 1.3.9 release, under the SIL Open
+   Font License (fonts/Pretendard-LICENSE.txt). A browser with SF Pro never
+   fetches it. */
+@font-face {
+  font-family: "Pretendard Std"; font-weight: 100 900; font-display: swap;
+  src: url(/fonts/PretendardStdVariable.woff2) format("woff2");
+}
+/* On a Windows PC with Apple's SF Pro installed, this loads the installed
+   variable font as a web font, so Edge applies the optical size, as Apple's
+   own web SF Pro does. Used by name, it drew 13 to 17 px text 13 to 15%
+   narrower than Apple's site does. Edge finds it only by its PostScript name,
+   the second, and WebKit by the first. Other devices have neither and use the
+   next font in the list. */
+@font-face {
+  font-family: "SF Pro"; font-weight: 1 1000;
+  src: local("SF Pro"), local("SFPro-Regular");
+}
+
+:root {
+  --pageBg: #f5f5f7;
+  --systemPrimary: #000000d9;
+  --systemSecondary: #00000080;
+  --systemTertiary: #00000040;
+  --systemQuaternary: #0000001a;
+  --systemGray2: #aeaeb2;
+  --systemGray4: #d1d1d6;
+  --systemQuaternary-vibrant: #e8e8e8;
+  --badge: #48484a;                 /* the ribbon's values: systemGray3-onDark */
+  --navSidebarBG: #3c3c4308;
+  --navSidebarSelectedState: #3c3c431a;
+  --labelDivider: #00000026;
+  --mobileNavigationBG: #fff;
+  --footerBg: #f2f2f2;
+  --keyColor: #007aff;
+  --keyColor-rgb: 0, 122, 255;
+  --bar-height: 54px;               /* the bar over a scrolled page */
+  --bar-color: var(--pageBg);
+  --systemPrimary-onDark: #ffffffd9;
+  --systemQuaternary-onDark: #ffffff1a;
+  --containerInnerStroke: #000;
+  --button-alpha: 1;
+  --bodyGutter: 25px;
+  --font-family: -apple-system, BlinkMacSystemFont, "SF Pro", "Pretendard Std", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  color-scheme: light dark;
+  /* The sidebar's 20 px icon and the ring of the source's icon, which the
+     website's frame and the Mac layout share. scripts/continuous_corner.py
+     writes every path in this file. */
+  --icon20: path("M7.95 0L12.05 0C14.34 0 15.48 0 16.52 0.34L16.72 0.39C18.06 0.88 19.12 1.94 19.61 3.28C20 4.52 20 5.66 20 7.95L20 12.05C20 14.34 20 15.48 19.66 16.52L19.61 16.72C19.12 18.06 18.06 19.12 16.72 19.61C15.48 20 14.34 20 12.05 20L7.95 20C5.66 20 4.52 20 3.48 19.66L3.28 19.61C1.94 19.12 0.88 18.06 0.39 16.72C0 15.48 0 14.34 0 12.05L0 7.95C0 5.66 0 4.52 0.34 3.48L0.39 3.28C0.88 1.94 1.94 0.88 3.28 0.39C4.52 0 5.66 0 7.95 0Z");
+  --ring20: path(evenodd, "M7.95 0L12.05 0C14.34 0 15.48 0 16.52 0.34L16.72 0.39C18.06 0.88 19.12 1.94 19.61 3.28C20 4.52 20 5.66 20 7.95L20 12.05C20 14.34 20 15.48 19.66 16.52L19.61 16.72C19.12 18.06 18.06 19.12 16.72 19.61C15.48 20 14.34 20 12.05 20L7.95 20C5.66 20 4.52 20 3.48 19.66L3.28 19.61C1.94 19.12 0.88 18.06 0.39 16.72C0 15.48 0 14.34 0 12.05L0 7.95C0 5.66 0 4.52 0.34 3.48L0.39 3.28C0.88 1.94 1.94 0.88 3.28 0.39C4.52 0 5.66 0 7.95 0ZM7.42 1L12.58 1C14.43 1 15.35 1 16.19 1.28L16.35 1.31C17.43 1.71 18.29 2.57 18.69 3.65C19 4.65 19 5.57 19 7.42L19 12.58C19 14.43 19 15.35 18.72 16.19L18.69 16.35C18.29 17.43 17.43 18.29 16.35 18.69C15.35 19 14.43 19 12.58 19L7.42 19C5.57 19 4.65 19 3.81 18.72L3.65 18.69C2.57 18.29 1.71 17.43 1.31 16.35C1 15.35 1 14.43 1 12.58L1 7.42C1 5.57 1 4.65 1.28 3.81L1.31 3.65C1.71 2.57 2.57 1.71 3.65 1.31C4.65 1 5.57 1 7.42 1Z");
+  --icon18: path("M7.15 0L10.85 0C12.91 0 13.94 0 14.86 0.31L15.04 0.35C16.26 0.79 17.21 1.74 17.65 2.96C18 4.06 18 5.09 18 7.15L18 10.85C18 12.91 18 13.94 17.69 14.86L17.65 15.04C17.21 16.26 16.26 17.21 15.04 17.65C13.94 18 12.91 18 10.85 18L7.15 18C5.09 18 4.06 18 3.14 17.69L2.96 17.65C1.74 17.21 0.79 16.26 0.35 15.04C0 13.94 0 12.91 0 10.85L0 7.15C0 5.09 0 4.06 0.31 3.14L0.35 2.96C0.79 1.74 1.74 0.79 2.96 0.35C4.06 0 5.09 0 7.15 0Z");
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --pageBg: #151515;
+    --systemPrimary: #ffffffd9;
+    --systemSecondary: #ffffff8c;
+    --systemTertiary: #ffffff40;
+    --systemQuaternary: #ffffff1a;
+    --systemGray2: #636366;
+    --systemGray4: #3a3a3c;
+    --systemQuaternary-vibrant: #232323;
+    --badge: #c7c7cc;               /* systemGray3-onLight */
+    --navSidebarBG: #ebebf508;
+    --navSidebarSelectedState: #ebebf51a;
+    --labelDivider: #ffffff1a;
+    --mobileNavigationBG: #2e2e2e;
+    --footerBg: #323232;
+    --containerInnerStroke: #fff;
+    --button-alpha: 1.33;
+  }
+}
+/*
+  The motion, blur and tint of the bar over a scrolled page. kit.css in the iOS
+  page kit (design-research/templates/ios-page-kit/) has the same block, as the
+  owner asked on Dec 25, 2026, "yes sync this stuff in general", so a change to
+  one goes into the other.
+
+  The motion and the blur's shape are those of ktiays's UiUi
+  (https://github.com/ktiays/UiUi, read at 02fb420), by the owner's word that
+  day: "between both of these people, replace all my apple motion and glass with
+  theirs". The other one is moerat, whose glass the X over a screenshot has. How
+  the App Store's own bar appears isn't measured.
+
+  UiUi's springs for the bar don't bounce, so one curve serves them all, over
+  1.5 times a spring's response. What's in the bar starts 15 px down under a
+  4 px blur. It comes in with a response of .45 s and goes out with .7 s
+  (NavigationBar/Internal/ContentView.cpp). The bar's blur, fill and line fade
+  with .35 s (ScrollView/Internal/ScrollEdgeEffectView.h).
+
+  The blur is UiUi's "thin film": full at the top, eased to a quarter at the
+  foot, over an even fill that ends in a line. The App Store's bar has that fill
+  and line in the owner's recording of that day (iOS 27.3). The 4 px, the dark
+  tint and the light line are from pictures of iOS 27
+  (design-research/apple/app-store-ios/NOTES.md, 5.15). The light tint is
+  UiUi's, because no picture in light has anything under the bar.
+*/
+:root {
+  --spring: linear(0, .0011 .5%, .0091 1.5%, .0238 2.5%, .0438 3.5%, .0681 4.5%, .1107 6%, .1748 8%, .3801 14%, .4604 16.5%, .5344 19%, .6011 21.5%, .6603 24%, .7122 26.5%, .7573 29%, .7961 31.5%, .8354 34.5%, .8677 37.5%, .8979 41%, .9246 45%, .9467 49.5%, .9653 55%, .9802 62%, .9908 71.5%, .9974 86.5%, 1);
+  --bar-in: .675s;
+  --bar-out: 1.05s;
+  --bar-edge: .525s;
+  --bar-rise: 15px;
+  --bar-haze: 4px;
+  --bar-blur: 4px;
+  --bar-ramp: linear-gradient(#000, #000000fe 12.5%, #000000fb 25%, #000000f0 37.5%, #000000cf 50%, #0000008c 62.5%, #00000040 75%, #0000000f 87.5%, #0000);
+  --bar-tint: 85%;
+  --bar-line: #00000027;
+}
+@media (prefers-color-scheme: dark) { :root { --bar-tint: 81%; --bar-line: #ffffff1a; } }
+
+/* Apple's stylesheet has a second set of text colours for browsers without
+   Apple's system font. The site leaves it out, so that every browser shows
+   the values above (the owner's choice, Dec 7, 2026). */
+/* More contrast replaces them with Apple's own values for each colour the
+   site uses, and makes the text on the key colour full white. The phone block
+   sets its own colours, in that block. */
+@media (prefers-contrast: more) {
+  :root {
+    --systemPrimary: #000; --systemSecondary: #000000c2; --systemTertiary: #0000008f;
+    --systemQuaternary: #00000059; --systemQuaternary-vibrant: #00000059;
+    --systemGray2: #8e8e93; --systemGray4: #bcbcc0; --badge: #545456; --labelDivider: #0000004d;
+    --keyColor: #0040dd; --keyColor-rgb: 0, 64, 221;
+    --systemPrimary-onDark: #fff; --systemQuaternary-onDark: #ffffff4d;
+  }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root {
+    --systemPrimary: #fff; --systemSecondary: #ffffffb3; --systemTertiary: #ffffff80;
+    --systemQuaternary: #ffffff4d; --systemQuaternary-vibrant: #ffffff4d;
+    --systemGray2: #7c7c80; --systemGray4: #444446; --badge: #aeaeb2; --labelDivider: #ffffff4d;
+  }
+}
+@media (min-width: 1000px) {
+  :root { --bodyGutter: 40px; }
+}
+
+* { box-sizing: border-box; }
+/* Two fingers don't zoom any of the owner's pages, as they asked on Dec 25,
+   2026: "turn off pinch zooming completely". Safari ignores the viewport tag's
+   user-scalable. The rule is on every element, because in Safari one on <html>
+   ends at the first box that scrolls by itself, such as a shelf. */
+* { touch-action: pan-x pan-y; }
+/* Apple's pages arrive drawn, so these show nothing until store.js has drawn
+   the page from source.json (frame(), the last step of start()), not a
+   "Loading…" page first. */
+.drawing body { visibility: hidden; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--pageBg); color: var(--systemPrimary);
+  font: 400 13px/16px var(--font-family);
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+}
+h1, h2, h3, p, dl, dd, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+[hidden] { display: none !important; }
+/* Keyboard focus, Apple's: a 4 px ring of the key colour at 60%, flush with
+   the edge of a link or button, and 1 px outside anything else. A Windows
+   contrast theme removes shadows, so a link or button also has an outline that
+   draws nothing until such a theme paints it, in the theme's own colour. */
+:focus-visible { outline: 4px solid rgba(var(--keyColor-rgb), .6); outline-offset: 1px; }
+a:focus-visible, button:not(.shot):focus-visible { box-shadow: 0 0 0 4px rgba(var(--keyColor-rgb), .6); outline: 2px solid transparent; }
+
+/* A status line that screen readers hear and the page doesn't draw
+   (role="status"), as in the iOS page kit. */
+.live { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.page { flex-grow: 1; width: 100%; max-width: 1680px; margin: 0 auto; }
+
+/* ---- The frame: Apple's sidebar, top bar and footer ---- */
+
+/*
+  Apple's website puts every page in a frame (store.js builds it round
+  <main>): from 484 px a sidebar down the left, a third of the window up to
+  260 px; under that, a 44 px top bar whose menu opens the same list over the
+  page; and a footer band under the page. Apple's shows the store's
+  wordmark, search, sections and categories, its languages and legal links.
+  This one shows only what the site has: the source's name in the
+  wordmark's place, the site's pages as the sidebar's items, and the
+  source's address in the footer. Sizes, colours, the menu's motion and
+  breakpoints are Apple's stylesheet's (2646.1.0-external).
+*/
+.app-container {
+  display: grid; grid-template-areas: "header" "main"; grid-template-columns: minmax(0, 1fr); grid-template-rows: 44px auto;
+  min-height: 100vh; min-height: 100dvh;
+}
+@media (min-width: 484px) {
+  .app-container { grid-template-areas: "header main"; grid-template-columns: min(260px, 33.88vw) minmax(0, 1fr); grid-template-rows: auto; }
+}
+@media (min-width: 767.32px) { .app-container { grid-template-columns: 260px minmax(0, 1fr); } }
+.main-column { grid-area: main; display: flex; flex-direction: column; position: relative; min-width: 0; }
+
+.navigation { grid-area: header; display: flex; flex-direction: column; width: 100%; z-index: 9901; }
+@media (max-width: 483.98px) {
+  .navigation {
+    position: fixed; top: 0; left: 0; height: 44px; overflow: hidden;
+    background-color: var(--mobileNavigationBG); box-shadow: 0 1px 2px #0000001a;
+    transition: height .56s cubic-bezier(.52, .16, .24, 1);
+  }
+  .navigation.is-expanded { height: 100%; }
+}
+@media (min-width: 484px) {
+  .navigation { background-color: var(--navSidebarBG); border-inline-end: 1px solid var(--labelDivider); }
+}
+@media (min-width: 1000px) { .navigation { position: sticky; top: 0; align-self: start; height: 100vh; } }
+
+/* The header: the wordmark's place, and under 484 px the menu button
+   before it, in a row of three. */
+.navigation-header { display: flex; flex: none; flex-direction: column; margin: 8px 0 0 8px; }
+.wordmark {
+  box-sizing: content-box; height: 22px; padding: 19px 25px 14px; opacity: .9;
+  font: 600 22px/22px var(--font-family); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+@media (max-width: 483.98px) {
+  .navigation-header { display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; margin: 0 11px 0 12px; }
+  .wordmark { justify-self: center; padding: 0; overflow: visible; }
+}
+/* Focus scrolls a link to just under the bar at the top, not under it. Under
+   484 px that's the frame's own. The menu button is inside it, so the margin
+   is on what's under the bar, not scroll-padding on the page. */
+@media (max-width: 483.98px) { :root { --bar-height: 44px; } }
+.main-column * { scroll-margin-top: var(--bar-height); }
+
+/* The menu button, Apple's two bars that turn into a cross. */
+.menuicon { position: relative; justify-self: start; width: 44px; height: 44px; }
+@media (min-width: 484px) { .menuicon { display: none; } }
+.menuicon-bread {
+  position: absolute; top: 12px; left: 13px; width: 20px; height: 20px; pointer-events: none;
+  transition: transform .1806s cubic-bezier(.04, .04, .12, .96);
+}
+.menuicon-bread-crust {
+  position: absolute; display: block; width: 20px; height: 2px; border-radius: 1px; background: var(--keyColor);
+  transition: transform .1596s cubic-bezier(.52, .16, .52, .84) .1008s;
+}
+.menuicon-bread-crust-top { top: 9px; transform: translateY(-4px); }
+.menuicon-bread-crust-bottom { bottom: 9px; transform: translateY(4px); }
+[aria-expanded=true] .menuicon-bread {
+  top: 11px; left: 10px; width: 24px; height: 24px;
+  transition: transform .3192s cubic-bezier(.04, .04, .12, .96) .1008s;
+}
+[aria-expanded=true] .menuicon-bread-top { transform: rotate(-45deg); }
+[aria-expanded=true] .menuicon-bread-bottom { transform: rotate(45deg); }
+[aria-expanded=true] .menuicon-bread-crust { width: 24px; transform: translateY(0); transition: transform .1806s cubic-bezier(.04, .04, .12, .96); }
+[aria-expanded=true] .menuicon-bread-crust-top { top: 11px; }
+[aria-expanded=true] .menuicon-bread-crust-bottom { bottom: 11px; }
+@media (prefers-reduced-motion: reduce) {
+  .navigation, .menuicon-bread, .menuicon-bread-crust, [aria-expanded=true] .menuicon-bread, [aria-expanded=true] .menuicon-bread-crust { transition: none; }
+}
+
+/* The items: each page with its icon in the place of Apple's glyphs, the
+   page on screen selected. */
+.navigation-items { padding: 35px 26px 3px; overflow-y: auto; font: 400 17px/22px var(--font-family); }
+@media (min-width: 484px) { .navigation-items { padding: 9px 25px; font: 400 15px/20px var(--font-family); } }
+/* Shut under the top bar, the list is out of reach of Tab and screen
+   readers, once the bar has finished closing. */
+@media (max-width: 483.98px) {
+  .navigation-items { visibility: hidden; transition: visibility 0s .56s; }
+  .navigation.is-expanded .navigation-items { visibility: visible; transition-delay: 0s; }
+}
+.navigation-item { margin-bottom: 2px; padding: 4px; border-radius: 6px; }
+.navigation-item:last-child { margin-bottom: 1px; }
+@media (min-width: 484px) { .navigation-item { height: 32px; } }
+.navigation-item.selected { background-color: var(--navSidebarSelectedState); font: 700 17px/22px var(--font-family); }
+@media (min-width: 484px) { .navigation-item.selected { font: 500 15px/20px var(--font-family); } }
+.navigation-item a {
+  display: flex; align-items: center; gap: 8px; box-sizing: content-box; height: 100%;
+  margin: -3px; padding: 3px; border-radius: inherit;
+}
+.navigation-item-icon { display: flex; flex: 0 0 32px; align-items: center; justify-content: center; height: 32px; }
+.navigation-item .icon { width: 20px; height: 20px; clip-path: var(--icon20); }
+/* The source's icon is a picture and not an app icon, so it gets the hairline
+   every picture gets: 1 px just inside the edge, in the colour of Apple's
+   .app-icon.with-border. The paths are written by scripts/continuous_corner.py. */
+.navigation-item.source .icon::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--systemQuaternary);
+  clip-path: var(--ring20);
+}
+@media (min-width: 484px) {
+  .navigation-item-icon { flex-basis: 24px; height: 24px; }
+  .navigation-item .icon {
+    width: 18px; height: 18px; clip-path: var(--icon18);
+  }
+  .navigation-item.source .icon::after {
+    clip-path: path(evenodd, "M7.15 0L10.85 0C12.91 0 13.94 0 14.86 0.31L15.04 0.35C16.26 0.79 17.21 1.74 17.65 2.96C18 4.06 18 5.09 18 7.15L18 10.85C18 12.91 18 13.94 17.69 14.86L17.65 15.04C17.21 16.26 16.26 17.21 15.04 17.65C13.94 18 12.91 18 10.85 18L7.15 18C5.09 18 4.06 18 3.14 17.69L2.96 17.65C1.74 17.21 0.79 16.26 0.35 15.04C0 13.94 0 12.91 0 10.85L0 7.15C0 5.09 0 4.06 0.31 3.14L0.35 2.96C0.79 1.74 1.74 0.79 2.96 0.35C4.06 0 5.09 0 7.15 0ZM6.63 1L11.37 1C12.99 1 13.8 1 14.53 1.24L14.68 1.28C15.63 1.62 16.38 2.37 16.72 3.32C17 4.2 17 5.01 17 6.63L17 11.37C17 12.99 17 13.8 16.76 14.53L16.72 14.68C16.38 15.63 15.63 16.38 14.68 16.72C13.8 17 12.99 17 11.37 17L6.63 17C5.01 17 4.2 17 3.47 16.76L3.32 16.72C2.37 16.38 1.62 15.63 1.28 14.68C1 13.8 1 12.99 1 11.37L1 6.63C1 5.01 1 4.2 1.24 3.47L1.28 3.32C1.62 2.37 2.37 1.62 3.32 1.28C4.2 1 5.01 1 6.63 1Z");
+  }
+}
+.navigation-item-label { flex: 1; margin: -4px; padding: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The footer: a band under the page, its text in the place of Apple's
+   copyright line. */
+.footer { background-color: var(--footerBg); }
+.footer p {
+  max-width: 1680px; min-height: 147px; margin: 0 auto; padding: 15px var(--bodyGutter);
+  font: 400 10px/1.3 var(--font-family); color: var(--systemSecondary); overflow-wrap: anywhere;
+}
+@media (min-width: 740px) { .footer p { min-height: 88px; padding-block: 14px; font: 400 11px/1.2727272727 var(--font-family); } }
+
+/*
+  The bar over a page whose title has scrolled away, with the title in it, as
+  the owner asked on Dec 22, 2026: "add the navigation bar across
+  apps.kaydenpmd.net" (pageBar, in store.js). Apple's website has no such bar,
+  so a tablet and a narrower window get the iPhone App Store's, as a phone
+  does. It's 54 px tall, as iPadOS's bars are too, with the title in Semibold
+  17 in the middle, its baseline 28 px down, over a line one device pixel
+  thick (design-research/apple/app-store-ios/NOTES.md, 5.15). The Mac layout has
+  the Mac app's. The block above has its motion, its blur and its tint.
+
+  The bar sticks to the window's top, and stays there while the page bounces at
+  either end on an iPhone. In Safari a sticky box holds still past the page's end
+  for as long as its container has room for it, so its container is a track as
+  long as the page, which begins far above it. Past the top Safari moves every
+  sticky box down with the page (both seen in the simulator, Dec 25, 2026).
+
+  The page shows through the bar up to the top of the screen, behind an iPhone's
+  status bar too, as in the App Store. The owner wrote on Dec 25, 2026: "opaque
+  status bar no bueno". Safari's window ends under the status bar, and two of
+  its rules had to be gone around (WebKit 7626.1.17, read the same day):
+  - Safari fills the strip behind the status bar with one color when a sticky or
+    fixed box is at the window's top, unless the box is more than 1.05 windows
+    tall (fixedContainerEdges in LocalFrameView.cpp). So the box that sticks is
+    1.1 windows taller than the bar, all of it above the window.
+  - It cuts such a box off at the window's edge, unless what the box is in has a
+    layer of its own (viewportConstrainedSublayers in RenderLayerCompositor.cpp).
+    will-change gives the track one.
+  The bar's fill and blur reach 200 px above the window. The strip is 20 px tall
+  on an iPhone SE and 62 on an iPhone with the Dynamic Island.
+
+  The blur is in two boxes. The first blurs all of the bar by the quarter, and
+  has the fill and the line. The second has the full blur, and its mask is the
+  share of it that makes letters look as blurred as UiUi's radius does at that
+  height. With one box alone, sharp text showed through.
+*/
+.bar-track { position: absolute; inset: -250vh 0 0; z-index: 3; pointer-events: none; will-change: transform; }
+.bar-hold { position: sticky; top: -110vh; height: calc(110vh + var(--bar-height)); }
+.page-bar {
+  display: none; grid-template-columns: 1fr minmax(0, auto) minmax(max-content, 1fr); column-gap: 10px;
+  position: absolute; inset: auto 0 0; height: var(--bar-height); padding: 0 20px .33px; visibility: hidden;
+}
+.page-bar::before, .page-bar::after { content: ""; position: absolute; inset: -200px 0 0; z-index: -1; }
+.page-bar::before {
+  border-bottom: .33px solid var(--bar-line); background: color-mix(in srgb, var(--bar-color) var(--bar-tint), transparent);
+  -webkit-backdrop-filter: blur(calc(var(--bar-blur) / 4)); backdrop-filter: blur(calc(var(--bar-blur) / 4));
+}
+.page-bar::after {
+  --mask: linear-gradient(#000, #000) top / 100% calc(100% - var(--bar-height)) no-repeat, var(--bar-ramp) bottom / 100% var(--bar-height) no-repeat;
+  -webkit-backdrop-filter: blur(var(--bar-blur)); backdrop-filter: blur(var(--bar-blur));
+  -webkit-mask: var(--mask); mask: var(--mask);
+}
+.page-bar::before, .page-bar::after, .page-bar > * { opacity: 0; }
+.scrolled .page-bar { visibility: visible; pointer-events: auto; }
+.scrolled .page-bar::before, .scrolled .page-bar::after, .scrolled .page-bar > * { opacity: 1; }
+@media (min-width: 484px) { .page-bar { display: grid; } }
+
+/* The bar comes and goes. A page that opens scrolled has it at once, before
+   store.js adds "moves". Under reduced motion it only fades. */
+.page-bar.moves { transition: visibility 0s var(--bar-out); }
+.scrolled .page-bar.moves { transition-delay: 0s; }
+.page-bar.moves::before, .page-bar.moves::after { transition: opacity var(--bar-edge) var(--spring); }
+.page-bar.moves > * { transition: opacity var(--bar-out) var(--spring), transform var(--bar-out) var(--spring), filter var(--bar-out) var(--spring); }
+.scrolled .page-bar.moves > * { transition-duration: var(--bar-in); }
+@media (prefers-reduced-motion: no-preference) {
+  .page-bar > * { transform: translateY(var(--bar-rise)); filter: blur(var(--bar-haze)); }
+  .scrolled .page-bar > * { transform: none; filter: none; }
+}
+/* More contrast, less transparency and a contrast theme get a plain fill. */
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  :root { --bar-tint: 100%; }
+  .page-bar::after { content: none; }
+}
+
+.bar-title { grid-column: 2; display: flex; min-width: 0; padding-top: 11.5px; }
+.bar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 17px/21px var(--font-family); }
+
+/* The download button at the end of an app's bar, as the owner asked on Dec 25,
+   2026: "add the main download button to the right edge as the app store would
+   on an app's page scrolled down". It's the App Store's Open in the owner's
+   recording of that day: 44 px tall from the bar's top, 20 px from the edge and
+   at least 74 wide, its label in Bold 17 with 15 px on each side. The app's is
+   glass, which at rest looks like this flat capsule, and glass over a page that
+   scrolls costs an iPhone more. Its colors are those of the page's own button.
+   A drag that starts on it doesn't scroll the page, as in an iPhone app. Beside
+   it the bar lets a drag through to the page, as ktiays's bar does. */
+.bar-button {
+  touch-action: none;
+  grid-column: 3; justify-self: end; display: flex; align-items: center; justify-content: center;
+  height: 44px; min-width: 74px; padding: 0 15px; border-radius: 22px;
+  background: var(--keyColor); color: #fff; font: 700 17px/21px var(--font-family); white-space: nowrap;
+}
+.bar-button:hover { background-color: color-mix(in srgb, var(--keyColor), #000 3%); }
+.bar-button:active { background-color: color-mix(in srgb, var(--keyColor), #000 6%); }
+
+/* The developer page's title: large-title-emphasized-tall. */
+.large-title {
+  display: block; padding: 11px var(--bodyGutter);
+  font: 700 26px/34px var(--font-family); letter-spacing: -0.5px; overflow-wrap: break-word;
+}
+
+/* Shelves: 13 px above, 32 px below, a title row 13 px over the content. */
+.shelf { padding: 13px 0 32px; }
+.large-title + .shelf { padding-top: 8px; }
+@media (min-width: 1000px) { .large-title + .shelf { padding-top: 16px; } }
+.shelf-title-row { display: flex; margin: 0 var(--bodyGutter) 13px; }
+.shelf-title { display: flex; align-items: center; gap: 6px; font: 700 17px/22px var(--font-family); }
+/* The chevron's box is Apple's .chevron-container, 6 px over it and 4 under.
+   It moves 1 px towards the page's edge while the pointer is on the link. */
+.chevron {
+  display: block; width: 7px; height: 12px; margin-block: 6px 4px; fill: var(--systemGray2);
+  transition: translate .21s ease-out; translate: 0 0;
+}
+a.shelf-title:hover .chevron { translate: 1px 0; }
+
+/* The View button (.get-button.gray): the key colour at 6%, 8% in dark, 10%
+   (13% in dark) under the pointer and 7% (9%) while pressed. */
+.get-button {
+  display: inline-block; border-radius: 1000px; padding: 7px 16px;
+  font: 700 13px/18px var(--font-family); word-break: keep-all; white-space: nowrap;
+  color: var(--keyColor); background-color: rgba(var(--keyColor-rgb), calc(var(--button-alpha) * .06));
+  transition: background-color .14s ease-out;
+}
+.get-button:hover { background-color: rgba(var(--keyColor-rgb), calc(var(--button-alpha) * .1)); transition: background-color .21s ease-out; }
+.get-button:active { background-color: rgba(var(--keyColor-rgb), calc(var(--button-alpha) * .07)); transition: background-color .14s ease-out; }
+/* With more contrast in dark, Apple's grey capsule is white. */
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) { .get-button { background: #fff; } }
+.button-row { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* App icons. Apple's website shows an iOS app's icon as a picture with the
+   continuous corner already in it (.rounded-rect-prerendered), which
+   border-radius can't draw, so each size is clipped with a path written by
+   scripts/continuous_corner.py, at 0.26 of the width (the corner measured on
+   Fineliner's 85 px icon). Apple draws no stroke round them, and neither does
+   the site, because app icons aren't pictures under the owner's hairline rule
+   (Nov 28, 2026). The App Store app's own ring is on the phone's icons, below. */
+.icon { position: relative; flex: none; background: var(--systemQuaternary); }
+.icon img, .shot img { display: block; width: 100%; height: 100%; }
+
+/* Lockups. Medium (the developer page): an 85 px icon, the name in title-3,
+   the subtitle in callout, the button under them. Small (More by): a 64 px
+   icon, the name in title-3-emphasized, the button at the row's end. Both in
+   two rows filled column by column. The list has Apple's room for a focus
+   ring, as Apple's shelf list does: 15 px above and below, with negative
+   margins that keep the lockups where they were, and the gutter at the sides
+   as padding. From 1000 px the room at the sides is 15 px as well, and
+   Apple's mask fades it. Under 1000 px a list that scrolls runs to the
+   window's edge. */
+.lockups, .shots {
+  display: grid; grid-auto-flow: column; column-gap: 20px; grid-auto-columns: 298px;
+  margin: -15px 0; padding: 15px var(--bodyGutter);
+  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+}
+.lockups { grid-template-rows: repeat(2, auto); row-gap: 24px; }
+.lockups::-webkit-scrollbar, .shots::-webkit-scrollbar, .gallery-row::-webkit-scrollbar { display: none; }
+@media (min-width: 1000px) {
+  .lockups, .shots {
+    grid-auto-columns: calc(25% - 15px);
+    margin: -15px calc(var(--bodyGutter) - 15px); padding: 15px;
+    -webkit-mask: linear-gradient(90deg, #0000 0, #000 15px, #000 calc(100% - 15px), #0000 100%);
+    mask: linear-gradient(90deg, #0000 0, #000 15px, #000 calc(100% - 15px), #0000 100%);
+  }
+}
+@media (min-width: 1580px) { .lockups { grid-auto-columns: calc(20% - 16px); } }
+.lockup { position: relative; display: flex; align-items: center; min-width: 0; }
+/* The name is the link to the app's page, stretched over the whole lockup
+   and under its .ipa button, so the lockup opens the page as it did when it
+   was one link. Focus puts its ring, and the outline that a contrast theme
+   paints, on the stretched link's ::after, round the lockup, and not on the
+   link's own box. */
+.lockup .name a::after { content: ""; position: absolute; inset: 0; }
+.lockup .name a:focus-visible { box-shadow: none; outline: none; }
+.lockup .name a:focus-visible::after { box-shadow: 0 0 0 4px rgba(var(--keyColor-rgb), .6); outline: 2px solid transparent; }
+.lockup .get-button { position: relative; z-index: 1; flex: none; }
+/* Every lockup's button comes after its text (Store.lockup). A medium
+   lockup's goes under the text, its top 8 px under the subtitle's foot. The
+   text and the button are centered on the icon together, between the two
+   1fr rows. :where() keeps these rules weaker than the Mac's and the
+   phone's, whose medium lockups have the button at the row's end. */
+:where(.lockups:not(.small)) > .lockup { display: grid; grid-template: 1fr auto auto 1fr / auto minmax(0, 1fr); }
+:where(.lockups:not(.small)) > .lockup > .icon { grid-row: 1 / -1; }
+:where(.lockups:not(.small)) > .lockup > .meta { grid-area: 2 / 2; }
+:where(.lockups:not(.small)) > .lockup > .get-button { grid-area: 3 / 2; justify-self: start; margin-top: 8px; }
+/* The download buttons' icon, in lockups and at the top of an app's page, is
+   Ionicons' download-outline (downloadLabel), with Ionicons' own 32-unit
+   lines. At the phone's 16 px label it's 10.86 px wide and 13.83 tall, where
+   the App Store's own symbols in its Write a Review and App Support buttons
+   are 13.15 and 13.67 across. Its middle is 5.5 px over the baseline, near
+   that of the label's capitals. Its ink ends 6 px before the label's starts,
+   as in those buttons (5.95 and 5.98), since SF Pro's bold period starts 1.41
+   px into its advance. At some scales a browser would cut half a line off at
+   the box's edge, so the icon may draw past it. */
+.symbol {
+  height: .864em; margin-inline-end: .287em; vertical-align: -.088em; overflow: visible;
+  fill: none; stroke: currentColor; stroke-width: 32; stroke-linecap: round; stroke-linejoin: round;
+}
+.lockup .icon {
+  width: 85px; height: 85px; margin-inline-end: 16px;
+  clip-path: path("M33.78 0L51.22 0C60.94 0 65.81 0 70.19 1.45L71.04 1.66C76.76 3.74 81.26 8.24 83.34 13.96C85 19.19 85 24.06 85 33.78L85 51.22C85 60.94 85 65.81 83.55 70.19L83.34 71.04C81.26 76.76 76.76 81.26 71.04 83.34C65.81 85 60.94 85 51.22 85L33.78 85C24.06 85 19.19 85 14.81 83.55L13.96 83.34C8.24 81.26 3.74 76.76 1.66 71.04C0 65.81 0 60.94 0 51.22L0 33.78C0 24.06 0 19.19 1.45 14.81L1.66 13.96C3.74 8.24 8.24 3.74 13.96 1.66C19.19 0 24.06 0 33.78 0Z");
+}
+/* Where the button is at the row's end, the text takes the rest of the row,
+   and the button's room too when there's no button. */
+.lockup .meta { display: flex; flex-direction: column; flex: 1; gap: 1px; min-width: 0; }
+.lockup .name { font: 400 15px/20px var(--font-family); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lockup .subtitle { font: 400 12px/15px var(--font-family); color: var(--systemSecondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.lockups.small { column-gap: 10px; }
+@media (min-width: 1000px) { .lockups.small { column-gap: 20px; grid-auto-columns: calc(33.3333% - 13.3333px); } }
+@media (min-width: 1580px) { .lockups.small { grid-auto-columns: calc(25% - 15px); } }
+.lockups.small .icon {
+  width: 64px; height: 64px;
+  clip-path: path("M25.44 0L38.56 0C45.89 0 49.55 0 52.85 1.09L53.49 1.25C57.8 2.81 61.19 6.2 62.75 10.51C64 14.45 64 18.11 64 25.44L64 38.56C64 45.89 64 49.55 62.91 52.85L62.75 53.49C61.19 57.8 57.8 61.19 53.49 62.75C49.55 64 45.89 64 38.56 64L25.44 64C18.11 64 14.45 64 11.15 62.91L10.51 62.75C6.2 61.19 2.81 57.8 1.25 53.49C0 49.55 0 45.89 0 38.56L0 25.44C0 18.11 0 14.45 1.09 11.15L1.25 10.51C2.81 6.2 6.2 2.81 10.51 1.25C14.45 0 18.11 0 25.44 0Z");
+}
+/* A small lockup's name takes two lines before its ellipsis. The text ends
+   16 px before the button, and the button 16 px before the lockup does, so
+   with no button the text ends where the button would have. */
+.lockups.small .meta { margin-inline-end: 16px; }
+.lockups.small .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; font-weight: 600; }
+.lockups.small .get-button { margin-inline-end: 16px; }
+
+.source-buttons { margin: 0 var(--bodyGutter); }
+
+/* ---- The app page ---- */
+
+/* The header: a band of the icon's own colours (the icon, covering the
+   band, under a 100 px blur), darkening towards the bottom; the icon with a
+   blurred copy of itself behind it as a glow. */
+.hero {
+  position: relative; display: flex; align-items: center; height: 200px; overflow: hidden;
+  transform: translate(0); color: #ffffffeb;
+  background: linear-gradient(to bottom, #0000 20%, #000c), var(--background-image, none), #000;
+  background-position: 50%; background-size: cover;
+  border-bottom: 1px solid var(--systemQuaternary-vibrant);
+  border-bottom-left-radius: 2px; border-bottom-right-radius: 2px;
+}
+@media (min-width: 1000px) { .hero { height: 286px; } }
+/* From 1940 px the page column stops filling the window beside the sidebar,
+   and the band gets sides and round lower corners. */
+@media (min-width: 1940px) {
+  .hero { border: 1px solid var(--systemQuaternary-vibrant); border-top: 0; border-radius: 0 0 30px 30px; }
+}
+.hero-blur {
+  position: absolute; inset: 0; z-index: 1;
+  -webkit-backdrop-filter: blur(100px) saturate(1.5); backdrop-filter: blur(100px) saturate(1.5);
+}
+.hero-content { display: flex; gap: 1em; margin: 0 var(--bodyGutter); max-width: 840px; }
+@media (min-width: 1000px) { .hero-content { gap: 1.5em; } }
+@media (min-width: 1260px) { .hero-content { gap: 2em; } }
+.hero-icon { position: relative; z-index: 2; display: flex; align-items: center; flex-shrink: 0; }
+/* The icon has no border or shadow, because Apple draws those only round an
+   icon that isn't marked without-border, and an iOS app's icon is marked. */
+.hero-icon .icon {
+  width: 128px; height: 128px;
+  clip-path: path("M50.87 0L77.13 0C91.77 0 99.1 0 105.7 2.18L106.98 2.49C115.59 5.63 122.37 12.41 125.51 21.02C128 28.9 128 36.23 128 50.87L128 77.13C128 91.77 128 99.1 125.82 105.7L125.51 106.98C122.37 115.59 115.59 122.37 106.98 125.51C99.1 128 91.77 128 77.13 128L50.87 128C36.23 128 28.9 128 22.3 125.82L21.02 125.51C12.41 122.37 5.63 115.59 2.49 106.98C0 99.1 0 91.77 0 77.13L0 50.87C0 36.23 0 28.9 2.18 22.3L2.49 21.02C5.63 12.41 12.41 5.63 21.02 2.49C28.9 0 36.23 0 50.87 0Z");
+}
+@media (min-width: 1000px) {
+  .hero-icon .icon {
+    width: 194px; height: 194px;
+    clip-path: path("M77.11 0L116.89 0C139.1 0 150.2 0 160.21 3.3L162.15 3.78C175.19 8.53 185.47 18.81 190.22 31.85C194 43.8 194 54.9 194 77.11L194 116.89C194 139.1 194 150.2 190.7 160.21L190.22 162.15C185.47 175.19 175.19 185.47 162.15 190.22C150.2 194 139.1 194 116.89 194L77.11 194C54.9 194 43.8 194 33.79 190.7L31.85 190.22C18.81 185.47 8.53 175.19 3.78 162.15C0 150.2 0 139.1 0 116.89L0 77.11C0 54.9 0 43.8 3.3 33.79L3.78 31.85C8.53 18.81 18.81 8.53 31.85 3.78C43.8 0 54.9 0 77.11 0Z");
+  }
+}
+.hero-glow { position: absolute; top: 0; left: 0; width: 100%; z-index: -1; filter: blur(60px); transform: scale(1.5); }
+.hero-glow img { display: block; width: 100%; border-radius: 23%; }
+.hero-text { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.hero h1 {
+  color: #fff; font: 700 17px/22px var(--font-family); margin-bottom: 4px;
+  text-shadow: 0 0 5px #0003; text-wrap: pretty; overflow-wrap: anywhere;
+}
+@media (min-width: 484px) { .hero h1 { font: 700 22px/26px var(--font-family); } }
+@media (min-width: 1000px) { .hero h1 { font: 700 34px/40px var(--font-family); letter-spacing: -.02em; } }
+.hero .subtitle { color: #f6f6f699; mix-blend-mode: plus-lighter; font: 400 13px/16px var(--font-family); margin-bottom: 4px; text-wrap: pretty; }
+@media (min-width: 1000px) { .hero .subtitle { font: 700 17px/22px var(--font-family); margin-bottom: 8px; } }
+.hero .button-row { margin-top: 10px; }
+@media (min-width: 1580px) {
+  .hero h1 { margin-bottom: 6px; }
+  .hero .subtitle { margin-bottom: 10px; }
+  .hero .button-row { margin-bottom: 14px; }
+}
+/* Under 484 px Apple's header has one row of buttons, its Share. The site's
+   three don't fit beside the icon, so they run across the band under it, as
+   they run across a phone's page under the icon (the owner's arrangement on
+   a phone), and the band grows to hold them where they wrap. */
+@media (max-width: 483.98px) {
+  .hero { height: auto; min-height: 200px; }
+  .hero-content { display: grid; grid-template-columns: 128px minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr auto; gap: 0 1em; }
+  .hero-icon { grid-area: 1 / 1 / 5 / 2; }
+  .hero-text { grid-area: 1 / 1 / -1 / -1; display: grid; grid-template: subgrid / subgrid; }
+  .hero h1 { grid-area: 2 / 2; }
+  .hero .subtitle { grid-area: 3 / 2; }
+  .hero .button-row { grid-area: 5 / 1 / 6 / 3; }
+}
+/* Share's capsule, the only button the web page has in this place. It turns
+   white at 13% under the pointer. */
+.hero-button {
+  display: flex; align-items: center; height: 27px; padding: 0 16px; border-radius: 27px;
+  background: var(--systemQuaternary-onDark); mix-blend-mode: plus-lighter; color: #ffffffeb;
+  font: 600 13px/16px var(--font-family); white-space: nowrap;
+  transition: background-color .21s ease-out;
+}
+.hero-button:hover { background-color: rgb(255 255 255 / .13); }
+@media (min-width: 1000px) { .hero-button { height: 32px; border-radius: 32px; } }
+/* The .ipa button: that capsule in the colours of Apple's blue Get button
+   (.get-button.blue), not blended, so the blue stays the key colour. It mixes
+   in 3% black under the pointer and 6% while pressed. */
+.hero-button.blue {
+  background-color: var(--keyColor); color: var(--systemPrimary-onDark); mix-blend-mode: normal;
+  transition: background-color .14s ease-out;
+}
+.hero-button.blue:hover { background-color: color-mix(in srgb, var(--keyColor), #000 3%); transition: background-color .21s ease-out; }
+.hero-button.blue:active { background-color: color-mix(in srgb, var(--keyColor), #000 6%); transition: background-color .14s ease-out; }
+
+/* The ribbon of badges under the band. Apple spreads three badges or fewer
+   evenly across the page from 484 px and starts a row of 144 px columns at
+   the margin under that. A badge: its label in capitals, the value in a
+   25 px line 8 px under it, then the caption, the two in systemGray3. Its
+   label is 13 px under the ribbon's top, which is 13 px under the band. */
+.ribbon { margin-top: 13px; padding: 13px 0 16px; }
+.ribbon-cells { display: flex; justify-content: space-evenly; margin: 0 var(--bodyGutter); }
+.cell { display: flex; flex-direction: column; align-items: center; text-align: center; color: var(--badge); }
+@media (max-width: 483.98px) { .ribbon-cells { justify-content: flex-start; } .cell { width: 144px; } }
+.cell dt { margin-bottom: 4px; font: 600 11px/14px var(--font-family); text-transform: uppercase; color: var(--systemSecondary); }
+.cell .value { height: 25px; margin: 4px 0 2px; font: 700 22px/26px var(--font-family); }
+.cell .sub { margin-top: 4px; font: 400 11px/16px var(--font-family); }
+
+/* Screenshots, as Apple's website showed them on Dec 16, 2026, in version
+   2648.4.0-external (design-research/apple/app-store-web/NOTES.md,
+   "Screenshots"). A shelf of one platform's pictures 13 px under the ribbon,
+   in the lockups' list (above): iPhone pictures 144 px wide and iPad
+   pictures 298, 10 px apart. From 1000 px they fill three columns 20 px
+   apart, four from 1260 px, and five of iPhone pictures from 1580 px. A
+   shelf is a flex column, so the list's negative margins don't merge with
+   the margins after it. Under the first shelf, a row 22 px tall, 15 px under
+   the pictures, names the platforms, and opens a shelf for each of the
+   others. Each open shelf ends in its platform's name, also 15 px under its
+   pictures, and a shelf with another after it has 32 px under it. A rule 15
+   px under the row ends the screenshots.
+
+   The row names the platforms by kind of device, each kind's icon before
+   its platforms' names, Ionicons' in place of Apple's symbols (DEVICES, in
+   store.js). In each layout an icon is as tall as Apple's of the same
+   device. Apple's website makes its symbols 16 px tall and at most 25 wide,
+   so its laptop is 14.1 px tall. The owner chose the row on Dec 24, 2026,
+   from a picture of the phone layout, where an icon is 5.75 px before its
+   names and the next kind's icon 18 px after them. Here and in the Mac
+   layout those two are scaled by the height of the layout's phone, 16 px
+   here to the phone layout's 17.61, so 5.22 and 16.35 px. The App Store apps
+   fill the screens with some of the outline's color, and Apple's website
+   doesn't. An open shelf's name has no icon, the owner's choice of the same
+   day, and starts where the pictures do.
+
+   A picture has Apple's corners, its fill while the picture loads, and its
+   hairline: a half-pixel stroke inside each edge in black at 10%, or white at
+   25% in dark. Apple draws it as a shadow, and the site as a border in every
+   layout, because a browser draws a border at least one of the screen's own
+   pixels thick, and a thinner shadow only fainter. An iPhone picture has the
+   corners of Apple's largest iPhones (.iphone-d74), and an iPad picture
+   Apple's portrait corners, with the mask that Apple draws round 13-inch
+   pictures.
+
+   A Mac picture is in Apple's grid of wide pictures (ScreenshotLarge), as
+   Apple's website shows the Mac's: 298 px wide under 1000 px, then two
+   across, and three from 1580 px. It has Apple's corners for a picture
+   that isn't portrait, and no mask. Windows has no App Store, so its
+   pictures are shown as a Mac's are, each at its own aspect ratio, and
+   neither has Android, so its pictures, a phone's, are shown as an
+   iPhone's are. */
+.media-set { display: flex; flex-direction: column; padding-top: 13px; }
+.media-expand { margin: 15px 0; }
+.media-expand .media-set:not(:last-child) { padding-bottom: 32px; }
+.shots { grid-auto-columns: 144px; column-gap: 10px; align-items: start; }
+.shots.ipad, .shots.mac { grid-auto-columns: 298px; }
+.shots:focus-visible { outline: none; }
+@media (min-width: 1000px) { .shots, .shots.ipad { grid-auto-columns: calc((100% - 40px) / 3); column-gap: 20px; } }
+@media (min-width: 1260px) { .shots, .shots.ipad { grid-auto-columns: calc((100% - 60px) / 4); } }
+@media (min-width: 1580px) { .shots { grid-auto-columns: calc((100% - 80px) / 5); } }
+@media (min-width: 1000px) { .shots.mac { grid-auto-columns: calc((100% - 20px) / 2); } }
+@media (min-width: 1580px) { .shots.mac { grid-auto-columns: calc((100% - 40px) / 3); } }
+/* A picture is a button that opens it (below). --ratio, its width over its
+   height, is store.js's. The focus ring is inside the picture, because the
+   row cuts off what's outside. */
+.shot { display: block; position: relative; width: 100%; aspect-ratio: var(--ratio); overflow: hidden; background: var(--systemQuaternary); }
+.shot:focus-visible { outline-offset: -4px; }
+.shot::after {
+  content: ""; position: absolute; inset: 0; border: 1px solid var(--containerInnerStroke);
+  border-radius: inherit; pointer-events: none; opacity: .1;
+}
+@media (min-resolution: 2dppx) { .shot::after { border-width: .5px; } }
+@media (prefers-color-scheme: dark) { .shot::after { opacity: .25; } }
+.iphone .shot { border-radius: 12.8% / 5.7%; }
+.ipad .shot { border-radius: 1.9% / 1.3%; }
+.mac .shot { border-radius: 1.3% / 1.9%; }
+.shot.ipad-13 {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 314 418.8705'%3E%3Cpath d='M0,411.795l0,-404.719c0,-2.461 0.256,-3.353 0.737,-4.252c0.481,-0.9 1.187,-1.606 2.087,-2.087c0.899,-0.481 1.791,-0.737 4.252,-0.737l299.848,0c2.461,0 3.353,0.256 4.252,0.737c0.9,0.481 1.606,1.187 2.087,2.087c0.481,0.899 0.737,1.791 0.737,4.252l0,404.719c0,2.461 -0.256,3.353 -0.737,4.252c-0.481,0.9 -1.187,1.606 -2.087,2.087c-0.899,0.481 -1.791,0.737 -4.252,0.737l-299.848,0c-2.461,0 -3.353,-0.256 -4.252,-0.737c-0.9,-0.481 -1.606,-1.187 -2.087,-2.087c-0.481,-0.899 -0.737,-1.791 -0.737,-4.252Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 314 418.8705'%3E%3Cpath d='M0,411.795l0,-404.719c0,-2.461 0.256,-3.353 0.737,-4.252c0.481,-0.9 1.187,-1.606 2.087,-2.087c0.899,-0.481 1.791,-0.737 4.252,-0.737l299.848,0c2.461,0 3.353,0.256 4.252,0.737c0.9,0.481 1.606,1.187 2.087,2.087c0.481,0.899 0.737,1.791 0.737,4.252l0,404.719c0,2.461 -0.256,3.353 -0.737,4.252c-0.481,0.9 -1.187,1.606 -2.087,2.087c-0.899,0.481 -1.791,0.737 -4.252,0.737l-299.848,0c-2.461,0 -3.353,-0.256 -4.252,-0.737c-0.9,-0.481 -1.606,-1.187 -2.087,-2.087c-0.481,-0.899 -0.737,-1.791 -0.737,-4.252Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+/* The row, in Semibold 14 of the secondary color, which turns primary under
+   the pointer. Apple's chevron is 16 px tall in the middle of the 20 px
+   line, so its ink is 13.57 x 7.64 px, 5.68 px down and 1.99 px in from the
+   row's end. */
+.media-more, .media-platforms, .media-label {
+  display: flex; align-items: flex-start; justify-content: space-between; width: 100%; height: 22px;
+  padding: 0 var(--bodyGutter); font: 600 14px/20px var(--font-family); color: var(--systemSecondary); text-align: start;
+}
+.media-platforms { margin: 15px 0; }
+.media-more { transition: color .21s ease-out; }
+.media-more:hover { color: var(--systemPrimary); }
+.media-more > svg { flex: none; width: 13.57px; height: 7.64px; margin: 5.68px 1.99px 0 0; fill: currentColor; }
+.media-label { margin-top: 15px; }
+.platform-names { display: flex; gap: 16.35px; height: 20px; white-space: nowrap; }
+.platform-group { display: flex; align-items: center; gap: 5.22px; }
+.device { flex: none; height: 16px; overflow: visible; fill: currentColor; }
+.device mask { color: #fff; fill: #fff; }
+.device .screen { opacity: 0; }
+.device.computer { height: 14.1px; }
+.media-divider { margin: 10px var(--bodyGutter); border-bottom: 1px solid var(--systemGray4); }
+
+/* A screenshot that was opened, over the page and as large as fits. Apple's
+   website has no such view, and nobody has captured the iPad's. So here it's
+   the picture on the App Store app's white or black with the app's round
+   button: 44 px, 16 px from the right, its cross 17 px in a line 2.08 px wide.
+   The button's colors are the owner's iPhone's in dark (iOS 27.0 or 27.0.1)
+   and, in light, those of Apple's video of the iOS 27 beta. The Mac and phone
+   layouts have their own, below.
+
+   The app's button is Liquid Glass, and store.js draws it over this one's fill
+   (glass). The fill shows wherever there's no glass, and until it's drawn, which
+   the library marks with data-lg-entered. From then on the fill is gone, or its
+   edge would show whenever the glass springs back smaller than the button. The
+   library gives a button that waits for its glass a shadow, which is off here.
+
+   The picture is 8 px from the button and the window's edges, either beside
+   the button or under it, whichever is larger. The empty boxes round it keep
+   it in the middle of the room under the button, and the one above gives way
+   when the picture is beside the button. */
+html:has(.gallery:not([inert])) { overflow: hidden; }
+.gallery { position: fixed; inset: 0; z-index: 9902; background: #fff; }
+.gallery-bar { position: absolute; top: 8px; right: 16px; z-index: 1; }
+.gallery-close { display: block; width: 44px; height: 44px; border-radius: 50%; background: #f5f5f5; color: #0a0a0a; box-shadow: none; touch-action: none; }
+.gallery-close svg { display: block; fill: none; stroke: currentColor; stroke-width: 2.08; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-color-scheme: dark) { .gallery { background: #000; } .gallery-close { background: #1f1f1f; color: #f9f9f9; } }
+.gallery-close[data-lg-entered] { background: none; }
+.gallery-row {
+  display: grid; grid: minmax(0, 1fr) / auto-flow 100%; position: absolute; inset: 0;
+  overflow-x: auto; overscroll-behavior: contain; scroll-snap-type: x mandatory; scrollbar-width: none; container-type: size;
+}
+.gallery-row > li { display: flex; flex-direction: column; align-items: center; scroll-snap-align: center; }
+.gallery-row > li::before { content: ""; flex: 1 1 60px; }
+.gallery-row > li::after { content: ""; flex: 1 0 8px; }
+.gallery .shot {
+  flex: none;
+  width: max(min(100cqw - 136px, (100cqh - 16px) * var(--ratio)), min(100cqw - 16px, (100cqh - 68px) * var(--ratio)));
+}
+
+/* What's new: the notes beside the version and date. */
+.whats-new { display: flex; margin: 0 var(--bodyGutter); font: 400 13px/18px var(--font-family); }
+.whats-new .notes { flex-grow: 1; white-space: break-spaces; overflow-wrap: anywhere; }
+@media (min-width: 1000px) { .whats-new .notes { flex-grow: 0; width: 66%; } }
+@media (min-width: 1580px) { .whats-new .notes { width: 50%; } }
+.whats-new .metadata { display: flex; flex-direction: column; flex-grow: 1; gap: 4px; margin: 0 0 8px 8px; text-align: end; white-space: nowrap; color: var(--systemSecondary); }
+
+/*
+  Version History, the page What's New opens, as Apple's website has it
+  (version 2648.4.0-external, measured on Dec 22, 2026): the app's name over
+  the title as the way back to its page, then each version under a line, its
+  notes as What's New has them beside the number, in Semibold, over the date.
+*/
+.up { margin: 13px var(--bodyGutter) 0; font: 400 22px/26px var(--font-family); color: var(--keyColor); overflow-wrap: break-word; }
+:where(.history) .large-title { padding-block: 8px 13px; font: 700 17px/22px var(--font-family); letter-spacing: normal; }
+@media (min-width: 1000px) { :where(.history) .large-title { padding-top: 16px; } }
+.versions { margin: 0 var(--bodyGutter); }
+.versions > li { padding: 16px 0 22px; border-top: 1px solid var(--systemGray4); }
+.versions .whats-new { margin: 0; }
+.versions .metadata { gap: 2px; }
+.versions .metadata > span { font-weight: 600; }
+
+/* The description. */
+:where(.shelf-desc:has(> .description:empty)) { display: none; }
+.description { margin: 0 var(--bodyGutter); font: 400 13px/18px var(--font-family); white-space: break-spaces; overflow-wrap: anywhere; }
+@media (min-width: 1260px) { .description { width: 66%; } }
+
+/* Information: label over value, one column, three from 1000 px. */
+.info { display: grid; grid-template-columns: 1fr; gap: 24px 10px; padding: 0 var(--bodyGutter); }
+@media (min-width: 1000px) { .info { grid-template-columns: repeat(3, 1fr); column-gap: 20px; } }
+.info dt { color: var(--systemSecondary); margin-bottom: 4px; }
+.info dd { overflow-wrap: anywhere; }
+/* A desktop app's value for each platform, in the list Apple's website opens
+   under Compatibility for an app on more than one platform: lines 18 px
+   apart, each platform's name in bold over its value, 16 px between
+   platforms. Compatibility's value is Apple's disclosure: the first
+   platform's requirement and, 2 px after it and 3 px lower, the 14 px box of
+   Apple's chevron in the tertiary color. It opens the list in its place. */
+.info li { font: 400 13px/18px var(--font-family); }
+.info li + li { margin-top: 16px; }
+.info summary { list-style: none; cursor: pointer; }
+.info summary::-webkit-details-marker { display: none; }
+.info summary svg { position: relative; top: 3px; left: 2px; width: 14px; overflow: visible; fill: var(--systemTertiary); }
+.info details[open] summary { display: none; }
+
+/* The app's page on GitHub, as Apple's website has Developer Website: a row
+   across the page under 1000 px, in the middle from there, with an arrow
+   after the text. The arrow is for the eye, so screen readers skip it. */
+.links { margin-top: 45px; text-align: center; }
+.repo svg { width: 17px; height: 17px; }
+@media (prefers-color-scheme: dark) { .repo svg { fill: #fff; } }
+.links .repo { display: inline-flex; align-items: center; color: var(--keyColor); }
+.links .repo svg { display: none; }
+.links .repo::after { content: "\2197"; content: "\2197" / ""; margin-inline-start: 4px; transition: transform .21s ease-in; }
+@media (hover: hover) {
+  .links .repo:hover span { text-decoration: underline; }
+  .links .repo:hover::after { transform: translate(1px, -1px); }
+}
+@media (max-width: 999.98px) {
+  .links { padding: 10px var(--bodyGutter); border: solid var(--systemGray4); border-width: 1px 0; text-align: start; }
+  .links .repo { font-size: 18px; line-height: 22px; }
+}
+
+/* A page with nothing to show, as Apple's Not found and error pages are: one
+   line in the middle of the page above the footer, in the secondary colour.
+   Under it, the capsule back to the source's page (the owner's, Nov 20, 2026),
+   which doesn't move the line. */
+.missing .page { display: flex; flex-direction: column; justify-content: center; }
+.message { position: relative; padding: 0 var(--bodyGutter); text-align: center; }
+.message p { font: 400 17px/22px var(--font-family); color: var(--systemSecondary); overflow-wrap: anywhere; }
+.message .get-button { position: absolute; top: 100%; left: 50%; margin-top: 16px; transform: translateX(-50%); }
+
+/* The Mac and phone layouts below show some of these, and every other
+   layout hides them. */
+.chevron-app, .whats-new time .app, .developer, .see-all, .page-bar .icon,
+.gallery-bar .icon, .gallery-bar .bar-name, .gallery-close .back { display: none; }
+
+/* ---- With a mouse, from 1000 px: the App Store app on the Mac ---- */
+
+/*
+  A window at least 1000 px wide, with a pointer that hovers, gets the pages
+  of the App Store app on macOS 27 (the App Store 3.0), measured on Dec 7,
+  2026 (design-research/apple/app-store-macos/NOTES.md, which says how each
+  number was taken). 1000 is the Mac app's own minimum width. A narrower
+  window keeps the website's frame above, and a phone keeps the block after
+  this one.
+
+  The app's window has a band 52 px tall above its pages, for the window's
+  buttons, Back and Share. A browser has its own, so every position here is
+  the app's less those 52 px. The band itself comes over a page that has
+  scrolled, and over a screenshot that was opened. Text is placed by its
+  baseline, as in the phone block: with SF Pro's ascent and descent, a line's
+  baseline is half the line's height plus 0.3555 of the font's size under the
+  line's top.
+
+  The site has less than the app, so these are left out: the search field,
+  whose place holds the source's name in the style of the sidebar's Sign In,
+  the account button, ratings, privacy, and the website frame's footer. Hover
+  and press aren't measured on the Mac, so the capsules and the row under the
+  screenshots keep one color.
+*/
+@media (hover: hover) and (pointer: fine) and (min-width: 1000px) {
+
+  /* Fills are the pictures' pixels and text colours the app's own values
+     (spec 4.1). The text colours are for the default contrast. With more
+     contrast the website's values above stay, because the Mac's weren't
+     measured. The icon paths are from scripts/continuous_corner.py. The
+     shadows are fitted to the pictures: the header's 96 px icon and a
+     shelf's 84 px icon have the same one, and a developer page's 52 px icon
+     a smaller one. */
+  :root {
+    --pageBg: #fff;
+    --navSidebarBG: #f7f7f7;
+    --navSidebarSelectedState: #e0e0e0;
+    --mac-sidebar-label: #000;
+    --labelDivider: #e6e6e6;
+    --mac-band: #f0f0f8;          /* under the shelves at the end of an app's page */
+    --mac-capsule: #f2f2f7;       /* the grey Get, the same in dark */
+    --mac-separator: #0000001a;   /* separatorColor, the screenshots' hairline */
+    --mac-icon96: path("M38.16 0L57.84 0C68.83 0 74.32 0 79.28 1.63L80.24 1.87C86.69 4.22 91.78 9.31 94.13 15.76C96 21.68 96 27.17 96 38.16L96 57.84C96 68.83 96 74.32 94.37 79.28L94.13 80.24C91.78 86.69 86.69 91.78 80.24 94.13C74.32 96 68.83 96 57.84 96L38.16 96C27.17 96 21.68 96 16.72 94.37L15.76 94.13C9.31 91.78 4.22 86.69 1.87 80.24C0 74.32 0 68.83 0 57.84L0 38.16C0 27.17 0 21.68 1.63 16.72L1.87 15.76C4.22 9.31 9.31 4.22 15.76 1.87C21.68 0 27.17 0 38.16 0Z");
+    --mac-icon84: path("M33.39 0L50.61 0C60.23 0 65.03 0 69.37 1.43L70.21 1.64C75.86 3.69 80.31 8.14 82.36 13.79C84 18.97 84 23.77 84 33.39L84 50.61C84 60.23 84 65.03 82.57 69.37L82.36 70.21C80.31 75.86 75.86 80.31 70.21 82.36C65.03 84 60.23 84 50.61 84L33.39 84C23.77 84 18.97 84 14.63 82.57L13.79 82.36C8.14 80.31 3.69 75.86 1.64 70.21C0 65.03 0 60.23 0 50.61L0 33.39C0 23.77 0 18.97 1.43 14.63L1.64 13.79C3.69 8.14 8.14 3.69 13.79 1.64C18.97 0 23.77 0 33.39 0Z");
+    --bar-height: 52px; --bar-tint: 100%; --bar-line: #0000001a;
+    --mac-icon22: path("M8.74 0L13.26 0C15.77 0 17.03 0 18.17 0.37L18.39 0.43C19.87 0.97 21.03 2.13 21.57 3.61C22 4.97 22 6.23 22 8.74L22 13.26C22 15.77 22 17.03 21.63 18.17L21.57 18.39C21.03 19.87 19.87 21.03 18.39 21.57C17.03 22 15.77 22 13.26 22L8.74 22C6.23 22 4.97 22 3.83 21.63L3.61 21.57C2.13 21.03 0.97 19.87 0.43 18.39C0 17.03 0 15.77 0 13.26L0 8.74C0 6.23 0 4.97 0.37 3.83L0.43 3.61C0.97 2.13 2.13 0.97 3.61 0.43C4.97 0 6.23 0 8.74 0Z");
+    --mac-icon52: path("M20.67 0L31.33 0C37.28 0 40.26 0 42.94 0.89L43.46 1.01C46.96 2.29 49.71 5.04 50.99 8.54C52 11.74 52 14.72 52 20.67L52 31.33C52 37.28 52 40.26 51.11 42.94L50.99 43.46C49.71 46.96 46.96 49.71 43.46 50.99C40.26 52 37.28 52 31.33 52L20.67 52C14.72 52 11.74 52 9.06 51.11L8.54 50.99C5.04 49.71 2.29 46.96 1.01 43.46C0 40.26 0 37.28 0 31.33L0 20.67C0 14.72 0 11.74 0.89 9.06L1.01 8.54C2.29 5.04 5.04 2.29 8.54 1.01C11.74 0 14.72 0 20.67 0Z");
+    --mac-row: path("M12.38 0L187.62 0C191.18 0 192.97 0 194.57 0.53L194.88 0.61C196.98 1.37 198.63 3.02 199.39 5.12C200 7.03 200 8.82 200 12.38L200 25.62C200 29.18 200 30.97 199.47 32.57L199.39 32.88C198.63 34.98 196.98 36.63 194.88 37.39C192.97 38 191.18 38 187.62 38L12.38 38C8.82 38 7.03 38 5.43 37.47L5.12 37.39C3.02 36.63 1.37 34.98 0.61 32.88C0 30.97 0 29.18 0 25.62L0 12.38C0 8.82 0 7.03 0.53 5.43L0.61 5.12C1.37 3.02 3.02 1.37 5.12 0.61C7.03 0 8.82 0 12.38 0Z");
+    --mac-shadow: drop-shadow(0 2.25px 5.7px #0000002d);
+    --mac-shadow-small: drop-shadow(0 .75px 4px #00000037);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --pageBg: #1e1e1e; --navSidebarBG: #141414; --navSidebarSelectedState: #333;
+      --mac-sidebar-label: #fff; --labelDivider: #343434; --mac-band: #303031; --mac-separator: #ffffff1a;
+      --bar-line: #ffffff12;
+    }
+  }
+  @media (prefers-contrast: no-preference) {
+    :root { --systemPrimary: #000000d8; --systemSecondary: #0000007f; --systemTertiary: #00000042; }
+  }
+  @media (prefers-contrast: no-preference) and (prefers-color-scheme: dark) {
+    :root { --systemPrimary: #ffffffd8; --systemSecondary: #ffffff8c; --systemTertiary: #ffffff3f; }
+  }
+
+  /* The frame: a sidebar 220 px wide with no line at its edge, and no
+     footer (spec 5). The search field's frame, 202 x 30 at (9, 7), holds the
+     source's name. */
+  .app-container { grid-template-columns: 220px minmax(0, 1fr); }
+  .navigation { border-inline-end: 0; }
+  .footer { display: none; }
+  .navigation-header { margin: 7px 9px 0; }
+  .wordmark { height: 30px; padding: 0 10px; opacity: 1; font: 600 13px/30px var(--font-family); }
+  /* Rows 38 px tall from y 54, each a cell 200 px wide 10 px in, with the
+     icon 20 px at x 19 and the label at x 47 in Regular 13, Semibold when
+     selected, in full black or white. The selected cell's fill has a
+     continuous corner of 8.1 and is a layer under the row's link, so the
+     clip leaves the focus ring alone. */
+  .navigation-items { padding: 17px 10px 0; font: 400 13px/18px var(--font-family); color: var(--mac-sidebar-label); }
+  .navigation-item { position: relative; height: 38px; margin: 0; padding: 0; }
+  .navigation-item.selected { background: none; font: 600 13px/18px var(--font-family); }
+  .navigation-item.selected::before { content: ""; position: absolute; inset: 0; background: var(--navSidebarSelectedState); clip-path: var(--mac-row); }
+  .navigation-item a { position: relative; margin: 0; padding: 0 9px; border-radius: 8px; }
+  .navigation-item-icon { flex: 0 0 20px; height: 20px; }
+  .navigation-item .icon { width: 20px; height: 20px; clip-path: var(--icon20); }
+  .navigation-item.source .icon::after { clip-path: var(--ring20); }
+
+  /* The band at the top of the window (runs 3 and 5): 52 px tall in the page's
+     color, over a line, with an app's icon and its name in Semibold 15. Over
+     an app's page that has scrolled, they're in the middle of the column, the
+     icon 18 px and 9 px before the name. The source's page and Version
+     History have their title alone. The band isn't see-through, and how it
+     appears wasn't measured, so it comes in as the bar above does. Safari on a
+     Mac gives its toolbar the band's color. */
+  .bar-hold { top: 0; height: 53px; }
+  .page-bar { align-items: center; height: 53px; padding: 0 8px 1px; }
+  .page-bar::before { border-width: 0 0 1px; }
+  .page-bar::after { content: none; }
+  .bar-title { align-items: center; padding-top: 0; }
+  .gallery-bar { align-items: center; height: var(--bar-height); box-shadow: 0 1px var(--bar-line); }
+  .page-bar .icon { display: block; width: 18px; height: 18px; margin-inline-end: 9px; clip-path: var(--icon18); }
+  .page-bar .bar-name, .gallery-bar .bar-name { display: block; margin-top: -1px; font: 600 15px/21px var(--font-family); }
+  /* The band's Get (run 3): 36 px tall, 8 px down and at least 66 wide, its
+     label in Semibold 16 with 16 px on each side, as "$49.99" has. In the app
+     a round Share button follows it at the band's end. The site has no Share,
+     so the button is there, as far from the end as from the top. */
+  .bar-button, .bar-button:hover, .bar-button:active {
+    height: 36px; min-width: 66px; padding: 0 16px; background: var(--keyColor); font: 600 16px/20px var(--font-family);
+  }
+
+  /* The grey Get: 26 px tall and at least 66 wide, its label in Bold 13 of
+     the link colour. A longer label has 10 px each side, as "$49.99" has in
+     its 66. */
+  .get-button, .get-button:hover, .get-button:active {
+    height: 26px; min-width: 66px; padding: 0 10px; border-radius: 13px; text-align: center;
+    font: 700 13px/26px var(--font-family); background: var(--mac-capsule); transition: none;
+  }
+
+  /* Lockups fill columns at least 300 px wide, 20 apart: the app's
+     narrowest is between 266 and 331.5. Rows are 20 apart, as the shelves'
+     are, because no developer page measured had two. The clip is on the
+     picture, so it leaves the icon's shadow alone. The name is in Medium 15,
+     two lines at most, 19 apart, and the subtitle in Regular 12. */
+  .home .lockups, .product .lockups.small {
+    grid-auto-flow: row; grid-template-rows: none; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px; margin: 0 var(--bodyGutter); padding: 0; overflow: visible; -webkit-mask: none; mask: none;
+  }
+  .lockups .lockup { display: flex; align-items: flex-start; }
+  .lockups .lockup .icon { clip-path: none; background: none; filter: var(--mac-shadow-small); }
+  .lockups .lockup .icon img, .lockups .lockup .icon:empty { clip-path: var(--mac-icon52); }
+  .lockups .lockup .icon:empty { background: var(--systemQuaternary); }
+  .lockups .lockup .meta { gap: 0; }
+  .lockups .lockup .name {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal;
+    font: 500 15px/19px var(--font-family);
+  }
+
+  /* ---- The source's page: the developer page (spec 7) ---- */
+
+  /* The title in Semibold 34 at x 41 with its baseline 41 down, over a
+     hairline at y 56 across the column. The source's buttons stand where a
+     section's title would, their labels on its baseline, 32 under the
+     hairline, and the apps start 49 under it. */
+  .large-title {
+    margin: 0 var(--bodyGutter); padding: 8.42px 1px 6.58px; border-bottom: 1px solid var(--labelDivider);
+    font: 600 34px/41px var(--font-family); letter-spacing: normal;
+  }
+  .home #sourceShelf { padding: 13.38px 0 8.62px; }
+  .home #appsShelf { padding: 0 0 36px; }
+  /* A lockup 64 px tall: the icon 52 px at (6, 6), the text 74 in, the
+     name's baseline 29 down and the subtitle's 47, and the capsule 19 down,
+     1 px inside the right edge and 10 px after the text. With no capsule,
+     the text ends where the capsule would, 1 px inside the edge. The App
+     Store's accessibility frames put its lockups 4 px under where it draws
+     them, so these come from its pixels. */
+  .home .lockup { height: 64px; padding-inline-end: 1px; }
+  .home .lockup .icon { width: 52px; height: 52px; margin: 6px 16px 0 6px; }
+  .home .lockup .meta { padding-top: 14.17px; }
+  .home .lockup .subtitle { margin-top: 2.06px; }
+  .home .lockup .get-button { margin: 19px 0 0 10px; }
+
+  /* ---- An app's page: the product page (spec 6) ---- */
+
+  /* The page ends 36 px under its last section, or with the band of More
+     by, which runs to the bottom. */
+  .product .page { display: flex; flex-direction: column; padding-bottom: 36px; }
+  .product .page:has(> .shelf-more:not([hidden])) { padding-bottom: 0; }
+
+  /* The header, from y 10: the icon 96 px, 9 px into the column and 9 down,
+     with its shadow; the name 144 px into the column in Bold 24, its baseline
+     35 down; the subtitle in Regular 15, its baseline 57 down; the buttons
+     30 px tall from y 93, with labels in Semibold 15, at least 64 wide and
+     16 px each side of a longer label, as the price has on Things 3's page.
+     The .ipa is in Get's blue, and the other two in the grey of the
+     lockups' Get. The hairline under them is at y 140, across the column. */
+  .product .hero {
+    display: block; height: auto; overflow: visible; transform: none; padding-top: 10px;
+    color: inherit; background: none; border: 0;
+  }
+  .product .hero-blur, .product .hero-glow { display: none; }
+  .product .hero-content { gap: 0; max-width: none; min-height: 131px; border-bottom: 1px solid var(--labelDivider); }
+  .product .hero-icon { align-items: flex-start; margin: 9px 39px 0 9px; filter: var(--mac-shadow); }
+  .product .hero-icon .icon { width: 96px; height: 96px; clip-path: var(--mac-icon96); }
+  .product .hero-text { justify-content: flex-start; padding-top: 1.47px; }
+  .product .hero h1 { margin: 0; color: var(--systemPrimary); font: 700 24px/30px var(--font-family); letter-spacing: normal; text-shadow: none; }
+  .product .hero .subtitle { margin: .7px 0 0; color: var(--systemSecondary); mix-blend-mode: normal; font: 400 15px/19px var(--font-family); }
+  .product .hero .button-row { margin: 31.83px 0 0; }
+  .product .hero-button, .product .hero-button:hover {
+    justify-content: center; height: 30px; min-width: 64px; border-radius: 15px;
+    background: var(--mac-capsule); mix-blend-mode: normal; color: var(--keyColor); font: 600 15px/30px var(--font-family); transition: none;
+  }
+  .product .hero-button.blue, .product .hero-button.blue:hover, .product .hero-button.blue:active { background: var(--keyColor); color: #fff; }
+
+  /* The ribbon, y 141 to 231: cells a sixth of the column wide, the label in
+     Semibold 11 capitals of the tertiary colour, its baseline 26 down, the
+     value in Rounded Bold 20, 53 down, and the caption in Regular 11, 72
+     down, the two in the secondary colour. ui-rounded is SF Pro Rounded on
+     Apple's devices. */
+  .product .ribbon { height: 90px; margin: 0; padding: 0; }
+  .product .ribbon-cells { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .product .cell { padding-top: 14.09px; color: var(--systemSecondary); }
+  .product .cell dt {
+    max-width: 100px; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font: 600 11px/16px var(--font-family); color: var(--systemTertiary);
+  }
+  .product .cell .value { height: auto; margin: 2.8px 0 0; font: 700 20px/26px ui-rounded, var(--font-family); }
+  .product .cell .sub { margin-top: 1.2px; }
+
+  /* Screenshots (spec 6.3, and its run 4 of Dec 16, 2026): the shelf 18 px
+     under the ribbon, its pictures 20 px apart from the column's margin, with
+     36.5 px of the next one showing at the right. As many fit as can be at
+     most 215 px wide for an iPhone picture, or 380 for an iPad one, read from
+     the shelves at 1024 and 1440 px. A row 35 px tall, 16 px under the
+     pictures, has its text's baseline 23 px down, in Semibold 13 of the
+     secondary color. It names the platforms and opens the others' shelves,
+     each 38 px under the row above and ending in a row with its platform's
+     name, and nothing marks the end. The chevron's ink is 16 x 9, 2 px in
+     from the row's end and 2 px under the baseline. The icons are 0.764 of
+     the iPhone app's size, the first one 4 px in: an iPad's 14.29 px tall and
+     an iPhone's 13.43, both to 3 px under the baseline, and a laptop's 10.32
+     px, to 1 px under it. Their screens have 30% of the outline's color, in
+     light and dark. An icon is 4.39 px before its names and the next kind's
+     icon 13.73 px after them, the phone layout's 5.75 and 18 px scaled by
+     the phone's height, 13.43 px to 17.61. An open shelf's name has no icon
+     and starts at the column's margin, as the shelf's pictures do, without
+     the 4 px. A picture's corners are fitted circles, 10.8% of an iPhone
+     picture's width, where Apple's continuous corner fits 10.5%, and 1.95% of
+     an iPad picture's. The hairline is the Mac's separator color, which on a
+     white picture in light is the #e6e6e6 of the App Store's pictures. A Mac
+     picture is two across at every width measured, 1000, 1024 and 1440 px,
+     and its corner is a fitted circle of 5.5 px at 1024 and at 1440, whatever
+     the picture's width (Tailscale's page, runs 2 and 3). Windows' pictures
+     are shown as the Mac's are, and Android's as an iPhone's are. */
+  .product .shelf-media { margin-top: 18px; }
+  .product .media-set { padding: 0; }
+  .product .media-expand { margin: 0; }
+  .product .media-expand .media-set { margin-top: 38px; padding: 0; }
+  .product .shots { margin: 0; padding: 0 var(--bodyGutter); -webkit-mask: none; mask: none; }
+  .product .shots.iphone { grid-auto-columns: calc((100% - 76.5px) / 4); }
+  .product .shots.ipad { grid-auto-columns: calc((100% - 36.5px) / 2); }
+  @media (min-width: 1096.5px) { .product .shots.ipad { grid-auto-columns: calc((100% - 56.5px) / 3); } }
+  @media (min-width: 1236.5px) { .product .shots.iphone { grid-auto-columns: calc((100% - 96.5px) / 5); } }
+  @media (min-width: 1471.5px) { .product .shots.iphone { grid-auto-columns: calc((100% - 116.5px) / 6); } }
+  @media (min-width: 1496.5px) { .product .shots.ipad { grid-auto-columns: calc((100% - 76.5px) / 4); } }
+  @media (min-width: 1706.5px) { .product .shots.iphone { grid-auto-columns: calc((100% - 136.5px) / 7); } }
+  @media (min-width: 1896.5px) { .product .shots.ipad { grid-auto-columns: calc((100% - 96.5px) / 5); } }
+  .product .shot { -webkit-mask: none; mask: none; }
+  .product .shots.mac { grid-auto-columns: calc((100% - 36.5px) / 2); }
+  .product .iphone .shot { border-radius: 10.8% / calc(10.8% * var(--ratio)); }
+  .product .ipad .shot { border-radius: 1.95% / calc(1.95% * var(--ratio)); }
+  .product .mac .shot { border-radius: 5.5px; }
+  .product .shot::after { border: 1px solid var(--mac-separator); opacity: 1; }
+  .product .media-more, .product .media-platforms, .product .media-label {
+    position: relative; height: 35px; margin: 16px 0 0; padding: 10.38px var(--bodyGutter) 0;
+    font: 600 13px/16px var(--font-family); color: var(--systemSecondary); transition: none;
+  }
+  .product .media-more > svg { position: absolute; top: 16px; right: calc(var(--bodyGutter) + 2px); width: 16px; height: 9px; margin: 0; }
+  .platform-names { gap: 13.73px; height: 16px; padding-inline-start: 4px; }
+  .platform-group { gap: 4.39px; }
+  .device { height: 13.43px; margin-top: 1.82px; }
+  .device .screen { opacity: .3; }
+  .device.tablet { height: 14.29px; margin-top: .96px; }
+  .device.computer { height: 10.32px; margin-top: .92px; }
+
+  /* A screenshot that was opened (lab run 5). The app shows it on a page of
+     its own beside the sidebar. The band has the back button, a 38 px circle
+     at (7, 7), then the app's icon, 22 px at x 56, and its name at x 85. The
+     picture is in the middle of the room under the bar, less 20 px above and
+     below and 40 at the sides, with the next one 20 px after it. Every
+     kind's corner is a fitted circle of 13.5 px, whatever the picture's
+     size. The button's rim is the glass's, fitted to its pixels at the top,
+     the sides and the foot. The page fades in over .3 s, fitted to the
+     recording as ease-in-out. The app's back button wasn't recorded, so
+     closing has no motion. */
+  .gallery { left: 220px; background: inherit; }
+  .gallery-bar { display: flex; inset: 0 0 auto; padding: 0 7px; }
+  .gallery-close {
+    flex: none; width: 38px; height: 38px; background: #fff; color: #000;
+    box-shadow: inset 0 0 0 1px #00000014, inset 1px 0 #0000002c, inset -1px 0 #0000002c, inset 0 -1px #00000014;
+  }
+  .gallery-close svg { stroke-width: 1.66; }
+  .gallery-close .cross { display: none; }
+  .gallery-close .back { display: block; }
+  .gallery-bar .icon { display: block; width: 22px; height: 22px; margin: 0 7px 0 11px; clip-path: var(--mac-icon22); }
+  .gallery-row { inset: var(--bar-height) 0 0; column-gap: 20px; padding: 20px 40px; }
+  .gallery-row > li { justify-content: center; }
+  .gallery-row > li::before, .gallery-row > li::after { content: none; }
+  .product .gallery .shot { width: min(100cqw, 100cqh * var(--ratio)); border-radius: 13.5px; }
+  @media (prefers-color-scheme: dark) {
+    .gallery-close { background: #141414; color: #fff; box-shadow: inset 0 1px #ffffff26, inset 0 -1px #ffffff26, inset 1px 0 #0000009f, inset -1px 0 #0000009f; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .gallery { animation: gallery-in .3s ease-in-out; }
+    @keyframes gallery-in { from { opacity: 0; } }
+  }
+
+  /* The description starts 20 px under the screenshots' last row, or with no
+     screenshots, 18 px under the ribbon, where they would be. Its first
+     baseline is 33 into it, in lines 18 apart in Regular 13, and a column
+     160 wide, 30 px after the text, has the developer's name as a link on
+     that baseline. Under it, where the app has Website, is the app's page on
+     GitHub: Regular 15 in the secondary color, its baseline 30 px under the
+     name's, then a 17 px glyph that starts 10 px after the text and ends 1 px
+     in from the column's end (Tailscale's page, run 3). The glyph is GitHub's
+     mark in place of Apple's compass, in the white or black GitHub asks for.
+     The app's Support link isn't there, because the source has none. */
+  .product .shelf-desc {
+    display: grid; grid-template-columns: minmax(0, 1fr) 160px; column-gap: 30px; align-items: start;
+    margin: 18px var(--bodyGutter) 0; padding: 19.38px 0 1.62px;
+  }
+  .product .shelf-media:not([hidden]) + .shelf-desc { margin-top: 20px; }
+  .product .description { width: auto; margin: 0; }
+  .product .developer { display: block; text-align: end; font: 400 13px/18px var(--font-family); color: var(--keyColor); }
+  .product .developer .repo { display: block; margin-top: 10.79px; font: 400 15px/19px var(--font-family); color: var(--systemSecondary); }
+  .product .developer .repo svg { margin: 0 1px 0 9.5px; vertical-align: -3px; }
+  .product .links { display: none; }
+
+  /* What's New and Information: a hairline across the column, 36 px under
+     the section above, then a header 53 px tall with the title in Medium 22,
+     its baseline 32 under the hairline. What's New's has the link to Version
+     History at the right, as More by's has See All. */
+  .product .shelf-new, .product .shelf-info { margin: 36px var(--bodyGutter) 0; padding: 0; border-top: 1px solid var(--labelDivider); }
+  .product .shelf-title-row { align-items: flex-start; justify-content: space-between; height: 52px; margin: 0; padding-top: 9.18px; }
+  .product .shelf-title { font: 500 22px/28px var(--font-family); }
+  /* What's New: the notes' first baseline 13 under the header, in a column
+     that leaves 150 at the right. There the release's age is on the notes'
+     first baseline, above the version, 20 lower, both in the secondary
+     colour. A version longer than the App Store's widens that column rather
+     than wrap. */
+  .product .shelf-new { padding-bottom: 3.62px; }
+  .product .whats-new { margin: -.62px 0 0; }
+  .whats-new { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, max-content); column-gap: 30px; }
+  .whats-new .notes { width: auto; }
+  .whats-new .metadata { flex-direction: column-reverse; justify-content: flex-end; gap: 2px; margin: 0; }
+  .whats-new time .web { display: none; }
+  .whats-new time .app { display: inline; }
+  /* Information: cells 45 px tall in two columns 20 apart, rows 65 apart,
+     the label's baseline 19 down and the value's 37, in Regular 13. The
+     SHA-256 is too long for a cell, so it takes the row. */
+  .product .info { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; padding: 0; font: 400 13px/18px var(--font-family); }
+  .product .info > div { position: relative; height: 45px; padding-top: 5.38px; }
+  .product .info > .long { grid-column: 1 / -1; height: auto; min-height: 45px; }
+  .product .info dt { margin: 0; }
+  /* A list takes the room it needs. Compatibility's chevron is where the
+     Mac App Store puts its own, on the label's line at the cell's end
+     (Tailscale's page, run 3): its ink 10.8 x 6.1 px, 3 px in from the end
+     and centered 14.5 px under the cell's top, in the secondary color. The
+     App Store's value there is "Works on this Mac", which needs the
+     visitor's Mac, so the value is the website's. What the Mac App Store's
+     chevron opens isn't captured, so it opens the list in place, as the
+     website's does. */
+  .product .info > .list { height: auto; min-height: 45px; }
+  .product .info summary svg { position: absolute; top: 8.52px; right: 1.5px; left: auto; fill: var(--systemSecondary); }
+
+  /* More by: a shelf on its own band from 36 px under the section above to
+     the page's end, with no hairline. The title has the same baseline as the
+     others, and See All is at the right in Regular 15 of the link colour.
+     A lockup is 344 x 115 in the developer page's columns: the icon 84 px at
+     (8, 15) with the header's shadow, the text 111 in, the name's baseline
+     32 down, the subtitle's 51, and the capsule under them, 80.5 down. */
+  .product .shelf-more { flex-grow: 1; margin-top: 36px; padding: 0 0 36px; background: var(--mac-band); }
+  .product .shelf-more .shelf-title-row { margin: 0 var(--bodyGutter); padding-top: 10.18px; }
+  .product .chevron { display: none; }
+  .product .see-all { display: block; margin-top: 6.82px; font: 400 15px/19px var(--font-family); color: var(--keyColor); }
+  .product .lockup { height: 115px; }
+  .product .lockups.small .icon { width: 84px; height: 84px; margin: 15px 19px 0 8px; filter: var(--mac-shadow); }
+  .product .lockups.small .icon img, .product .lockups.small .icon:empty { clip-path: var(--mac-icon84); }
+  .product .lockups.small .meta { margin: 0; padding-top: 17.17px; }
+  .product .lockups.small .subtitle { margin-top: 3.06px; }
+  .product .lockups.small .get-button { position: absolute; top: 80.5px; left: 111px; margin: 0; }
+
+  /* ---- Version History ---- */
+
+  /* Provisional, because nobody has captured the app's own. The title is the
+     developer page's, over its hairline, and each version is in What's New's
+     columns, its first baseline 32 px under a hairline and the next hairline
+     as far under its text as the one under What's New's. The app's name isn't
+     over the title, because the sidebar has it. */
+  .up { display: none; }
+  .versions > li { padding: 17.38px 0 39.62px; border-color: var(--labelDivider); }
+  .versions > li:first-child { border-top: 0; }
+  .versions .metadata > span { font-weight: 400; }
+}
+
+/* ---- An app's page on a phone: the App Store app ---- */
+
+/*
+  apps.apple.com sends every iPhone to the App Store app, so on a phone (touch,
+  and under 600 px wide, or under 600 px tall when it's turned sideways; never
+  the user agent) an app's page copies that app's product page, not the
+  website. Tablets are wider and taller than that both ways up. Sizes are
+  the app's points as CSS px, from design-research/apple/app-store-ios/NOTES.md
+  (written Nov 23, 2026): exact in dark, from the owner's iPhone SE on iOS 27.0
+  or 27.0.1 and other people's iOS 27 screenshots; provisional where a line
+  says so. Every page on a phone takes the app's colours, a page with nothing
+  to show included; the source's own page has a phone layout of its own,
+  further down this block.
+
+  Text is placed by its baseline. Every font in the stack has SF Pro's ascent
+  and descent (1950 and 494 of 2048), and Safari on iOS rounds both up to
+  whole pixels: 21 and 6 at 22 px, 17 and 5 at 17, 16 and 4 at 16, 15 and 4
+  at 15, 13 and 4 at 13, 11 and 3 at 11 (measured on the owner's iPhone SE,
+  Nov 26, 2026). A line's baseline is its ascent plus half of what the line
+  height adds, under the line's top; the line heights and margins below are
+  chosen to put each baseline where the app has it on an iPhone. Other
+  engines round to the nearest pixel (WebKit on Windows) or in device pixels
+  (Chromium), so text at 11, 15, 16 and 22 px is half a pixel off there.
+
+  Not copied, because the site has nothing for them: the round back and share
+  buttons (the icon starts 20 px down, their distance above it), ratings,
+  the "more" link that shortens long text, and the tab bar.
+*/
+@media (hover: none) and (pointer: coarse) and (max-width: 599.98px), (hover: none) and (pointer: coarse) and (max-height: 599.98px) {
+
+  /* Light is provisional. Apple publishes no exact light picture of the app,
+     so each colour is the system's own named one with that colour's value
+     (iOS 26 and later). The grey capsule's fill is the one whose dark value
+     is the measured #1C1C1E. */
+  :root {
+    --as-page: #fff;                 /* systemBackground */
+    --as-label: #000;                /* label */
+    --as-secondary: #3c3c4399;       /* secondaryLabel */
+    --as-ribbon-label: #aeaeb2;      /* systemGray2: the nearest named grey to Apple's pictures */
+    --as-ribbon-value: #3c3c4399;    /* secondaryLabel */
+    --as-hairline: #e5e5ea;          /* systemGray5 */
+    --as-capsule: #7676801f;         /* tertiarySystemFill */
+    --as-blue: #08f;                 /* systemBlue */
+    --as-on-blue: #fff;              /* the Get button's label */
+    /* The ring just inside an icon's edge: one translucent grey that gives
+       both rings measured in dark (#E5E5E5 on a white icon, #262626 on a
+       black one). Not measured in light. */
+    --as-ring: #ababab38;
+    /* The ring inside a screenshot's edge, measured in dark; light's is an
+       estimate. */
+    --as-shot-ring: #0000000f;
+    /* Thinner than a device pixel on any phone, so the browser draws exactly
+       one device pixel, as the app does: 0.5 px at 2x, 0.33 at 3x. */
+    --hairline: 0.33px;
+    --bar-height: 54px; --bar-color: var(--as-page);
+  }
+  /* Dark is measured (the owner's iPhone SE, iOS 27.0 or 27.0.1). The app's
+     dark Get button was never captured at rest, so the blue fill is the
+     blue of its capsule labels. */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --as-page: #000;
+      --as-label: #fff;
+      --as-secondary: #8d8d92;
+      --as-ribbon-label: #76767a;
+      --as-ribbon-value: #8e8e92;
+      --as-hairline: #2a2a2b;
+      --as-capsule: #1c1c1e;
+      --as-blue: #0090ff;
+      --as-shot-ring: #ffffff12;
+      --bar-color: #0b0b0b;
+    }
+  }
+  /* The block takes no colour from the system by name, because Safari's
+     names, such as -apple-system-label, exist only on Apple's devices. Every
+     browser gets the same values (the owner's choice, Dec 7, 2026). With
+     more contrast, the blue is systemBlue's value for increased contrast,
+     from Apple's HIG (design-research/apple/ios-system-colors/NOTES.md).
+     Apple doesn't publish such a value for the grey text, which is the same
+     with more contrast. */
+  @media (prefers-contrast: more) { :root { --as-blue: #1e6ef4; } }
+  @media (prefers-contrast: more) and (prefers-color-scheme: dark) { :root { --as-blue: #5cb8ff; } }
+
+  /* The App Store app has no website frame. */
+  .app-container { display: block; }
+  .navigation, .footer { display: none; }
+  body { background: var(--as-page); color: var(--as-label); }
+  /* The browser's own tap highlight is off, because the App Store app draws
+     no such thing and the highlight on a tapped row isn't measured. */
+  html { -webkit-tap-highlight-color: transparent; }
+
+  /* The bar over a page that has scrolled. On an app's page the App Store has
+     the app's icon where another page has its title: 40 px, with a corner of
+     10.35 and the ring of the other icons, 2 px down (spec 5.15). The app's
+     Back isn't here, because a browser has its own. */
+  .page-bar { display: grid; }
+  .product .bar-title { padding-top: 2px; }
+  .bar-button, .bar-button:hover, .bar-button:active { background: var(--as-blue); color: var(--as-on-blue); }
+  .product .page-bar .bar-name { display: none; }
+  .product .page-bar .icon { display: block; width: 40px; height: 40px; clip-path: path("M15.82 0L24.18 0C28.73 0 31.01 0 33.07 0.68L33.46 0.78C36.14 1.75 38.25 3.86 39.22 6.54C40 8.99 40 11.27 40 15.82L40 24.18C40 28.73 40 31.01 39.32 33.07L39.22 33.46C38.25 36.14 36.14 38.25 33.46 39.22C31.01 40 28.73 40 24.18 40L15.82 40C11.27 40 8.99 40 6.93 39.32L6.54 39.22C3.86 38.25 1.75 36.14 0.78 33.46C0 31.01 0 28.73 0 24.18L0 15.82C0 11.27 0 8.99 0.68 6.93L0.78 6.54C1.75 3.86 3.86 1.75 6.54 0.78C8.99 0 11.27 0 15.82 0Z"); }
+  /* The three icons' rings, each cut to its icon's edge. */
+  .product .page-bar .icon::after, .product .hero-icon .icon::after, .lockups .lockup .icon::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--as-ring);
+  }
+  .product .page-bar .icon::after { clip-path: path(evenodd, "M15.82 0L24.18 0C28.73 0 31.01 0 33.07 0.68L33.46 0.78C36.14 1.75 38.25 3.86 39.22 6.54C40 8.99 40 11.27 40 15.82L40 24.18C40 28.73 40 31.01 39.32 33.07L39.22 33.46C38.25 36.14 36.14 38.25 33.46 39.22C31.01 40 28.73 40 24.18 40L15.82 40C11.27 40 8.99 40 6.93 39.32L6.54 39.22C3.86 38.25 1.75 36.14 0.78 33.46C0 31.01 0 28.73 0 24.18L0 15.82C0 11.27 0 8.99 0.68 6.93L0.78 6.54C1.75 3.86 3.86 1.75 6.54 0.78C8.99 0 11.27 0 15.82 0ZM15.29 1L24.71 1C28.82 1 30.88 1 32.74 1.61L33.1 1.7C35.51 2.58 37.42 4.49 38.3 6.9C39 9.12 39 11.18 39 15.29L39 24.71C39 28.82 39 30.88 38.39 32.74L38.3 33.1C37.42 35.51 35.51 37.42 33.1 38.3C30.88 39 28.82 39 24.71 39L15.29 39C11.18 39 9.12 39 7.26 38.39L6.9 38.3C4.49 37.42 2.58 35.51 1.7 33.1C1 30.88 1 28.82 1 24.71L1 15.29C1 11.18 1 9.12 1.61 7.26L1.7 6.9C2.58 4.49 4.49 2.58 6.9 1.7C9.12 1 11.18 1 15.29 1Z"); }
+
+  /* A page with nothing to show: its line in the middle of the screen, and
+     under it the capsule of the source page's buttons, below. */
+  .missing .page { min-height: 100vh; min-height: 100dvh; }
+  .message { padding: 0 20px; }
+  .message p { color: var(--as-secondary); }
+
+  .product .page { display: flex; flex-direction: column; max-width: none; padding-bottom: 32px; }
+
+  /* The header: a 118 px icon 20 px in, the text column 16 px after it
+     (x 154), the name's baseline 21 px under the icon's top, the subtitle's
+     23 px under that; then the buttons, and the rule above the ribbon
+     33.91 px under them. */
+  .product .hero {
+    display: block; height: auto; overflow: visible; transform: none; padding-bottom: 33.91px;
+    color: inherit; background: none; border: 0; border-radius: 0;
+  }
+  .product .hero-blur, .product .hero-glow { display: none; }
+  .product .hero-content {
+    display: grid; grid-template-columns: 118px minmax(0, 1fr); grid-template-rows: auto 1fr;
+    gap: 0 16px; margin: 0; max-width: none; padding: 20px 20px 0;
+  }
+  .product .hero-text, .product .button-row { display: contents; }
+  .product .hero-icon { grid-area: 1 / 1 / 3 / 2; display: block; width: 118px; height: 118px; }
+  .product .hero h1 {
+    grid-area: 1 / 2; margin: 0; padding-top: .5px; color: var(--as-label);
+    font: 600 22px/26px var(--font-family); letter-spacing: 0; text-shadow: none;
+  }
+  .product .hero .subtitle {
+    grid-area: 2 / 2; margin: 2px 0 0; color: var(--as-secondary); mix-blend-mode: normal;
+    font: 400 15px/20px var(--font-family);
+  }
+
+  /* Icons: Apple's continuous corner, 0.26 of the width (the paths are
+     written by scripts/continuous_corner.py), and the 1 px ring the App Store
+     app draws inside the edge (spec 5.2, measured), here the icon's ::after.
+     The band of light iOS adds inside an icon's top and bottom edges isn't
+     copied. */
+  .product .hero-icon .icon {
+    width: 118px; height: 118px;
+    clip-path: path("M46.85 0L71.15 0C84.64 0 91.38 0 97.47 2.01L98.64 2.3C106.57 5.18 112.82 11.43 115.7 19.36C118 26.62 118 33.36 118 46.85L118 71.15C118 84.64 118 91.38 115.99 97.47L115.7 98.64C112.82 106.57 106.57 112.82 98.64 115.7C91.38 118 84.64 118 71.15 118L46.85 118C33.36 118 26.62 118 20.53 115.99L19.36 115.7C11.43 112.82 5.18 106.57 2.3 98.64C0 91.38 0 84.64 0 71.15L0 46.85C0 33.36 0 26.62 2.01 20.53L2.3 19.36C5.18 11.43 11.43 5.18 19.36 2.3C26.62 0 33.36 0 46.85 0Z");
+  }
+  .product .hero-icon .icon::after { clip-path: path(evenodd, "M46.85 0L71.15 0C84.64 0 91.38 0 97.47 2.01L98.64 2.3C106.57 5.18 112.82 11.43 115.7 19.36C118 26.62 118 33.36 118 46.85L118 71.15C118 84.64 118 91.38 115.99 97.47L115.7 98.64C112.82 106.57 106.57 112.82 98.64 115.7C91.38 118 84.64 118 71.15 118L46.85 118C33.36 118 26.62 118 20.53 115.99L19.36 115.7C11.43 112.82 5.18 106.57 2.3 98.64C0 91.38 0 84.64 0 71.15L0 46.85C0 33.36 0 26.62 2.01 20.53L2.3 19.36C5.18 11.43 11.43 5.18 19.36 2.3C26.62 0 33.36 0 46.85 0ZM46.32 1L71.68 1C84.73 1 91.25 1 97.14 2.94L98.28 3.22C105.95 6.01 111.99 12.05 114.78 19.72C117 26.75 117 33.27 117 46.32L117 71.68C117 84.73 117 91.25 115.06 97.14L114.78 98.28C111.99 105.95 105.95 111.99 98.28 114.78C91.25 117 84.73 117 71.68 117L46.32 117C33.27 117 26.75 117 20.86 115.06L19.72 114.78C12.05 111.99 6.01 105.95 3.22 98.28C1 91.25 1 84.73 1 71.68L1 46.32C1 33.27 1 26.75 2.94 20.86L3.22 19.72C6.01 12.05 12.05 6.01 19.72 3.22C26.75 1 33.27 1 46.32 1Z"); }
+
+  /* The buttons. The app has one, a blue Get in the text column with its foot
+     on the icon's foot; the page has three, and of three arrangements shown
+     the owner chose this one (Nov 25, 2026): all three across the page under
+     the icon, .ipa first, nothing where Get goes. An app with an AppDrop link
+     has a fourth (Dec 17, 2026). Each is the app's capsule, 32 px tall, the
+     label 16 bold with its baseline 21.5 px down (a 19 px line centered in
+     the 31 above a 1 px pad): the .ipa in the blue of its Get, the others in
+     the gray of its lists. The first shown is 12.95 px under the icon and the
+     rule 33.91 under the last, as with a pre-order's capsule, which the app
+     puts in this place; they are 8 px apart, as its stacked buttons are. A
+     capsule wider than 74 px is in no picture of the app. A capsule takes the
+     8 only after a shown one, so any of them can be hidden. */
+  .product .hero-button {
+    grid-column: 1 / -1; box-sizing: border-box; justify-content: center; height: 32px; padding: 0 16px 1px; margin-top: 12.95px;
+    border-radius: 16px; background: var(--as-capsule); color: var(--as-blue); mix-blend-mode: normal;
+    font: 700 16px/19px var(--font-family);
+  }
+  .product .hero-button:not([hidden]) ~ .hero-button { margin-top: 8px; }
+  .product .hero-button.blue { background: var(--as-blue); color: var(--as-on-blue); }
+
+  /* The ribbon, between two hairlines that start 20 px in and run to the
+     screen's edge. Cells are 105 px, or wider when their text needs it; the
+     label's baseline is 24 px under the top rule, the value's 32 under that,
+     the line below 22 further, the bottom rule 15.5 further; separators are
+     40 px tall from 27 px down, at a cell's right edge. A cell's text is
+     centred with 8 px each side, the first cell starting at the margin, which
+     puts its centre at x 68.5; a wider cell is its text plus 16 (112 for the
+     app's "In-App Controls"). The values are SF Pro Rounded Semibold, which
+     is ui-rounded on Apple's devices. */
+  .product .ribbon { position: relative; height: 93.5px; margin: 0; padding: 0; }
+  .product .ribbon::before, .product .ribbon::after {
+    content: ""; position: absolute; left: 20px; right: 0; border-top: var(--hairline) solid var(--as-hairline);
+  }
+  .product .ribbon::before { top: 0; }
+  .product .ribbon::after { top: 93.5px; }
+  .product .ribbon-cells { justify-content: normal; margin: 0; padding: 0 0 0 20px; overflow-x: auto; scrollbar-width: none; }
+  .product .ribbon-cells::-webkit-scrollbar { display: none; }
+  .product .cell {
+    position: relative; display: block; flex: none; box-sizing: border-box; width: auto; min-width: 105px; padding: 13.5px 8px 12.5px;
+    white-space: nowrap; color: var(--as-ribbon-value);
+  }
+  .product .cell:first-child { padding-left: 0; }
+  .product .cell::after {
+    content: ""; position: absolute; right: 0; top: 27px; height: 40px;
+    border-right: var(--hairline) solid var(--as-hairline);
+  }
+  .product .cell:last-child::after { content: none; }
+  .product .cell dt { margin: 0; font: 600 11px/13px var(--font-family); text-transform: uppercase; color: var(--as-ribbon-label); }
+  .product .cell .value { height: auto; margin: 9px 0 0; font: 600 22px/26px ui-rounded, var(--font-family); }
+  .product .cell .sub { margin-top: 4.5px; font: 400 13px/15px var(--font-family); }
+
+  /* Sections, in the app's order: What's New, the description, Information,
+     More by. Headings are 22 bold, 20 px in. */
+  .product .shelf { padding: 0; }
+  .product .shelf-title-row { position: relative; margin: 0 20px; }
+  .product .shelf-title { align-items: baseline; gap: 8px; font: 700 22px/26px var(--font-family); }
+  /* A heading that opens something takes a tap anywhere across the page, in
+     44 px, the least Apple's guidelines give a button. */
+  .product a.shelf-title::before { content: ""; position: absolute; inset: -9px -20px; }
+  /* The chevron after a heading that opens something: 9.29 x 15.59 with a
+     2.88 px stroke, standing on the baseline 8 px after the text. */
+  .product .chevron { display: none; }
+  .product .chevron-app {
+    display: block; flex: none; width: 9.29px; height: 15.59px; fill: none;
+    stroke: var(--as-secondary); stroke-width: 2.88; stroke-linecap: round; stroke-linejoin: round;
+  }
+
+  /* What's New: the heading's baseline 31.69 px under the ribbon's rule; the
+     version and, at the right, the date 32.5 under that (the app has 32.5,
+     32 and 34.3 on three phones, unexplained; this is the owner's); the
+     notes 30 further, in lines 20 apart. */
+  .product .shelf-new { padding-top: 11.19px; }
+  .whats-new { flex-direction: column; margin: 0 20px; font: 400 15px/20px var(--font-family); }
+  .whats-new .metadata {
+    order: -1; flex-direction: row; justify-content: space-between; gap: 16px; margin: 11.5px 0 10px;
+    text-align: start; color: var(--as-secondary);
+  }
+  .whats-new .notes { flex: none; width: auto; }
+  .whats-new time .web { display: none; }
+  .whats-new time .app { display: inline; }
+
+  /* Screenshots, under What's New (spec 5.6 to 5.8): the heading Preview
+     42.68 px under What's New, then the pictures 13.8 px under the heading's
+     line, 20 px in and 10 apart, each two thirds of the screen's width less
+     50 px, so the next one shows at the right. A phone's picture has
+     circles for corners, 9.83% of its width, or 5 px for a phone with a Home
+     button. Nobody has captured the app with an iPad's picture, so that one
+     keeps the website's corners, which leave its clock whole. Each has a
+     1 px ring inside the edge. The names of the platforms have their
+     baseline 20 px under the pictures, and their row ends in a chevron
+     14.98 x 8.98, 22 px in from the screen's edge, its foot .25 px under the
+     baseline. The first icon is 3.31 px in, a phone's 17.61 px tall and a
+     tablet's 18.68, and their middles are 1.5 px over the text's (spec 5.7).
+     The app has an icon for each platform, 15.29 px apart, and the names
+     13.04 px after the last. The site has one for each kind of device, 5.75
+     px before the names of its platforms, and the next kind's icon 18 px
+     after them, both measured in the picture the owner chose on Dec 24, 2026
+     (HISTORY.md). Their screens have a quarter of the outline's color,
+     #232325 in #8d8d92. The 20 px, the 22 px and the quarter are from a
+     picture of iOS 27.3 on the owner's iPhone SE, Dec 22, 2026. The older
+     picture (iOS 26.4 or later) has 27.68 and 30.02. A tap anywhere from the
+     pictures to the rule under the row opens it. Nobody has captured the row
+     opened on an iPhone, so what opens is as on Apple's website at a phone's
+     width: each platform's name under its pictures, the next pictures 35.6
+     px under the name's baseline. The name has no icon, the owner's choice
+     of Dec 24, 2026, and starts 20 px in, as the pictures do. */
+  .product .shelf-media { order: 1; margin-top: 42.68px; }
+  .product .media-set { padding-top: 13.8px; }
+  .product .shots { grid-auto-columns: calc((100% - 10px) * 2 / 3); column-gap: 10px; margin: 0; padding: 0 20px; }
+  .product .iphone .shot { border-radius: 9.83% / calc(9.83% * var(--ratio)); }
+  .product .shot.iphone-home-button-medium { border-radius: 5px; }
+  /* A Mac or Windows picture takes the width of the App Store app's wide
+     card, the screen less 20 px each side, with the next one 10 px after it
+     (spec 5.6, an iPhone's landscape picture). The app shows no Mac
+     pictures, so the corners stay the website's. */
+  .product .shots.mac { grid-auto-columns: 100%; }
+  .product .shot::after { border: 1px solid var(--as-shot-ring); opacity: 1; }
+  .product .media-more, .product .media-platforms, .product .media-label {
+    position: relative; height: 16px; margin: 7.5px 0 0; padding: 0 20px;
+    font: 600 13px/16px var(--font-family); color: var(--as-secondary);
+  }
+  .product .media-more::before { content: ""; position: absolute; inset: -7.5px 0 -31.5px; }
+  .product .media-more > svg { width: 14.98px; height: 8.98px; margin: 3.77px 2px 0 0; }
+  .platform-names { gap: 18px; height: 16px; padding-inline-start: 3.31px; }
+  .platform-group { gap: 5.75px; }
+  .device { height: 17.61px; margin-bottom: 3px; }
+  .device .screen { opacity: .25; }
+  .device.tablet { height: 18.68px; }
+  .device.computer { height: 13.51px; }
+  .product .media-expand { margin: 0; }
+  .product .media-expand .media-set { padding: 32.1px 0 0; }
+
+  /* An opened screenshot, where the owner's recording of Dec 25, 2026, has it
+     (iOS 27.3, spec 5.18). The X is at the window's top, which in Safari is the
+     status bar's foot, and a phone's or a tablet's picture starts 55 px down.
+     It's as wide as the window less 30 px on each side, with the next one 15 px
+     after it, so the next one's edge shows. The first stops in the middle as
+     the others do, and so does the last, which the recording never reaches.
+     The corners and the ring are the page's, as in the app. Safari's window is
+     shorter than the app's screen, so a picture is smaller where it would end
+     less than 8 px over the window's foot. The recording has no computer's
+     picture and no phone turned sideways, so a computer's picture stays where a
+     tablet has it, and a phone turned sideways has a tablet's layout. */
+  @media (orientation: portrait) {
+    .gallery-bar { top: 0; }
+    .gallery-row:not(.mac) { grid-auto-columns: auto; column-gap: 15px; }
+    .gallery-row:not(.mac) > li { display: block; }
+    .gallery-row:not(.mac) .shot { --width: min(100cqw - 60px, (100cqh - 63px) * var(--ratio)); width: var(--width); margin-top: 55px; }
+    .gallery-row:not(.mac) > :first-child .shot { margin-left: calc(50cqw - var(--width) / 2); }
+    .gallery-row:not(.mac) > :last-child .shot { margin-right: calc(50cqw - var(--width) / 2); }
+  }
+
+  /* It comes up over the page from the bottom and goes down again, as in the
+     recording. The spring is that of UiUi's sheet
+     (Presentation/SheetPresentationController.cpp), which doesn't bounce and
+     has a response of .344 s. The recording's is within 3 ms of it. Nobody has
+     captured the iPad's, so no other layout slides. */
+  @media (prefers-reduced-motion: no-preference) {
+    .gallery { transition: transform .516s var(--spring); }
+    .gallery[inert] { transform: translateY(100%); }
+    @starting-style { .gallery { transform: translateY(100%); } }
+  }
+
+  /* The description, as the app has it under a hairline 20 px in from both
+     sides: its first baseline 30.67 px under the rule, lines 20 apart. The
+     rule is 55 px under the screenshots, and with none, 27.32 px under the
+     baseline of the text above. Measured on two dark pictures (iOS 26.4 or
+     later, and iOS 27.3). */
+  .product .shelf-desc { order: 1; position: relative; margin-top: 22.82px; padding-top: 15.17px; }
+  .product .shelf-desc::before {
+    content: ""; position: absolute; top: 0; left: 20px; right: 20px; border-top: var(--hairline) solid var(--as-hairline);
+  }
+  .product .description { width: auto; margin: 0 20px; font: 400 15px/20px var(--font-family); }
+  /* With no What's New above it, the ribbon's own rule stands in for the
+     description's. */
+  .product .shelf-desc:has(+ .shelf-new[hidden]) { margin-top: 0; }
+  .product .shelf-desc:has(+ .shelf-new[hidden])::before { content: none; }
+  .product .shelf-media:not([hidden]) + .shelf-desc { margin-top: 31.5px; }
+  .product .shelf-media:not([hidden]) + .shelf-desc::before { content: ""; }
+
+  /* Information. No picture of it exists for iOS 27, so this is iOS 26's:
+     the heading's baseline 67.68 px under the text above (the app's distance
+     from What's New to its next heading), rows 48 px apart, the label grey
+     and the value at the right, a rule 18 px under each baseline but the
+     last. A long value goes under its label, in lines 20 apart. Provisional. */
+  .product .shelf-info { order: 2; margin-top: 42.68px; }
+  /* Straight after the ribbon, its heading is where What's New's would be. */
+  .product .shelf-desc:has(> .description:empty) + .shelf-new[hidden] + .shelf-info { margin-top: 11.19px; }
+  .product .info { display: block; margin-top: 12.5px; padding: 0 20px; font: 400 15px/20px var(--font-family); }
+  .product .info > div, .product .links .repo { position: relative; display: flex; justify-content: space-between; gap: 16px; padding: 14.5px 0 13.5px; }
+  .product .info > div + div::before, .product .links .repo::before, .versions > li::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; border-top: var(--hairline) solid var(--as-hairline);
+  }
+  .product .info dt { flex: none; margin: 0; color: var(--as-secondary); }
+  .product .info dd { text-align: end; }
+  .product .info > .long, .product .info > .list { display: block; }
+  .product .info > .long dd, .product .info > .list dd { text-align: start; }
+  /* A desktop app's list for each platform goes under its label too, open,
+     in the rows' own text. */
+  .product .info li { font: 400 15px/20px var(--font-family); }
+  /* The app's page on GitHub is the last row, as Developer Website and
+     Privacy Policy are iOS 26's: blue text, and a 17 px glyph that ends
+     1.5 px in from the row's end, its middle 6 px above the baseline. The
+     glyph is GitHub's mark, in the white or black GitHub asks for. */
+  .product .links { margin: 0; padding: 0 20px; border: 0; }
+  .product .links .repo { align-items: flex-start; padding-right: 1.5px; font: 400 15px/20px var(--font-family); color: var(--as-blue); }
+  .product .links .repo::after { content: none; }
+  .product .links .repo svg { display: block; margin-top: .83px; }
+
+  /* More by: the app's shelf of lockups. The heading's baseline is 60.98 px
+     under Information's last line (iOS 26's distance to the next heading),
+     the first icon 18 px under the heading's baseline. A lockup: a 62 px
+     icon, the name 17 regular 10 px after it (two lines at most, 20 apart),
+     the subtitle 13 regular with its baseline 20 px lower, and a 74 x 32
+     capsule ending 20 px from the edge, all centered on the icon. Rows are
+     78 px apart, three to a column, with a hairline 7.59 px under each icon
+     from the text to the capsule's end; the next column starts 10 px after.
+     The source's page lists the same lockups in one column, and both pages
+     share these rules for a lockup. */
+  .product .shelf-more { order: 3; margin-top: 22.48px; }
+  .product .shelf-info[hidden] + .shelf-more { margin-top: 42.68px; }
+  .product .lockups.small {
+    grid-template-rows: repeat(3, auto); grid-auto-columns: 100%; column-gap: 10px; row-gap: 16px;
+    margin: 12.5px 0 0; padding: 0 20px;
+  }
+  .lockups .lockup { display: flex; height: 62px; }
+  .product .lockup:not(:nth-child(3n)):not(:last-child)::after, .home .lockup:not(:last-child)::after {
+    content: ""; position: absolute; top: 69.59px; left: 72px; right: 0; border-top: var(--hairline) solid var(--as-hairline);
+  }
+  .lockups .lockup .icon {
+    width: 62px; height: 62px; margin-inline-end: 10px;
+    clip-path: path("M24.76 0L37.24 0C44.37 0 47.93 0 51.15 1.06L51.77 1.21C55.96 2.74 59.26 6.04 60.79 10.23C62 14.07 62 17.63 62 24.76L62 37.24C62 44.37 62 47.93 60.94 51.15L60.79 51.77C59.26 55.96 55.96 59.26 51.77 60.79C47.93 62 44.37 62 37.24 62L24.76 62C17.63 62 14.07 62 10.85 60.94L10.23 60.79C6.04 59.26 2.74 55.96 1.21 51.77C0 47.93 0 44.37 0 37.24L0 24.76C0 17.63 0 14.07 1.06 10.85L1.21 10.23C2.74 6.04 6.04 2.74 10.23 1.21C14.07 0 17.63 0 24.76 0Z");
+  }
+  .lockups .lockup .icon::after { clip-path: path(evenodd, "M24.76 0L37.24 0C44.37 0 47.93 0 51.15 1.06L51.77 1.21C55.96 2.74 59.26 6.04 60.79 10.23C62 14.07 62 17.63 62 24.76L62 37.24C62 44.37 62 47.93 60.94 51.15L60.79 51.77C59.26 55.96 55.96 59.26 51.77 60.79C47.93 62 44.37 62 37.24 62L24.76 62C17.63 62 14.07 62 10.85 60.94L10.23 60.79C6.04 59.26 2.74 55.96 1.21 51.77C0 47.93 0 44.37 0 37.24L0 24.76C0 17.63 0 14.07 1.06 10.85L1.21 10.23C2.74 6.04 6.04 2.74 10.23 1.21C14.07 0 17.63 0 24.76 0ZM24.24 1L37.76 1C44.45 1 47.8 1 50.82 2L51.4 2.14C55.33 3.57 58.43 6.67 59.86 10.6C61 14.2 61 17.55 61 24.24L61 37.76C61 44.45 61 47.8 60 50.82L59.86 51.4C58.43 55.33 55.33 58.43 51.4 59.86C47.8 61 44.45 61 37.76 61L24.24 61C17.55 61 14.2 61 11.18 60L10.6 59.86C6.67 58.43 3.57 55.33 2.14 51.4C1 47.8 1 44.45 1 37.76L1 24.24C1 17.55 1 14.2 2 11.18L2.14 10.6C3.57 6.67 6.67 3.57 10.6 2.14C14.2 1 17.55 1 24.24 1Z"); }
+  /* The text stops 10 short of the capsule, the gap the shelf leaves between
+     icon and text. Apple's truncated lines run to x 267 (IMG_4076), past
+     where a 16 px gap would stop them. With no capsule, the text runs to the
+     row's end. */
+  .lockups .lockup .meta { gap: 0; margin-inline-end: 0; }
+  .lockups .lockup .name {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal;
+    font: 400 17px/20px var(--font-family);
+  }
+  .lockups .lockup .subtitle { margin-top: 3px; font: 400 13px/17px var(--font-family); color: var(--as-secondary); }
+  .lockups .lockup .get-button {
+    display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 74px; height: 32px; margin: 0 0 0 10px;
+    padding: 0 0 1px; border-radius: 16px; font: 700 16px/19px var(--font-family); color: var(--as-blue); background: var(--as-capsule);
+  }
+
+  /* ---- The source's page on a phone ---- */
+
+  /*
+    On a phone the source's page (index.html, the class "home" on <html>) is
+    built from the App Store app's developer page, measured on the owner's
+    iPhone SE on Nov 26, 2026 (design-research/apple/app-store-ios/NOTES.md,
+    7.0), and cut down to what the owner asked for that day: "kayden's apps /
+    buttons / pile of apps". Left out: the back button, Latest Release, shelf
+    headings, the tab bar, and the source's address. Colours and the lockup's
+    look are the app page's, above.
+  */
+  .home .page, .history .page { max-width: none; padding-bottom: 32px; }
+
+  /* The title: the developer page's large title, 34 bold, lines 41 apart,
+     its baseline 46 under the top, the distance the App Store puts it under
+     its back button, which this page doesn't have. It starts at x 16 on a
+     375 pt phone and at 20 on a 402 pt one (the Apps tab's large title,
+     #9), as iOS's own large titles move with the width; the switch at
+     400 px is a reading of those two widths, no more. */
+  .large-title {
+    padding: 13.5px 16px 0; color: var(--as-label);
+    font: 700 34px/41px var(--font-family); letter-spacing: 0;
+  }
+  @media (min-width: 400px) { .large-title { padding-inline: 20px; } }
+
+  /* The buttons: the app page's capsules (32 px tall, 16 bold, the label's
+     baseline 21.5 down), one under another 8 px apart across the page, as
+     the owner asked for when there are three. The first is 30 px under the
+     title's baseline, where the App Store's Apps tab puts the capsules under
+     its large title (29.96, #9). */
+  .home .large-title + .shelf { padding: 0; margin-top: 21.5px; }
+  .home .source-buttons { display: flex; flex-direction: column; gap: 8px; margin: 0 20px; }
+  .home .source-buttons .get-button, .message .get-button {
+    display: flex; align-items: center; justify-content: center; box-sizing: border-box; height: 32px;
+    padding: 0 16px 1px; border-radius: 16px; font: 700 16px/19px var(--font-family);
+    color: var(--as-blue); background: var(--as-capsule);
+  }
+
+  /* The apps: the developer page's shelf rows, one under another in one
+     untitled section, the View capsule at each row's end. The first icon is
+     33.91 px under the last button, the room the App Store leaves under a
+     capsule in that place on a product page (the app page has it under the
+     same buttons); rows are 78 apart, with a hairline 7.59 under each icon
+     but the last, from the text to the capsule's end. */
+  .home #appsShelf { padding: 0; margin-top: 33.91px; }
+  .home .lockups { display: block; margin: 0; padding: 0 20px; overflow: visible; }
+  .home .lockup + .lockup { margin-top: 16px; }
+
+  /* ---- Version History on a phone ---- */
+
+  /* Provisional, because nobody has captured the app's own on iOS 27, so it's
+     built from the app's other pages. The link up to the app's page stands
+     where the app has its back button, in a row 44 px tall, and the title is
+     under it as the developer page's is. Each version is under a hairline 20
+     px in from both sides, the first one 16 px under the title's baseline, as
+     on the app's Accessibility page (iOS 26). The number and the date are on
+     one line with the notes under them, in What's New's type, and the
+     distances over and under them are the description's. */
+  .up { margin: 0; padding: 11px 16px; font: 400 17px/22px var(--font-family); color: var(--as-blue); }
+  @media (min-width: 400px) { .up { padding-inline: 20px; } }
+  .versions { margin: 7.5px 20px 0; }
+  .versions > li { position: relative; padding: 15.17px 0 22.82px; border: 0; }
+  .versions .metadata { margin-top: 0; }
+  .versions .metadata > span { font-weight: 400; }
+
+  /* The push and pop between pages, the last section of this file, run on a
+     phone only, and not under reduced motion. */
+  @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+}
+
+/* ---- Moving between pages on a phone: iOS's push and pop ---- */
+
+/*
+  A page opened by a link on the site slides in from the right over the page
+  it came from, which moves left by 30% of its width. Going back slides the top
+  page off to the right and brings the one beneath back (store.js tells them
+  apart). The numbers are those of ktiays's UiUi (https://github.com/ktiays/UiUi
+  at 02fb420, MIT), which rebuilds iOS's own push and pop, by the owner's word
+  of Dec 25, 2026: "between both of these people, replace all my apple motion
+  and glass with theirs". One spring moves the page both ways, with a response
+  of .3 s and a damping of 1 (TransitionContext.cpp). It's sampled here at 60
+  points over 450 ms, and it's within half a point of its end after 426 ms on a
+  375 pt screen. The page beneath has 10% black over it at its far end and none
+  at its near one (NavigationTransitionAnimator.cpp, ParallaxDimmingView.cpp).
+  The top page's shadow is 4% black, and UiUi's radius of 12 is a blur of 24 px
+  here (ParallaxTransitionCardView.cpp). UiUi also gives the top page the
+  screen's corners. A web page can't read those, so they're square here, as an
+  iPhone SE's are. The highlight on a tapped row isn't measured, so it's left
+  out. The iOS page kit's nav.js (design-research/templates/ios-page-kit/) takes
+  the same numbers, so a change to one goes into the other. Safari's own swipe
+  back keeps Safari's motion, and a reduced-motion setting turns it all off. The
+  phone block above opts the pages in.
+
+  The pages themselves move, and not the pictures of them that a browser's
+  view transition makes. iOS cuts those pictures off at Safari's window, which
+  ends at the address bar, and doesn't draw the page while they show. So the
+  area behind the bar was empty during a slide, black in dark (WebKit
+  7626.1.17.10.8, viewportConstrainedSublayers in RenderLayerCompositor.cpp
+  and childForSuperlayers in RenderLayerBacking.cpp). .last-page is a copy of
+  the page that's left (store.js). It's fixed, so it holds still while the page
+  that arrives goes to its scroll position. WebKit cuts a fixed element off at
+  the window too, unless what it's in has a layer of its own, and will-change
+  gives it one. The room under the page that arrives covers the copy to the
+  bottom of the screen when that page is short.
+
+  The copy reaches 120 px above the window and 150 px below it, over the strips
+  behind the clock and the address bar, which are 20 and 98 px on an iPhone SE.
+  WebKit draws a layer taller than 1280 px in tiles, those in the window first
+  (requiresTiledLayer in GraphicsLayerCA.cpp), and then a part of the copy came
+  a frame or two late. So the copy is shorter than that, and its overflow is
+  hidden, because with overflow: clip its layer is as tall as the old page.
+  The black over the page beneath reaches as far up as the copy.
+*/
+.sliding .app-container { overflow-x: clip; pointer-events: none; will-change: opacity; }
+.sliding .app-container::before, .sliding .main-column, .last-page {
+  animation: .45s var(--spring) both;
+}
+.sliding .app-container::before {
+  content: ""; position: fixed; inset: -120px 0 -100vh; z-index: 1; background: #000; opacity: 0;
+  animation-name: ios-push-dim;
+}
+.sliding .main-column { position: relative; padding-bottom: 100vh; background: var(--as-page); animation-name: ios-push-in; }
+.last-page { position: fixed; inset: -120px 0 -150px; border-top: 120px solid var(--as-page); overflow: hidden; background: var(--as-page); animation-name: ios-push-under; }
+.pop .app-container::before { animation-name: ios-pop-dim; }
+.pop .main-column { animation-name: ios-pop-under; }
+.pop .last-page { animation-name: ios-pop-off; }
+/* The page on top. */
+.sliding:not(.pop) .main-column, .pop .last-page { z-index: 1; box-shadow: 0 0 24px #0000000a; }
+@keyframes ios-push-in { from { transform: translateX(100%); } }
+@keyframes ios-push-under { to { transform: translateX(-30%); } }
+@keyframes ios-push-dim { to { opacity: .1; } }
+@keyframes ios-pop-off { to { transform: translateX(100%); } }
+@keyframes ios-pop-under { from { transform: translateX(-30%); } }
+@keyframes ios-pop-dim { from { opacity: .1; } }

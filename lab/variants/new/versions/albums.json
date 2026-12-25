@@ -1,0 +1,49 @@
+{
+  "versions": [
+    {
+      "version": "2026.12.23-dev",
+      "date": "2026-12-24T03:01:19+00:00",
+      "localizedDescription": "The grid, Add Album and the empty library as Apple's own apps draw them\n\nEach row of the grid is 8 pt taller, with more room around the title and the artist under each cover, as in Music.\n\nAdd Album closes with an X and adds with a checkmark, as Contacts' New Contact and Reminders' New List do. On an iPad it opens at their size, 580 by 660 pt, instead of nearly the screen's height. On an iPhone the handle at its top is gone, as Calendar's New Event and Reminders' New List have none.\n\nWhen you share an album to Albums, the sheet that opens has the X in place of Cancel while Albums looks the album up.\n\nAn empty library says \"No Albums\", as an empty Recents in Files says \"No Recents\".\n\nOn the card a long press opens, the E after an explicit album's title is as tall as the title's capitals, as the E in the grid is.\n\nAlbums writes the date its signing expires to its log when it opens and each time it comes back to the front. The log then says when iOS stops opening Albums."
+    },
+    {
+      "version": "2026.12.17-dev",
+      "date": "2026-12-17T15:49:37+00:00",
+      "localizedDescription": "Albums' version is the date it was built\n\nAlbums' version is now the date it was built, such as 2026.12.17-dev, and Albums has no build number. Releases from the same day have the same version, so AltStore and SideStore don't offer a later one from that day as an update.\n\nAlbums is built with Xcode 27, so it fills the display of iPhone Duo.\n\nStarted with a list of catalog IDs, Albums shows those albums in place of your library. The pictures on its page at apps.kaydenpmd.net are taken that way, in the simulator, and on your phone Albums shows your library as before."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-12-07T11:17:16+00:00",
+      "localizedDescription": "Covers that fit, and Apple's wording\n\n- A cover that isn't square fits inside its square instead of being cropped. Covers have a thin line round their edge.\n- The share sheet closes with Apple's close button. Its cover has no shadow, and the result appears without a bounce.\n- When Apple Music can't be reached, the share sheet says the album was added and that its details appear the next time you open Albums.\n- You can select and copy an error message, and VoiceOver reads the reason with the result.\n- Words follow Apple's style, with one verb, Add, for adding an album.\n- When this copy of Albums has no App Group, the notice says to reinstall it with an app that supports App Groups, such as AltStore or SideStore.\n- The icon has no drawn shadow. In dark mode, iOS draws the background behind it.\n- The log file, albums.log, appears in the Files app under On My iPhone after you leave Albums."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-11-29T05:24:23+00:00",
+      "localizedDescription": "Albums now says when it can't save an album\n\nIf the library can't be written, such as on a phone that's out of space, adding an album now shows why, and the share sheet shows Couldn't Save. Before, Add Album closed and the share sheet said Added to Albums, and the album disappeared the next time Albums opened. A delete that can't be written leaves the album in place.\n\nAlso in this build:\n- VoiceOver announces why an album couldn't be added, and the result of a share. With VoiceOver on, the share sheet closes with Done instead of on its own.\n- Cancelling Add Album while a link is still pasting no longer adds the album."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-11-03T01:21:38+00:00",
+      "localizedDescription": "Remove marking albums as listened\n\nAlbums is just one list now. The Listened button is gone from the long-press menu, and so are the checkmarks and the filter button. The menu keeps Copy Link and Share in a row, then Delete from Library."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-11-02T00:25:44+00:00",
+      "localizedDescription": "Long-press an album for a menu like Music's\n\nLong-pressing an album now shows a card with its cover, title and artist, like Apple Music's. Tap the card to open the album in Apple Music. Below it: Listened, Copy Link and Share in a row, then Delete from Library."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-10-28T03:58:18+00:00",
+      "localizedDescription": "Tap an album to open it in Apple Music\n\nAlbums no longer has a page of its own for each album. Tapping a cover now opens the album straight in Apple Music. Long-press an album to mark it listened, share it, copy its link or delete it."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-10-25T18:45:17+00:00",
+      "localizedDescription": "Show album covers as a plain square\n\nAn album's page now shows its cover whole, in a rounded square, instead of stretching it edge to edge and fading it into the page. The page is tinted with the cover's overall color."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-10-25T09:58:04+00:00",
+      "localizedDescription": "Publish Albums to Kayden's Source\n\nAlbums is now in the same source as Ammy. Save Apple Music albums to listen to later: in Music, tap Share on an album or a song, then Albums, or paste a link with +. Play opens the album in Apple Music.\n\nIf SideStore asks about app extensions, keep them. The share extension is what puts Albums in the Share menu."
+    }
+  ]
+}

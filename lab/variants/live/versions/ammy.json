@@ -1,0 +1,264 @@
+{
+  "versions": [
+    {
+      "version": "2026.12.23-dev",
+      "date": "2026-12-24T03:47:00+00:00",
+      "localizedDescription": "VoiceOver reads Stop and Restart where they're drawn, and the log says when Ammy's signing expires\n\nWith Stop and Restart both showing, VoiceOver drew its focus for Stop around both buttons. Now each button's focus is the half of the bar it fills, on the iPhone and the iPad, and the buttons look and move as before.\n\nAmmy writes the date its signing expires to its log when it opens and each time it comes back to the front, and sends the date to the endpoint with its pushes. The log then says when iOS stops opening Ammy."
+    },
+    {
+      "version": "2026.12.22-dev",
+      "date": "2026-12-23T01:08:59+00:00",
+      "localizedDescription": "Start, History and the iPad's buttons as Apple's own apps draw them\n\nStart and Restart are in Semibold, as the main button on iOS's own screens is. Stop stays in Medium, as an alert's Cancel is.\n\nIn History, the symbols and the text line up where Files puts its own. Each entry's date is a size larger and 4 pt under the entry, as the second line of Settings' two-line rows is. An empty History page says \"No History\" under a clock.\n\nThe Allow Access row has the same room above and below as Settings' two-line rows.\n\nOn an iPad, Start and Stop are as wide as iOS's own Continue button there, 326 pt, and centered."
+    },
+    {
+      "version": "2026.12.17.4-dev",
+      "date": "2026-12-18T00:39:58+00:00",
+      "localizedDescription": "Now Playing: going back a song slides the other way, as in Music\n\nGoing back to the previous song slides the title and artist the other way, in from the left, as Music's mini player does. Skipping ahead still slides them in from the right.\n\nAs they slide, the title and artist fade out over the last 8 points at each end of their column, as in Music. Before, they were cut off at its edges.\n\nWith Reduce Motion on, the new title and artist fade in as the old ones fade out, in place, as in Music. Before, they changed at once.\n\nAmmy's log notes the song's place in Music's queue."
+    },
+    {
+      "version": "2026.12.17.3-dev",
+      "date": "2026-12-17T22:06:25+00:00",
+      "localizedDescription": "AppDrop: no branch name after Ammy's name\n\nEach release puts its build on the AppDrop link on apps.kaydenpmd.net. AppDrop's command labeled every build with the git branch it ran in, and AppDrop's page showed the label after the app's name, as \"Ammy (main)\". The release now runs the command outside its copy of the code, so it sends no label. The app is the same as 2026.12.17.2-dev."
+    },
+    {
+      "version": "2026.12.17.2-dev",
+      "date": "2026-12-17T20:09:32+00:00",
+      "localizedDescription": "Now Playing: a new song slides in, as in Music's mini player\n\nWhen the song changes, the cover changes at once, and the title and artist slide out to the left as the new ones slide in from the right, together, on the same quick spring as Music's mini player.\n\nStarting, pausing and stopping change the text in place, as before. With Reduce Motion on, every change happens in place."
+    },
+    {
+      "version": "2026.12.17.1-dev",
+      "date": "2026-12-17T18:32:57+00:00",
+      "localizedDescription": "Status leads the URL and Key section, and Version has a section of its own\n\nThe Status row, which was Endpoint, is the first row of the URL and Key section. Version is in a section of its own at the foot of the screen.\n\nA day's later releases have a number after the date, such as 2026.12.17.1-dev. AltStore and SideStore offer each release as an update."
+    },
+    {
+      "version": "2026.12.17-dev",
+      "date": "2026-12-17T09:00:08+00:00",
+      "localizedDescription": "VoiceOver reads Explicit after an explicit song's title\n\nOn the song card, VoiceOver now reads \"Explicit\" after the title of an explicit song, which it had left out.\n\nAmmy's version is the date it was built, such as 2026.12.17-dev, and Ammy has no build number. Releases from the same day have the same version, so AltStore and SideStore don't offer a later one from that day as an update.\n\nAmmy is built with Xcode 27, so it fills the display of iPhone Duo.\n\nEach push sends the version alone as app_version, and the commit Ammy was built from as app_commit."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-12-16T09:15:38+00:00",
+      "localizedDescription": "The main screen has no note under URL and Key\n\nThe note said that Ammy sends what's playing to the URL, and the key as a header."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-12-07T11:13:55+00:00",
+      "localizedDescription": "Apple's wording, and an icon without a drawn shadow\n\n- The icon has no drawn shadow. In dark mode, iOS draws the icon's background.\n- Words follow Apple's style. The button before the Apple Music question says Continue, and the Use HTTPS? alert has Cancel.\n- When updates stop, the notification's title is \"Not Running\", and iOS shows Ammy's name above it.\n- Failure messages say what to check, in fewer words.\n- The scanner closes with Apple's close button. When Ammy can't use the camera, the scanner says why, and where Settings can fix it, an Open Settings button goes there.\n- VoiceOver reads the E beside a song as \"Explicit\".\n- The log file, ammy.log, appears in the Files app under On My iPhone."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-11-29T05:29:16+00:00",
+      "localizedDescription": "Ask before clearing History, and keep the key in the Keychain\n\nClear in History now asks before it erases the list, because a cleared history can't be brought back.\n\nAmmy now keeps the key in the Keychain, where only this phone can read it. Until now it was in Ammy's settings, which go into backups. The key you already entered moves there the first time this version opens, so there's nothing to type again. On a new phone, scan or type the key again.\n\nComing back to Ammy no longer starts sending with an address or key you were partway through typing. It starts by itself only with what you last started.\n\nIf a push fails while Ammy is connected, Ammy tries again 2 seconds later instead of up to half a minute later.\n\nOn the first Start, a song change while the notification question is up no longer leaves Ammy showing Stop without sending anything.\n\nIn History, the symbols no longer overlap the text at the largest text sizes, and VoiceOver says what kind of event each entry is."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-11-20T17:24:42+00:00",
+      "localizedDescription": "Put the Start and Stop buttons where iOS puts its own wide buttons\n\nThe Start, Stop and Restart buttons now sit where iOS's own wide bottom buttons do: a little narrower, and higher above the bottom of the screen. While you type, they keep their full width and sit closer to the keyboard, as iOS's search bar does."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-11-19T00:02:10+00:00",
+      "localizedDescription": "Keep Picture in Picture above the Start and Stop buttons\n\nA Picture in Picture video in a bottom corner now rests just above the Start and Stop buttons instead of covering them, as it does above a tab bar in Apple's own apps. With the keyboard up, it rests above Stop and Restart too."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-11-17T05:30:14+00:00",
+      "localizedDescription": "Build: the workflows' actions move off Node 20\n\nactions/checkout goes from v4 to v7 and softprops/action-gh-release from v2 to v3. GitHub's run annotation said both target Node 20, which is deprecated, and that it was forcing them onto Node 24."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-11-14T09:34:00+00:00",
+      "localizedDescription": "Send \"Apple Music\" as the name to show after \"Listening to\"\n\nEvery push now carries activity_name: \"Apple Music\", so the receiver shows what is playing it rather than a name of its own. It is fixed in the app; nothing in Ammy's settings changes it."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-11-14T08:16:58+00:00",
+      "localizedDescription": "Restart the background audio as soon as an interruption begins\n\nWhen something else took the audio (a call, Siri, an alarm, another app), Ammy waited up to 10 seconds to start its silent audio again, and iOS often suspended it before then. Four of the last six deaths went that way. Ammy now tries straight away and again after 1 and 3 seconds, and its journal records each step of the restart."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-11-12T08:38:45+00:00",
+      "localizedDescription": "Keep the Restart button above the keyboard, and scan codes with only the address or only the key\n\nThe Stop and Restart buttons sit just above the keyboard again while the endpoint or key is being edited. A receiver's QR code that carries only the address, or only the key, now fills in just that field."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-11-12T03:13:55+00:00",
+      "localizedDescription": "Scan a receiver's QR code to fill in the address and key\n\nA Scan QR Code row under the URL and Key fields opens the camera. A code holding the address and key fills in both fields; any other code is ignored. Issun's setup window shows one."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-11-12T00:31:55+00:00",
+      "localizedDescription": "Keep a record of what keeps Ammy running in the background\n\nAmmy now logs every step of the silent audio that keeps it running in the background, and after it has been stopped, its first check-ins send the last of that log, so a stop it couldn't report at the time can be explained afterwards. When the audio engine refuses to start, Ammy now builds a fresh one for its next try instead of reusing the old one."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-11-11T21:26:00+00:00",
+      "localizedDescription": "Have VoiceOver say \"Now Playing\" before the song again\n\nVoiceOver now reads the song card as \"Now Playing\", then the title and artist, as it did before build 158 took the section headings away. Nothing changes on screen."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-11-02T13:26:13+00:00",
+      "localizedDescription": "Drop the section headings from the main screen\n\nThe main screen no longer has Now Playing, Endpoint and Status headings, as Settings' own main page has none: just the large title, then groups set apart by space. On an iPhone SE, everything but History now fits above the Start button when Ammy opens. At the end of the page, History sits as far above the button as it did before the title fix."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-11-02T08:11:51+00:00",
+      "localizedDescription": "Slide the Start button away with the page\n\nOpening History now slides the Start and Stop buttons away with the page, under History, and going back brings them in with it, as it was before the title fix. They no longer fade over History, which left a dim, half-transparent button there for a moment."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-11-02T07:23:51+00:00",
+      "localizedDescription": "Fade the Start button in step with History\n\nOpening History now fades the Start and Stop buttons out as the page slides in, and going back fades them in as it slides away, instead of leaving them over History for a moment and bringing them back late. Swiping back brings them back as you let go, and a swipe you call off leaves them hidden."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-11-02T06:50:31+00:00",
+      "localizedDescription": "Keep the large title from snapping shut as you scroll\n\nScrolling down from the top now collapses the large title as you go, instead of snapping it shut and jumping the page ahead of your finger. The Start and Stop buttons look the same, but they fade out while History is open rather than sliding away with the page. The temporary Title Fix switch is gone."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-11-02T06:21:35+00:00",
+      "localizedDescription": "Add a temporary switch to stop the title snapping shut\n\nScrolling down from the top made the large title snap shut at once and the page jump ahead of your finger. A Title Fix switch at the foot of the page, on to begin with, attaches the Start and Stop buttons to the screen rather than to the list, and the title then collapses as you scroll. The buttons look the same, but they now fade out while History is open instead of sliding away with the page. Off, Ammy scrolls as build 148 does. The switch is there to compare the two, and will go once they've been compared."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-11-02T06:06:30+00:00",
+      "localizedDescription": "Scroll the title and artist together, as Music does\n\nWhen the title and the artist are both too long for the Now Playing row, they now share one loop, as in Music's player: they set off together, and the shorter line stops where it runs out while the longer one eases into its stop. The first letter of a line is no longer dimmed for a second or two as it eases back into place, and switching between a song's clean and explicit versions starts both lines again from the beginning, as a new song does, instead of making the title jump."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-11-01T21:54:58+00:00",
+      "localizedDescription": "Scroll long titles the way Music does\n\nA title or artist too long for the Now Playing row now moves with the timing of Music's own player, measured frame by frame from a recording of it: it waits a few seconds, sets off, and eases into a stop, and a longer line waits a little longer. This replaces the scrolling built into iOS that Ammy used from build 120, which never eased."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-11-01T02:03:00+00:00",
+      "localizedDescription": "Give Now Playing the Lock Screen's spacing\n\nThe Now Playing row now uses the Lock Screen player's spacing: 14 points around the artwork and 12 before the title. The temporary switch for comparing it with the list's own spacing is gone."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-11-01T01:24:42+00:00",
+      "localizedDescription": "Make the Lock Screen Spacing switch work on every flip\n\nWith Lock Screen Spacing on, the row sometimes kept the list's spacing above and below the artwork, so everything under it moved on some flips and not others. It now measures the list only once the row has settled, so the Lock Screen spacing comes out the same every time."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-10-29T16:07:30+00:00",
+      "localizedDescription": "Add a temporary switch for the Now Playing row's spacing\n\nA Lock Screen Spacing switch under Now Playing lays the row out with the Lock Screen player's own spacing, 14 points all round and 12 before the title, instead of the list's. It's there to compare the two, and will go once one is chosen."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-10-29T14:39:25+00:00",
+      "localizedDescription": "Space the Now Playing row the way iOS does\n\nAmmy now leaves the gaps around the artwork and before the title to iOS, like the rows in Settings, so they follow iOS when it changes them. The artwork's corners still curve with the rounded box around it as closely as those gaps allow."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-10-29T14:00:57+00:00",
+      "localizedDescription": "Keep the Now Playing artwork evenly spaced\n\nOn iOS 27.2 the artwork in Now Playing sat closer to the top and bottom of its row than to its side. Its gaps above, below and before the title now all match the side margin, whatever iOS sets it to."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-10-29T02:16:01+00:00",
+      "localizedDescription": "Give Ammy a new icon: an album cover, sent\n\nAmmy's icon is now one album cover with two waves leaving it, drawn in the same style as Albums: black on white, and white on black in dark mode, with a version for tinted Home Screens."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-10-15T09:08:23+00:00",
+      "localizedDescription": "Scroll long titles with iOS's own marquee\n\nA title or artist too long for the Now Playing row now scrolls with the marquee built into iOS, the one Apple's own apps use, instead of Ammy's hand-made copy of it. If a future iOS takes that away, Ammy goes back to its own."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-10-09T21:13:04+00:00",
+      "localizedDescription": "No app changes: retire the old relay and tidy the notes\n\nNothing in Ammy itself changes in this build. The Python relay that used to ship in this repo is gone; Issun is the receiver Ammy pairs with, and the README now walks through setting it up, along with adding the AltStore source in SideStore.\n\nAlso: the release notes now drop GitHub's lower-case Co-authored-by lines, and fall back to the version and build when a commit says nothing else."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-09-25T07:46:54+00:00",
+      "localizedDescription": "No app changes: bring the release docs up to date\n\nNothing in Ammy itself changes in this build. The documentation and code comments still described releasing by tagging a version and a build number taken from the CI run. Releases have come from every push to main since 18 Sept, and the build number is a commit count; PUBLISHING.md, README.md, project.yml, source.config.json, build_source.py and both workflows now say so."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-09-24T19:35:33+00:00",
+      "localizedDescription": "Get the cover from Apple's catalog when iOS doesn't have it\n\niOS sometimes hands back no cover for a song streamed from Apple Music, even when the Lock Screen shows one, and Ammy showed an empty square. It now asks Apple's catalog for that song's cover by its catalog ID, once per song, and only while it's still the song playing."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-09-24T19:02:34+00:00",
+      "localizedDescription": "Give History's filter the usual gap above the list\n\nThe All / Failures switch sat right on the list's top edge. It now keeps the system's normal spacing between a header and its list, and still spans the list's full width."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-09-24T18:55:17+00:00",
+      "localizedDescription": "Put History's filter above the list instead of inside it\n\nThe All / Failures switch sat in the list as an invisible first row, so the list's card began one row down, with square top corners and a stray line along its top, under an empty gap. It's now the list's header: the card rounds its own corners and the switch sits just above it."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-09-24T18:36:55+00:00",
+      "localizedDescription": "Fit non-square covers, and show an empty square when nothing's playing\n\nA cover that isn't square now shows all of itself, centred in the artwork's square with its own rounded corners, the way the Lock Screen draws it, instead of being cropped. When nothing is playing, the artwork is a plain grey square with no symbol, like Control Center's."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-09-24T10:13:41+00:00",
+      "localizedDescription": "Match the Now Playing row to the Lock Screen's player\n\nThe artwork is the Lock Screen's size, as far from the top and bottom of its section as from its side, with corners that follow the section's. It's drawn from a copy shrunk to the screen's exact pixels, so it looks soft rather than grainy. Title and artist sit on one line each at the same size, and scroll when they're too long. The explicit E sits at the height of the capitals in the title's colour.\n\nThe section has a \"Now Playing\" header. If Ammy can't see what's playing, a prompt at the top of the screen asks for access, in place of the Media Access row."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-09-24T08:27:32+00:00",
+      "localizedDescription": "Say what went wrong when a connection fails, and what to do\n\nThe popup and the notification now explain the likely cause and what to check, instead of only naming the network error. \"Secure Connection Failed\" becomes \"The connection was cut off before it could be secured. That usually means the receiver can't be reached right now.\" A refused key, an address that won't look up, cellular data switched off for Ammy, and an error from the receiver each get their own advice. Each notice ends with how to try again. History keeps the short labels."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-09-23T16:40:43+00:00",
+      "localizedDescription": "Show the E beside explicit songs\n\nThe Now Playing row puts Music's E after an explicit track's title, and every push for that track carries explicit: true. Only ever true: iOS can't tell a clean song from an unrated one, so an endpoint that wants to know more can look the track up by its store ID. Switching between a song's clean and explicit editions now sends at once instead of at the next heartbeat."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-09-23T15:20:05+00:00",
+      "localizedDescription": "Send the app's name with every push\n\napp_name beside app_version, so a receiver can say who is sending (Issun shows Source: Ammy 1.0 (97)). A fact about this app, not about any receiver."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-09-23T08:41:16+00:00",
+      "localizedDescription": "Say Not Playing, centred where the song would be, like Control Center\n\nControl Center's wording for the same moment, and its layout: the text always has the room of a title and an artist line, so a lone Not Playing sits centred in it and the row keeps its height when music starts or stops."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-09-23T08:37:44+00:00",
+      "localizedDescription": "Put what's playing at the top, as an Apple Account-style row\n\nArtwork, the title in bold and the artist beneath, as the first section of the list, in the shape iOS uses for the head of a grouped list (the Apple Account row in Settings). It replaces the Status section's Now Playing text row and keeps its wording and rule. The monitor keeps the cover as an image alongside the JPEG it sends, so the row doesn't decode it again every refresh. Sizes and the artwork corner are marked GUESS: Apple documents none of them."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-09-23T07:55:00+00:00",
+      "localizedDescription": "Call every failure notice Connection Failed\n\nThe popup and the notification were titled Ammy Stopped for what is always the connection failing, which read like the app had died (a separate event with its own notice). Both now say Connection Failed, with the specific reason underneath when there is one. A 5xx from something in front of the receiver (Funnel's 502 when nothing is listening) also says Connection Failed instead of blaming the receiver, and the receiver's own 5xx says Receiver Error, not Relay Error, keeping user-facing text receiver-agnostic."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-09-23T07:53:10+00:00",
+      "localizedDescription": "Reopening Ammy restarts a session that failed\n\nAutostart ran only on a cold launch, but a failed session leaves the process suspended, not killed, so bringing Ammy back (the icon, the switcher, a Shortcut's Open App) silently did nothing until someone tapped Start. Coming to the front now starts a session whenever none is running, unless the person pressed Stop. start() refuses to run twice at once, since launch and coming to the front can now both call it. Also: denied media access no longer leaves the keepalive playing forever, and the ammy://notify flag ends when the app leaves the screen instead of lingering into a later failure."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-09-23T07:44:21+00:00",
+      "localizedDescription": "Send no progress bar for live stations\n\nA station such as Apple Music 1 reports the playing song's real length but no position (currentPlaybackTime is NaN). With the position stuck at 0, every push said the song had just started, and the receiver's bar snapped back to 0:00 on each heartbeat. A missing position now means live: the length goes out as 0, which receivers already read as no progress bar, and the body carries live: true."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-09-23T07:39:06+00:00",
+      "localizedDescription": "Stop live stations from crashing Ammy\n\nA station such as Apple Music 1 has no length and no fixed position, and MediaPlayer reports both as NaN. JSONSerialization can't write NaN and raises an Objective-C exception that try? can't catch, so playing a station killed the app. Times from MediaPlayer are now made finite where they enter the app (NaN becomes 0, which receivers already read as no progress bar), and the JSON call checks isValidJSONObject first so a bad body fails the push instead of the process."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-09-18T19:45:00+00:00",
+      "localizedDescription": "Make every app-affecting push a release, not just a tagged one\n\nThe manual \"bump MARKETING_VERSION, git tag -a, push the tag\" flow was friction for its own sake once the actual goal became \"get the latest build onto my phone through SideStore\" -- that only needs a push.\n\npublish-source.yml now triggers on push to main (with build-ipa.yml's old paths-ignore moved over, so a docs or relay-only commit still doesn't burn a macOS build) instead of on a version tag, builds via workflow_call as before, and creates a real GitHub Release with a synthesized tag (v<marketing>-b<build>) rather than a human-authored one. The changelog is read from the triggering commit's message instead of a tag annotation, with git trailers filtered out since a subscriber reading What's New doesn't need Co-Authored-By/Claude-Session lines.\n\nbuild-ipa.yml drops its own push trigger -- publish-source.yml is now the only thing that calls it, so a qualifying push builds once, not twice -- and always uploads the archived release artifact instead of only doing so under github.ref_type == 'tag', which would otherwise silently break the download step on every future run.\n\nMARKETING_VERSION in project.yml is unchanged (still \"1.0\"); every build from here just republishes under it, which build_source.py already handles by replacing the previous entry for that version rather than piling one up per build."
+    },
+    {
+      "version": "1.0-beta2",
+      "date": "2026-09-18T19:16:37+00:00",
+      "localizedDescription": "- Adjusted the Start button's position on Face ID phones — it was sitting noticeably above the edge\n- Fixed presence occasionally showing a track after playback had already stopped, when pushes arrived at the relay out of order\n- The media access permission prompt and app listing no longer mention Discord by name"
+    },
+    {
+      "version": "1.0-beta",
+      "date": "2026-09-18T04:00:24+00:00",
+      "localizedDescription": "First public beta release."
+    }
+  ]
+}
