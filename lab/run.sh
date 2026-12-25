@@ -40,13 +40,11 @@ if [ "$PART" = colors ]; then
   colors script "v=script"; colors timeline "v=timeline"; colors bare "v=script&bare"
   grep " 8875 " "$LOG"
 elif [ "$PART" = flicks ]; then
-  # The first page of a fresh simulator takes its time, and Safari may show its own sheets over it.
-  xcrun simctl openurl "$UDID" http://127.0.0.1:8872/ammy; sleep 12; xcrun simctl io "$UDID" screenshot "$OUT/first.png"
-  record auto 8872 "marks&auto" 420
   xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/flicks.mp4" >> "$OUT/record.txt" 2>&1 &
   RECORDER=$!
-  ui_test flicks "live=http://127.0.0.1:8872/ammy?marks fixed=http://127.0.0.1:8872/ammy?marks&v=fixed column=http://127.0.0.1:8875/?v=script&trips" testTrips
+  ui_test flicks "narrow=http://127.0.0.1:8872/ammy?marks&v=narrow column=http://127.0.0.1:8875/?v=script&trips" testTrips
   kill -INT "$RECORDER"; wait "$RECORDER"
+  record auto 8872 "marks&auto=live,narrow,inside,fixed,short" 200
   grep '"spring"\|"error"\|"leave"' "$LOG"
 elif [ "$PART" = column ]; then
   ui_test column "timeline=http://127.0.0.1:8875/?v=timeline script=http://127.0.0.1:8875/?v=script bare=http://127.0.0.1:8875/?v=script&bare" testColumn

@@ -35,6 +35,8 @@
   // The bar built another way, to find what makes Safari stop drawing its parts as they begin to go.
   var BARS = {
     live: '',
+    narrow: '.bar-hold { top: 0 !important; width: 50%; height: var(--bar-height) !important; } .page-bar { inset: auto auto 0 0 !important; width: 200%; }',
+    inside: '.bar-hold { top: 0 !important; width: 50%; height: var(--bar-height) !important; } .page-bar { inset: auto auto 0 0 !important; width: 200%; } .bar-track { inset: 0 !important; }',
     fixed: '.bar-track { will-change: opacity !important; } .bar-hold { position: fixed !important; left: 0; right: 0; transform: translateY(0); }',
     own: '.bar-hold { will-change: transform; }',
     flat: '.bar-track { will-change: auto !important; }',
@@ -59,9 +61,9 @@
       list.add = function (c) { DOMTokenList.prototype.add.call(c === 'moves' ? track.classList : list, c); };
     }
   }
-  // With &auto the page goes down and back to its top eight times for each of them, by itself.
+  // With &auto=live,narrow the page goes down and back to its top eight times for each of them, by itself.
   function tour() {
-    var names = Object.keys(BARS), trip = 0;
+    var names = query.get('auto').split(','), trip = 0;
     (function next() {
       if (trip === names.length * 8) return say('done');
       var name = names[Math.floor(trip / 8)], first = trip % 8 === 0;
