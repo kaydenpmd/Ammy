@@ -1539,9 +1539,12 @@ html:has(.gallery:not([inert])) { overflow: hidden; }
      The view reaches over the strips behind the clock and the address bar, or
      Safari would fill the second with the view's color from the first frame on.
      The sliding pages below do the same, with the same layer around them. A
-     clock's strip is 62 px at most, on an iPhone with the Dynamic Island. */
+     clock's strip is 62 px at most, on an iPhone with the Dynamic Island. The
+     view keeps a transform at rest, because WebKit cuts a fixed box without one
+     off at the window (shouldClipCompositedBounds in RenderLayerBacking.cpp),
+     and the page's text then showed behind the address bar. */
   .gallery-layer { position: relative; z-index: 9902; will-change: opacity; }
-  .gallery { inset: -62px 0 -150px; border: solid transparent; border-width: 62px 0 150px; }
+  .gallery { inset: -62px 0 -150px; border: solid transparent; border-width: 62px 0 150px; transform: translateY(0); }
   @media (prefers-reduced-motion: no-preference) {
     .gallery { transition: transform .516s var(--spring); }
     .gallery[inert] { transform: translateY(100%); }
@@ -1741,6 +1744,7 @@ html:has(.gallery:not([inert])) { overflow: hidden; }
 
   The copy reaches 120 px above the window and 150 px below it, over the strips
   behind the clock and the address bar, which are 20 and 98 px on an iPhone SE.
+  The 120 px are padding, so what the page had there shows in them.
   WebKit draws a layer taller than 1280 px in tiles, those in the window first
   (requiresTiledLayer in GraphicsLayerCA.cpp), and then a part of the copy came
   a frame or two late. So the copy is shorter than that, and its overflow is
@@ -1760,7 +1764,7 @@ html:has(.gallery:not([inert])) { overflow: hidden; }
   animation-name: ios-push-dim;
 }
 .sliding .main-column { position: relative; padding-bottom: 100vh; border-top: 120px solid var(--as-page); background: var(--as-page); animation-name: ios-push-in; }
-.last-page { position: fixed; inset: -120px 0 -150px; border-top: 120px solid var(--as-page); overflow: hidden; background: var(--as-page); animation-name: ios-push-under; }
+.last-page { position: fixed; inset: -120px 0 -150px; padding-top: 120px; overflow: hidden; background: var(--as-page); animation-name: ios-push-under; }
 .pop .app-container::before { animation-name: ios-pop-dim; }
 .pop .main-column { border: 0; animation-name: ios-pop-under; }
 .pop .last-page { animation-name: ios-pop-off; }

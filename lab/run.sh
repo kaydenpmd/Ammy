@@ -10,7 +10,7 @@ for attempt in 1 2 3; do xcrun simctl bootstatus "$UDID" -b > "$OUT/boot.txt" 2>
 xcrun simctl ui "$UDID" appearance dark
 xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
 
-ui_test() { # NAME PAGE TEST
+ui_test() { # NAME PAGES TEST
   TEST_RUNNER_LAB_OUT="$OUT" TEST_RUNNER_LAB_PAGE="$2" TEST_RUNNER_LAB_NAME="$1" xcodebuild test-without-building \
     -project lab/SafariHost.xcodeproj -scheme SafariHost -destination "id=$UDID" -derivedDataPath dd \
     -parallel-testing-enabled NO -only-testing:"SafariUITests/BarTests/$3" CODE_SIGNING_ALLOWED=NO > "$OUT/xcodebuild-$1.log" 2>&1
@@ -29,16 +29,14 @@ record() { # NAME PORT QUERY
 }
 
 if [ "$PART" = column ]; then
-  ui_test column-timeline "http://127.0.0.1:8875/?v=timeline" testColumn
-  ui_test column-script "http://127.0.0.1:8875/?v=script" testColumn
-  ui_test column-bare "http://127.0.0.1:8875/?v=script&bare" testColumn
+  ui_test column "timeline=http://127.0.0.1:8875/?v=timeline script=http://127.0.0.1:8875/?v=script bare=http://127.0.0.1:8875/?v=script&bare" testColumn
   grep " 8875 " "$LOG"
 else
-  ui_test first http://127.0.0.1:8872/ammy testFirst
-  record gallery-dark-new 8872 "gallery=1"; record gallery-dark-live 8871 "gallery=2"; record gallery-dark-new-slow 8874 "gallery=3"
-  record slides-dark-new-100 8872 "go=1&from=100"; record slides-dark-new-420 8872 "go=2&from=420"; record slides-dark-new-slow-100 8874 "go=3&from=100"
+  xcrun simctl openurl "$UDID" http://127.0.0.1:8872/ammy; sleep 12; xcrun simctl io "$UDID" screenshot "$OUT/first.png"
+  record gallery-dark-new 8872 "gallery=1"; record gallery-dark-new-slow 8874 "gallery=2"
+  record slides-dark-new-100 8872 "go=1&from=100"; record slides-dark-new-slow-100 8874 "go=2&from=100"
   xcrun simctl ui "$UDID" appearance light; sleep 1
-  record gallery-light-new 8872 "gallery=4"; record slides-light-new-420 8872 "go=5&from=420"; record slides-light-new-100 8872 "go=6&from=100"
+  record gallery-light-new-slow 8874 "gallery=3"; record slides-light-new-slow-100 8874 "go=3&from=100"; record slides-light-new-420 8872 "go=4&from=420"
 fi
 xcrun simctl shutdown "$UDID"
 kill "$SERVER"

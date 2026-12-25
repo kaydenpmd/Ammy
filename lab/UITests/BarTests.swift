@@ -64,36 +64,31 @@ final class BarTests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.9)
     }
 
-    @MainActor
-    func testFirst() {
-        open()
-        Thread.sleep(forTimeInterval: 1)
-        answerQuestions()
-        capture("first")
-    }
-
-    /// Opens the page of colors as a tap does, and scrolls it a little, further, and back to its top.
+    /// Opens each version of the page of colors as a tap does, and scrolls it a little, further, and back to its top. LAB_PAGE has the versions as name=address, with a space between two.
     @MainActor
     func testColumn() {
-        let app = XCUIApplication()
-        app.launchEnvironment["LAB_PAGE"] = page
-        app.launch()
-        let row = app.webViews.firstMatch.buttons["Open Tiles"].firstMatch
-        guard row.waitForExistence(timeout: 60) else { capture("missing"); return XCTFail("the page isn't there") }
-        Thread.sleep(forTimeInterval: 0.5)
-        row.tap()
-        Thread.sleep(forTimeInterval: 1.5)
-        capture("1-top")
-        let size = app.frame.size
-        func pull(_ dy: CGFloat, _ step: String) {
-            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: size.width / 2, dy: size.height * (dy < 0 ? 0.8 : 0.4)))
-            start.press(forDuration: 0.03, thenDragTo: start.withOffset(CGVector(dx: 0, dy: dy)), withVelocity: 300, thenHoldForDuration: 0.4)
+        for part in page.split(separator: " ") {
+            let (name, address) = (part.prefix { $0 != "=" }, part.drop { $0 != "=" }.dropFirst())
+            let app = XCUIApplication()
+            app.launchEnvironment["LAB_PAGE"] = String(address)
+            app.launch()
+            let row = app.webViews.firstMatch.buttons["Open Tiles"].firstMatch
+            guard row.waitForExistence(timeout: 60) else { capture("\(name)-missing"); XCTFail("\(name): the page isn't there"); continue }
+            Thread.sleep(forTimeInterval: 0.5)
+            row.tap()
             Thread.sleep(forTimeInterval: 1.5)
-            capture(step)
+            capture("\(name)-1-top")
+            let size = app.frame.size
+            func pull(_ dy: CGFloat, _ step: String) {
+                let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: size.width / 2, dy: size.height * (dy < 0 ? 0.8 : 0.4)))
+                start.press(forDuration: 0.03, thenDragTo: start.withOffset(CGVector(dx: 0, dy: dy)), withVelocity: 300, thenHoldForDuration: 0.4)
+                Thread.sleep(forTimeInterval: 1.5)
+                capture("\(name)-\(step)")
+            }
+            pull(-150, "2-scrolled")
+            pull(-230, "3-further")
+            pull(420, "4-top")
         }
-        pull(-150, "2-scrolled")
-        pull(-230, "3-further")
-        pull(420, "4-top")
         log("done")
     }
 

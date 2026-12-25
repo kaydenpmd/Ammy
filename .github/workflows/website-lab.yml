@@ -37,6 +37,7 @@ jobs:
 
       # Before the simulator starts. On Dec 25, 2026, Homebrew's check of its own files failed once beside a simulator that was starting.
       - name: Install XcodeGen
+        if: matrix.part == 'column'
         env:
           HOMEBREW_NO_AUTO_UPDATE: 1
           GH_TOKEN: ${{ github.token }}
@@ -52,7 +53,7 @@ jobs:
             echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
           fi
 
-      # The simulator boots in the background while the test is built.
+      # The simulator boots in the background while the test is built. Only the column needs a test: the site's pages move by themselves.
       - name: Create the simulator and start it
         run: |
           set -euo pipefail
@@ -77,6 +78,7 @@ jobs:
           nohup xcrun simctl bootstatus "$UDID" -b > /dev/null 2>&1 &
 
       - name: Build the UI test
+        if: matrix.part == 'column'
         run: |
           (cd lab && xcodegen generate)
           xcodebuild build-for-testing -project lab/SafariHost.xcodeproj -scheme SafariHost -destination "id=$UDID" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > out/build.log 2>&1 || {
