@@ -1,5 +1,5 @@
 #!/bin/bash
-# Photographs and records pages in the simulator, from the versions lab/serve.py serves.   run.sh UDID colors|site|column
+# Photographs and records pages in the simulator, from the versions lab/serve.py serves.   run.sh UDID colors|site|column|flicks
 set -u
 UDID="$1"; PART="$2"; OUT="$PWD/out"; LOG="$OUT/serve.log"
 mkdir -p "$OUT"
@@ -39,6 +39,12 @@ colors() { # NAME QUERY
 if [ "$PART" = colors ]; then
   colors script "v=script"; colors timeline "v=timeline"; colors bare "v=script&bare"
   grep " 8875 " "$LOG"
+elif [ "$PART" = flicks ]; then
+  xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/flicks.mp4" >> "$OUT/record.txt" 2>&1 &
+  RECORDER=$!
+  ui_test flicks http://127.0.0.1:8872/ammy testFlicks
+  kill -INT "$RECORDER"; wait "$RECORDER"
+  grep '"spring"\|"error"' "$LOG"
 elif [ "$PART" = column ]; then
   ui_test column "timeline=http://127.0.0.1:8875/?v=timeline script=http://127.0.0.1:8875/?v=script bare=http://127.0.0.1:8875/?v=script&bare" testColumn
   grep " 8875 " "$LOG"

@@ -430,26 +430,58 @@
 
   // The bar over a page that has scrolled. Once the page's title, or an app's
   // icon, is under it, <html> gets the class "scrolled", and store.css brings
-  // the bar in. That's when it ends 44 px from the window's top, so the bar
-  // covers it and nothing under it. The observer's first report is of the page
-  // as it opened, and a page that opens scrolled has its bar at once. From the
-  // second on, the class "moves" gives the bar its motion. Screen readers skip
-  // the title in the bar, because the page has the same one.
+  // the bar in and fades what it shows, the class "in-bar", from the page.
+  // That's when it ends 44 px from the window's top, so the bar covers it and
+  // nothing under it. The observer's first report is of the page as it opened,
+  // and a page that opens scrolled has its bar at once. From the second on, the
+  // class "moves" gives all of it its motion. Screen readers skip the title in
+  // the bar, because the page has the same one.
   function pageBar(main) {
-    var title = main.querySelector('h1'), art = main.querySelector('.hero .icon img');
-    var track = el('div', 'bar-track'), hold = el('div', 'bar-hold'), bar = el('div', 'page-bar'), name = titleBar('bar-title', title.textContent, art && art.src), button = barButton(main), opened;
+    var title = main.querySelector('h1'), art = main.querySelector('.hero .icon img'), shown = art ? art.parentNode : title;
+    var track = el('div', 'bar-track'), hold = el('div', 'bar-hold'), bar = el('div', 'page-bar'), name = titleBar('bar-title', title.textContent, art && art.src), button = barButton(main), speed = scrollSpeed(), opened;
     track.appendChild(hold).appendChild(bar);
     name.setAttribute('aria-hidden', 'true');
     bar.appendChild(name);
     if (button) bar.appendChild(button);
+    shown.classList.add('in-bar');
     new IntersectionObserver(function (seen) {
-      if (opened) bar.classList.add('moves');
-      opened = true;
       // A title that's out of view beside the window, as in a page that slides
       // in, isn't under the bar.
-      document.documentElement.classList.toggle('scrolled', seen.pop().boundingClientRect.bottom < 44);
-    }, { rootMargin: '-44px 0px 0px 0px' }).observe(art ? art.parentNode : title);
+      var scrolled = seen.pop().boundingClientRect.bottom < 44;
+      if (opened) { root.classList.add('moves'); barSpring(bar, scrolled ? .45 : .7, speed()); }
+      opened = true;
+      root.classList.toggle('scrolled', scrolled);
+    }, { rootMargin: '-44px 0px 0px 0px' }).observe(shown);
     return track;
+  }
+
+  // The spring that brings in what's in the bar, or takes it out, as ktiays's
+  // UiUi has it (setInlineTitleHidden in NavigationBar/Internal/ContentView.cpp,
+  // read at 02fb420). The faster the page scrolls, up to 2000 px a second, the
+  // shorter the spring's response, down to half, and the bigger its bounce, up to
+  // .4. UiUi brings a title in at the speed of the scroll that last took one out.
+  // Here both go by the scroll at hand, as the owner asked on Dec 25, 2026: "nav
+  // bar animation speed should vary with scroll speed". The curve is drawn over
+  // 1.5 times the response, and the spring is at rest by then.
+  function barSpring(bar, response, speed) {
+    var fast = Math.min(Math.abs(speed) / 2000, 1), damping = 1 - .4 * fast, wave = Math.sqrt(1 - damping * damping), curve = [];
+    for (var i = 0; i < 40; i++) {
+      var t = 3 * Math.PI * i / 40;
+      curve.push((1 - Math.exp(-damping * t) * (Math.cos(wave * t) + damping * (wave ? Math.sin(wave * t) / wave : t))).toFixed(4));
+    }
+    bar.style.setProperty('--bar-curve', 'linear(' + curve + ', 1)');
+    bar.style.setProperty('--bar-time', 1.5 * response * (1 - fast / 2) + 's');
+  }
+  // How fast the page scrolls, in px a second. As UiUi does with a finger's, it
+  // takes a fifth of the last move's speed and the rest from the one before.
+  function scrollSpeed() {
+    var place = scrollY, time = 0, last = 0, speed = 0;
+    addEventListener('scroll', function (e) {
+      var now = 1000 * (scrollY - place) / Math.max(e.timeStamp - time, 1);
+      speed = .2 * now + .8 * last;
+      place = scrollY; time = e.timeStamp; last = now;
+    }, { passive: true });
+    return function () { return speed; };
   }
 
   // The button at the end of an app's bar, where the App Store has Get. It's a
@@ -462,6 +494,7 @@
     var blue = Array.from(main.querySelectorAll('.hero-button.blue:not([hidden])')), own = navigator.platform.slice(0, 3);
     var button = !TOUCH.matches && blue.find(function (a) { return a.textContent.startsWith(own); }) || blue[0];
     if (!button) return;
+    button.classList.add('in-bar');
     button = button.cloneNode(true);
     button.removeAttribute('id');
     button.className = 'bar-button';

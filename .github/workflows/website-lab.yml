@@ -33,7 +33,6 @@ jobs:
           mkdir -p out
           xcodebuild -version | tee out/device.txt
 
-      # One job does everything, because GitHub gave this lab one Mac at a time on Dec 25, 2026. What needs no build comes first.
       - name: Create the simulator and start it
         run: |
           set -euo pipefail
@@ -56,30 +55,6 @@ jobs:
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           { echo "device type: $TYPE"; echo "runtime: $RUNTIME"; echo "WebKit: $(plutil -extract CFBundleVersion raw "$ROOT/System/Library/Frameworks/WebKit.framework/Info.plist" || true)"; echo "Safari: $(plutil -extract CFBundleShortVersionString raw "$ROOT/Applications/MobileSafari.app/Info.plist" || true)"; } | tee -a out/device.txt
           nohup xcrun simctl bootstatus "$UDID" -b > /dev/null 2>&1 &
-
-      - name: Photograph the page of colors in Safari
-        timeout-minutes: 6
-        run: bash lab/run.sh "$UDID" colors
-
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: colors-se
-          path: out
-          compression-level: 0
-          retention-days: 3
-
-      - name: Record the site's pages
-        timeout-minutes: 10
-        run: bash lab/run.sh "$UDID" site
-
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: site-se
-          path: out
-          compression-level: 0
-          retention-days: 3
 
       # Homebrew's check of its own files failed once beside a simulator that was starting (Dec 25, 2026).
       - name: Install XcodeGen
@@ -108,14 +83,14 @@ jobs:
           }
           grep -E "BUILD" out/build.log | tail -3
 
-      - name: Photograph the page of colors in an app
+      - name: Scroll the site's page with a finger
         timeout-minutes: 10
-        run: bash lab/run.sh "$UDID" column
+        run: bash lab/run.sh "$UDID" flicks
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: column-se
+          name: flicks-se
           path: out
           compression-level: 0
           retention-days: 3

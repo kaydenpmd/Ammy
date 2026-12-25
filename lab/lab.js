@@ -22,6 +22,11 @@
       last = now;
     }, 200);
   });
+  // The spring that the bar's title takes each time it comes or goes.
+  new MutationObserver(function (all) {
+    var bar = all[0].target;
+    if (bar.className === 'page-bar') say('spring', { time: bar.style.getPropertyValue('--bar-time') });
+  }).observe(document, { attributes: true, attributeFilter: ['style'], subtree: true });
   var slow = 0;
   function wait() { return slow ? 5600 : 1500; }
   // Opens the first screenshot, holds it on the screen and closes it.

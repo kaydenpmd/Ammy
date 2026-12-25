@@ -92,6 +92,26 @@ final class BarTests: XCTestCase {
         log("done")
     }
 
+    /// Flings the page up under its bar at five speeds, and back to its top at the same one each time.
+    @MainActor
+    func testFlicks() {
+        open()
+        Thread.sleep(forTimeInterval: 2)
+        let size = safari.frame.size
+        for speed in [150, 500, 1000, 2000, 4000] as [CGFloat] {
+            let velocity = XCUIGestureVelocity(rawValue: speed)
+            drag("up at \(Int(speed))", size.width / 2, size.height * 0.75, by: -220, velocity, hold: 0)
+            Thread.sleep(forTimeInterval: 1.5)
+            capture("up-\(Int(speed))")
+            for _ in 0..<(speed > 500 ? 2 : 1) { drag("down at \(Int(speed))", size.width / 2, size.height * 0.35, by: 260, velocity, hold: 0) }
+            Thread.sleep(forTimeInterval: 1.5)
+            drag("to the top", size.width / 2, size.height * 0.3, by: size.height * 0.5, 1500, hold: 0)
+            Thread.sleep(forTimeInterval: 1.5)
+            capture("top-\(Int(speed))")
+        }
+        log("done")
+    }
+
     @MainActor
     func testTouch() {
         open()
