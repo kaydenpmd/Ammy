@@ -432,10 +432,11 @@
   // icon, is under it, <html> gets the class "scrolled", and store.css brings
   // the bar in and fades what it shows, the class "in-bar", from the page.
   // That's when it ends 44 px from the window's top, so the bar covers it and
-  // nothing under it. The observer's first report is of the page as it opened,
-  // and a page that opens scrolled has its bar at once. From the second on, the
-  // class "moves" gives all of it its motion. Screen readers skip the title in
-  // the bar, because the page has the same one.
+  // nothing under it. A page that opens scrolled, as on the way back to it, has
+  // its bar in its first picture. The observer's first report comes after that
+  // picture, so the page looks for itself just before it. From the second report
+  // on, the class "moves" gives all of it its motion. Screen readers skip the
+  // title in the bar, because the page has the same one.
   function pageBar(main) {
     var title = main.querySelector('h1'), art = main.querySelector('.hero .icon img'), shown = art ? art.parentNode : title;
     var track = el('div', 'bar-track'), hold = el('div', 'bar-hold'), bar = el('div', 'page-bar'), name = titleBar('bar-title', title.textContent, art && art.src), button = barButton(main), speed = scrollSpeed(), opened;
@@ -444,10 +445,12 @@
     bar.appendChild(name);
     if (button) bar.appendChild(button);
     shown.classList.add('in-bar');
+    // A title that's out of view beside the window, as in a page that slides
+    // in, isn't under the bar.
+    function under(title) { return title.bottom < 44; }
+    addEventListener('pagereveal', function () { root.classList.toggle('scrolled', under(shown.getBoundingClientRect())); }, { once: true });
     new IntersectionObserver(function (seen) {
-      // A title that's out of view beside the window, as in a page that slides
-      // in, isn't under the bar.
-      var scrolled = seen.pop().boundingClientRect.bottom < 44;
+      var scrolled = under(seen.pop().boundingClientRect);
       if (opened) { barSpring(bar, scrolled ? .45 : .7, speed()); root.classList.add('moves'); }
       opened = true;
       root.classList.toggle('scrolled', scrolled);

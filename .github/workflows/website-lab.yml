@@ -83,9 +83,9 @@ jobs:
           }
           grep -E "BUILD" out/build.log | tail -3
 
-      - name: Scroll the site's page with a finger
+      - name: Go back to a scrolled page
         timeout-minutes: 15
-        run: bash lab/run.sh "$UDID" flicks
+        run: bash lab/run.sh "$UDID" back
 
       - uses: actions/upload-artifact@v7
         if: always()

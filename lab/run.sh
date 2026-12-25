@@ -1,5 +1,5 @@
 #!/bin/bash
-# Photographs and records pages in the simulator, from the versions lab/serve.py serves.   run.sh UDID colors|site|column|flicks
+# Photographs and records pages in the simulator, from the versions lab/serve.py serves.   run.sh UDID colors|site|column|flicks|back
 set -u
 UDID="$1"; PART="$2"; OUT="$PWD/out"; LOG="$OUT/serve.log"
 mkdir -p "$OUT"
@@ -48,6 +48,13 @@ elif [ "$PART" = flicks ]; then
   xcrun simctl ui "$UDID" appearance light; sleep 1
   record auto-light 8872 "marks&auto=live" 60; record slides-light 8872 "go=2&from=420"
   grep '"spring"\|"error"\|"leave"' "$LOG"
+elif [ "$PART" = back ]; then
+  # The first page of a fresh simulator takes its time, and Safari may show its own sheets over it.
+  xcrun simctl openurl "$UDID" http://127.0.0.1:8872/ammy; sleep 12; xcrun simctl io "$UDID" screenshot "$OUT/first.png"
+  record back-dark-old 8871 "go=1&from=420"; record back-dark-new 8872 "go=1&from=420"; record back-dark-new-2 8872 "go=2&from=420"
+  xcrun simctl ui "$UDID" appearance light; sleep 1
+  record back-light-old 8871 "go=2&from=420"; record back-light-new 8872 "go=3&from=420"; record back-light-new-2 8872 "go=4&from=420"
+  grep '"error"' "$LOG"
 elif [ "$PART" = column ]; then
   ui_test column "timeline=http://127.0.0.1:8875/?v=timeline script=http://127.0.0.1:8875/?v=script bare=http://127.0.0.1:8875/?v=script&bare" testColumn
   grep " 8875 " "$LOG"
