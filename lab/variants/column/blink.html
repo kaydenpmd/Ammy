@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Blink</title>
+<!--
+  Which boxes lose their drawing for a moment when they start to fade out.
+  Six kinds of box stay at the window's top, one under the other, with four
+  green squares in each. The squares fade in when the page scrolls down and
+  out at its top. With ?clock they do so every 1.2 s and the page can't scroll.
+-->
+<style>
+  * { touch-action: pan-x pan-y; }
+  body { position: relative; margin: 0; background: #000; color: #555; font: 17px/40px -apple-system, sans-serif; }
+  p { margin: 0 0 0 250px; }
+  #title { position: absolute; top: 60px; height: 34px; width: 1px; }
+  .clock { overflow: hidden; height: 100%; }
+  .clock * { touch-action: none; }
+  .track { position: absolute; z-index: 3; pointer-events: none; }
+  .hold { height: 60px; }
+  .bar { position: absolute; inset: auto 0 0; height: 60px; }
+  /* 1 and 2: the site's box, with and without its blurred band. 6: with a layer of its own for the sticky box. */
+  .tall { inset: -250vh 0 0; will-change: transform; }
+  .tall .hold { position: sticky; top: -110vh; height: calc(110vh + var(--y) + 60px); }
+  .band .bar::before { content: ""; position: absolute; inset: -200px 0 0; z-index: -1; background: #1c1c1ccc; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+  .own .hold { will-change: transform; }
+  /* 3: a sticky box as tall as its bar. */
+  .short { inset: 0; }
+  .short .hold { position: sticky; top: var(--y); }
+  /* 4 and 5: a fixed box as tall as its bar, and one as tall as the site's. */
+  .fixed { inset: 0; }
+  .fixed .hold { position: fixed; top: var(--y); left: 0; right: 0; }
+  .far { inset: 0; }
+  .far .hold { position: fixed; top: -110vh; left: 0; right: 0; height: calc(110vh + var(--y) + 60px); }
+  i {
+    position: absolute; top: 6px; width: 44px; height: 44px; opacity: 0; transform: translateY(10px);
+    background: linear-gradient(135deg, #0a0 50%, #0d0 50%); color: #fff; font: 600 20px/44px -apple-system, sans-serif; text-align: center;
+  }
+  .on i { opacity: 1; transform: none; }
+  /* a: as on the site. b: with layers that stay. c: opacity alone, on a plain curve. d: an animation made in JavaScript. */
+  .a, .b { transition: opacity var(--time) var(--curve), transform var(--time) var(--curve); }
+  .b { will-change: opacity, transform; }
+  .c { transition: opacity .7s cubic-bezier(.3, .1, .3, 1); transform: none; }
+  .a { left: 10px; } .b { left: 62px; } .c { left: 114px; } .d { left: 166px; }
+</style>
+<body>
+<div id="title"></div>
+<p><a href="#title">Top</a></p>
+<script>
+  var root = document.documentElement, clock = /clock/.test(location.search), on = false, made = [];
+  // A spring without a bounce, .7 s long as UiUi has it, drawn over 1.5 times that.
+  var points = [], w = 2 * Math.PI / .7;
+  for (var k = 0; k <= 40; k++) { var t = k / 40 * 1.05; points.push((1 - (1 + w * t) * Math.exp(-w * t)).toFixed(4)); }
+  root.style.setProperty('--curve', 'linear(' + points.join() + ')'); root.style.setProperty('--time', '1.05s');
+  ['tall band', 'tall', 'short', 'fixed', 'far', 'tall own'].forEach(function (kind, row) {
+    var track = document.createElement('div');
+    track.className = 'track ' + kind; track.style.setProperty('--y', row * 60 + 'px');
+    track.innerHTML = '<div class="hold"><div class="bar"><i class="a">a</i><i class="b">b</i><i class="c">c</i><i class="d">d</i></div></div>';
+    document.body.appendChild(track); made.push(track.querySelector('.d'));
+  });
+  for (k = 1; k < 90; k++) { var p = document.createElement('p'); p.textContent = 'Line ' + k; document.body.appendChild(p); }
+  function set(next) {
+    if (next === on) return;
+    on = next; root.classList.toggle('on', on);
+    made.forEach(function (d) {
+      d.animate([{ opacity: on ? 0 : 1, transform: on ? 'translateY(10px)' : 'none' }, { opacity: on ? 1 : 0, transform: on ? 'none' : 'translateY(10px)' }], { duration: 1050, easing: 'linear(' + points.join() + ')', fill: 'both' });
+    });
+  }
+  if (clock) { root.classList.add('clock'); setInterval(function () { set(!on); }, 1200); }
+  else new IntersectionObserver(function (all) { var e = all[all.length - 1]; set(!e.isIntersecting && e.boundingClientRect.top < 0); }).observe(document.getElementById('title'));
+</script>
+</html>
