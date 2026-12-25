@@ -42,7 +42,7 @@ if [ "$PART" = colors ]; then
 elif [ "$PART" = flicks ]; then
   xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/flicks.mp4" >> "$OUT/record.txt" 2>&1 &
   RECORDER=$!
-  ui_test flicks http://127.0.0.1:8872/ammy testFlicks
+  ui_test flicks "base=http://127.0.0.1:8872/ammy?marks still=http://127.0.0.1:8872/ammy?marks&still layers=http://127.0.0.1:8872/ammy?marks&layers" testTrips
   kill -INT "$RECORDER"; wait "$RECORDER"
   grep '"spring"\|"error"' "$LOG"
 elif [ "$PART" = column ]; then

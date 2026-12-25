@@ -22,11 +22,34 @@
       last = now;
     }, 200);
   });
-  // The spring that the bar's title takes each time it comes or goes.
+  // The spring that the bar's title takes each time it comes or goes, with the last places of the page and of the finger.
+  var moves = [], finger = [];
+  function keep(list, e, y) { list.push([Math.round(e.timeStamp * 10) / 10, Math.round(y * 10) / 10]); if (list.length > 6) list.shift(); }
+  addEventListener('scroll', function (e) { keep(moves, e, scrollY); }, { passive: true });
+  addEventListener('touchstart', function (e) { finger = []; keep(finger, e, e.touches[0].clientY); }, { passive: true });
+  addEventListener('touchmove', function (e) { keep(finger, e, e.touches[0].clientY); }, { passive: true });
   new MutationObserver(function (all) {
     var bar = all[0].target;
-    if (bar.className === 'page-bar') say('spring', { time: bar.style.getPropertyValue('--bar-time') });
+    if (bar.className === 'page-bar') say('spring', { time: bar.style.getPropertyValue('--bar-time'), now: Math.round(performance.now()), moves: moves.slice(), finger: finger.slice(), version: location.search });
   }).observe(document, { attributes: true, attributeFilter: ['style'], subtree: true });
+  // At /ammy?marks the bar has three squares that never fade. The green one is beside the bar, the yellow one in it, and the magenta one in it but visible by itself. With &still the bar is never hidden, and with &layers its parts keep layers of their own.
+  if (/[?]marks/.test(location.search)) addEventListener('load', function () {
+    var style = document.createElement('style');
+    style.textContent = '.mark { position: absolute; bottom: 20px; width: 8px; height: 8px; opacity: 1 !important; transition: none !important; transform: none !important; }' +
+      (/&still/.test(location.search) ? '.page-bar { visibility: visible !important; transition: none !important; }' : '') +
+      (/&layers/.test(location.search) ? '.page-bar::before, .page-bar::after, .page-bar > * { will-change: opacity, transform; }' : '');
+    document.head.appendChild(style);
+    var ready = setInterval(function () {
+      var bar = document.querySelector('.page-bar');
+      if (!bar) return;
+      clearInterval(ready);
+      [[bar.parentNode, 4, '#00ff00', 'inherit'], [bar, 16, '#ffff00', 'inherit'], [bar, 28, '#ff00ff', 'visible']].forEach(function (m) {
+        var mark = document.createElement('i');
+        mark.className = 'mark'; mark.style.cssText = 'left:' + m[1] + 'px;background:' + m[2] + ';visibility:' + m[3];
+        m[0].appendChild(mark);
+      });
+    }, 50);
+  });
   var slow = 0;
   function wait() { return slow ? 5600 : 1500; }
   // Opens the first screenshot, holds it on the screen and closes it.

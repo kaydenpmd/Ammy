@@ -448,7 +448,7 @@
       // A title that's out of view beside the window, as in a page that slides
       // in, isn't under the bar.
       var scrolled = seen.pop().boundingClientRect.bottom < 44;
-      if (opened) { root.classList.add('moves'); barSpring(bar, scrolled ? .45 : .7, speed()); }
+      if (opened) { barSpring(bar, scrolled ? .45 : .7, speed()); root.classList.add('moves'); }
       opened = true;
       root.classList.toggle('scrolled', scrolled);
     }, { rootMargin: '-44px 0px 0px 0px' }).observe(shown);
@@ -473,15 +473,19 @@
     bar.style.setProperty('--bar-time', 1.5 * response * (1 - fast / 2) + 's');
   }
   // How fast the page scrolls, in px a second. As UiUi does with a finger's, it
-  // takes a fifth of the last move's speed and the rest from the one before.
+  // takes a fifth of the last move's speed and the rest from the one before, and
+  // starts over with each new scroll, here after .13 s without a move. How long a
+  // scroll's first move took isn't known, so it counts as one frame. Safari can
+  // report the title under the bar before it reports that move.
   function scrollSpeed() {
-    var place = scrollY, time = 0, last = 0, speed = 0;
+    var place = scrollY, time = 0, last, speed = 0;
+    function first() { return 60 * (scrollY - place); }
     addEventListener('scroll', function (e) {
-      var now = 1000 * (scrollY - place) / Math.max(e.timeStamp - time, 1);
-      speed = .2 * now + .8 * last;
-      place = scrollY; time = e.timeStamp; last = now;
+      var passed = Math.max(e.timeStamp - time, 1), rest = passed > 130, move = rest ? first() : 1000 * (scrollY - place) / passed;
+      speed = rest || last === undefined ? move : .2 * move + .8 * last;
+      place = scrollY; time = e.timeStamp; last = rest ? undefined : move;
     }, { passive: true });
-    return function () { return speed; };
+    return function () { return performance.now() - time > 130 ? first() : speed; };
   }
 
   // The button at the end of an app's bar, where the App Store has Get. It's a

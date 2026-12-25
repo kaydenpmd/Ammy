@@ -40,7 +40,8 @@ final class BarTests: XCTestCase {
     }
 
     @MainActor
-    private func open() {
+    private func open(_ address: String? = nil) {
+        let page = address ?? self.page
         for attempt in 1...3 {
             log("open \(page)\(attempt > 1 ? ", again" : "")")
             XCUIDevice.shared.system.open(URL(string: page)!)
@@ -88,6 +89,25 @@ final class BarTests: XCTestCase {
             pull(-150, "2-scrolled")
             pull(-230, "3-further")
             pull(420, "4-top")
+        }
+        log("done")
+    }
+
+    /// Flings each version of the page up under its bar and back to its top, eight times. LAB_PAGE has the versions as name=address, with a space between two.
+    @MainActor
+    func testTrips() {
+        for part in page.split(separator: " ") {
+            let (name, address) = (part.prefix { $0 != "=" }, part.drop { $0 != "=" }.dropFirst())
+            open(String(address))
+            Thread.sleep(forTimeInterval: 1.5)
+            let size = safari.frame.size
+            for trip in 0..<8 {
+                let velocity = XCUIGestureVelocity(rawValue: [1500, 2500, 4000, 6000][trip % 4])
+                drag("\(name) \(trip) up", size.width / 2, size.height * 0.75, by: -240, velocity, hold: 0)
+                if trip == 0 { capture("\(name)-up") }
+                drag("\(name) \(trip) down", size.width / 2, size.height * 0.35, by: 300, velocity, hold: 0)
+                drag("\(name) \(trip) down again", size.width / 2, size.height * 0.35, by: 300, velocity, hold: 0)
+            }
         }
         log("done")
     }
