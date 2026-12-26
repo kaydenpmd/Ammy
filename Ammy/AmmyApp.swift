@@ -884,6 +884,14 @@ struct ContentView: View {
     /// build 208.
     private static let keyboardGap: CGFloat = 10
 
+    /// From the bar's top edge to the buttons while the keyboard is up. iOS
+    /// scrolls the field being edited down to that edge, and the blur starts
+    /// about 30 pt above the buttons (`BlurStart`). With SwiftUI's own 16 pt,
+    /// the lower half of the text being typed was blurred. Measured on an SE
+    /// with iOS 27.2, since the system exposes no value for where its blur
+    /// starts.
+    private static let keyboardTopGap: CGFloat = 32
+
     /// The buttons' widest in a regular-width window, as on an iPad, where the
     /// gaps above would make them 744 pt: iOS's own wide Continue, 326 pt on
     /// the iPad. Measured, since the system exposes no value for it, from
@@ -1369,7 +1377,8 @@ struct ContentView: View {
         // SwiftUI's interface, the value guessed here before Dec 7, 2026.
         .animation(.snappy(duration: 0.4), value: controller.isRunning)
         .animation(.snappy(duration: 0.4), value: isEdited)
-        // The gap above the buttons is SwiftUI's own padding. The gap below them
+        // The gap above the buttons is SwiftUI's own padding, or
+        // `keyboardTopGap` with the keyboard up. The gap below them
         // targets `edgeGap` from the true screen edge on every device.
         // This subtracts whatever `bottomSafeArea` already provides, so
         // the two `bottomSafeArea` terms cancel and the total is pinned
@@ -1380,7 +1389,7 @@ struct ContentView: View {
         // that edge on every phone, and the buttons take their wider span,
         // `keyboardSideGap` from each side. One button or two, the rules are
         // the same.
-        .padding(.top)
+        .padding(.top, keyboardUp ? Self.keyboardTopGap : nil)
         .padding(.bottom, keyboardUp ? Self.keyboardGap : Self.edgeGap - bottomSafeArea)
         .padding(.horizontal, keyboardUp ? Self.keyboardSideGap : Self.sideGap)
     }
