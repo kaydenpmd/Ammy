@@ -1,6 +1,7 @@
+import UIKit
 import XCTest
 
-/// LAB (accessibility-lab, Dec 26, 2026): never merged. Runs Apple's own accessibility audit (performAccessibilityAudit) on every screen of Ammy, Albums and Nuzzle, and keeps a picture and the accessibility tree of each. Every finding goes to audit.tsv, and none fails the test.
+/// LAB (accessibility-lab-2, Dec 26, 2026): never merged. Runs Apple's own accessibility audit (performAccessibilityAudit) on every screen of Ammy, Albums and Nuzzle, and keeps a picture and the accessibility tree of each. Every finding goes to audit.tsv, and none fails the test.
 final class AuditTests: XCTestCase {
     private let environment = ProcessInfo.processInfo.environment
     private var out: URL { environment["LAB_OUT"].map { URL(filePath: $0) } ?? .temporaryDirectory }
@@ -59,13 +60,19 @@ final class AuditTests: XCTestCase {
         }
     }
 
+    /// Scrolls down with a finger that starts above the buttons at the foot of the screen, which take the drags that start on them. At AX5 the first lab's swipes began on Nuzzle's Stop, and its page didn't move.
+    @MainActor
+    private func scroll(_ app: XCUIApplication) {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.14)), withVelocity: .slow, thenHoldForDuration: 0.2)
+    }
+
     /// Audits what's on screen, then the rest of the page, a swipe at a time.
     @MainActor
     private func auditAll(_ app: XCUIApplication, _ screen: String) {
         audit(app, screen)
         var before = XCUIScreen.main.screenshot().pngRepresentation
         for page in 2...7 {
-            app.swipeUp(velocity: .slow)
+            scroll(app)
             Thread.sleep(forTimeInterval: 1.5)
             let after = XCUIScreen.main.screenshot().pngRepresentation
             if after == before { break }
@@ -107,6 +114,7 @@ final class AuditTests: XCTestCase {
 
     @MainActor
     func testScreens() {
+        log("iOS says: more contrast \(UIAccessibility.isDarkerSystemColorsEnabled), less transparency \(UIAccessibility.isReduceTransparencyEnabled), bold text \(UIAccessibility.isBoldTextEnabled), less motion \(UIAccessibility.isReduceMotionEnabled), no color alone \(UIAccessibility.shouldDifferentiateWithoutColor), VoiceOver \(UIAccessibility.isVoiceOverRunning)")
         var app = open([])
         if app.staticTexts["App Analytics"].firstMatch.waitForExistence(timeout: 40) {
             Thread.sleep(forTimeInterval: 3)
@@ -128,10 +136,10 @@ final class AuditTests: XCTestCase {
             Thread.sleep(forTimeInterval: 3)
             auditAll(app, "main-song")
             let history = app.buttons["History"].firstMatch
-            for _ in 0..<5 where !(history.exists && history.isHittable) { app.swipeUp(velocity: .slow) }
+            for _ in 0..<5 where !(history.exists && history.isHittable) { scroll(app) }
             if history.exists { history.tap(); Thread.sleep(forTimeInterval: 2); auditAll(app, "history"); back(app) } else { log("no History") }
             let scan = app.buttons["Scan QR Code"].firstMatch
-            for _ in 0..<5 where !(scan.exists && scan.isHittable) { app.swipeUp(velocity: .slow) }
+            for _ in 0..<5 where !(scan.exists && scan.isHittable) { scroll(app) }
             if scan.exists, scan.isHittable { scan.tap(); answerSystem(wait: 4); Thread.sleep(forTimeInterval: 1); audit(app, "scanner") } else { log("no Scan QR Code") }
         case "Albums":
             app = open(["-ShareLog", "NO"])
@@ -160,7 +168,7 @@ final class AuditTests: XCTestCase {
             Thread.sleep(forTimeInterval: 2)
             auditAll(app, "main")
             let page = app.buttons["Log"].firstMatch
-            for _ in 0..<7 where !(page.exists && page.isHittable) { app.swipeUp(velocity: .slow) }
+            for _ in 0..<7 where !(page.exists && page.isHittable) { scroll(app) }
             if page.exists { page.tap(); Thread.sleep(forTimeInterval: 2); audit(app, "log"); back(app) } else { log("no Log") }
         }
         app.terminate()

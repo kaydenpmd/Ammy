@@ -1,13 +1,13 @@
 name: Accessibility lab
 
-# LAB (accessibility-lab, Dec 26, 2026): never merged. It runs only on the accessibility-lab branch and releases nothing. It runs Apple's accessibility audit on every screen of Ammy, Albums and Nuzzle, for the Accessibility section of each app's page on apps.kaydenpmd.net. The apps are simulator builds made in Ubuntu on the owner's PC.
+# LAB (accessibility-lab-2, Dec 26, 2026): never merged. It runs only on the accessibility-lab-2 branch and releases nothing. The second run, with the first one's fixes. It runs Apple's accessibility audit on every screen of Ammy, Albums and Nuzzle, for the Accessibility section of each app's page on apps.kaydenpmd.net. The apps are simulator builds made in Ubuntu on the owner's PC.
 
 on:
   push:
-    branches: [accessibility-lab]
+    branches: [accessibility-lab-2]
 
 concurrency:
-  group: accessibility-lab
+  group: accessibility-lab-2
   cancel-in-progress: true
 
 jobs:
@@ -22,7 +22,7 @@ jobs:
           - { tag: ipad, pattern: 'iPad Pro 11-inch \(M\d+\)', app: Ammy }
           - { tag: ipad, pattern: 'iPad Pro 11-inch \(M\d+\)', app: Albums }
     runs-on: xcode-27
-    timeout-minutes: 50
+    timeout-minutes: 60
     env:
       HOST: issun-pc.example-tailnet.ts.net
       SONG: "6812477308"
