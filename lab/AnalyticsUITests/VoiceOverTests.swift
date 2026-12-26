@@ -53,5 +53,18 @@ final class VoiceOverTests: XCTestCase {
         Thread.sleep(forTimeInterval: 15)
         walk(app, "main", steps: 22)
         app.terminate()
+        guard appName == "Albums" else { return }
+        // A double tap anywhere presses what VoiceOver's cursor is on. Add Album is the bar's second button.
+        app.launch()
+        Thread.sleep(forTimeInterval: 6)
+        for step in 1...3 {
+            if app.textFields.firstMatch.exists { break }
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.3)).press(forDuration: 0.01, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.3)), withVelocity: .fast, thenHoldForDuration: 0)
+            Thread.sleep(forTimeInterval: 1)
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).doubleTap()
+            Thread.sleep(forTimeInterval: 2.5)
+            log("after \(step) swipes and a double tap the sheet is open: \(app.textFields.firstMatch.exists)")
+        }
+        walk(app, "add-album", steps: 7)
     }
 }
