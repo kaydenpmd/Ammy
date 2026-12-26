@@ -39,6 +39,15 @@ final class AnalyticsTests: XCTestCase {
         return alert.waitForExistence(timeout: wait) ? alert : nil
     }
 
+    @MainActor
+    private func allow(_ question: XCUIElement) {
+        for label in ["Allow", "OK", "Allow Full Access"] where question.buttons[label].firstMatch.exists {
+            question.buttons[label].firstMatch.tap()
+            log("answered iOS with \(label)")
+            return
+        }
+    }
+
     /// Waits for the page, photographs it once its icon is drawn, and logs where its parts are.
     @MainActor
     @discardableResult
@@ -77,7 +86,10 @@ final class AnalyticsTests: XCTestCase {
         guard apps.exists, apps.isHittable else { capture(settings, "no-apps"); XCTFail("no Apps row"); return nil }
         apps.tap()
         let row = labeled(appName)
-        guard row.waitForExistence(timeout: 8) else { capture(settings, "no-row"); XCTFail("no \(appName) row"); return nil }
+        _ = row.waitForExistence(timeout: 5)
+        // The list makes its rows as it scrolls. Nuzzle's is far down.
+        for _ in 0..<8 where !(row.exists && row.isHittable && row.frame.maxY < settings.frame.maxY - 90) { settings.swipeUp(velocity: 700) }
+        guard row.exists else { capture(settings, "no-row"); XCTFail("no \(appName) row"); return nil }
         row.tap()
         let toggle = settings.switches["Share App Analytics"].firstMatch
         guard toggle.waitForExistence(timeout: 8) else { capture(settings, "no-switch"); XCTFail("no Share App Analytics"); return nil }
@@ -104,7 +116,7 @@ final class AnalyticsTests: XCTestCase {
         if let question = systemQuestion(wait: 4) {
             log("iOS asks after the page: \(question.label)")
             capture(nil, "after-question")
-            for label in ["Allow", "OK", "Allow Full Access"] where question.buttons[label].exists { question.buttons[label].tap(); break }
+            allow(question)
         } else {
             log("iOS asks nothing after the page")
         }
@@ -138,7 +150,7 @@ final class AnalyticsTests: XCTestCase {
         app.launch()
         guard photographPage(app, "page-2") else { return }
         app.buttons["Don’t Share"].firstMatch.tap()
-        if let question = systemQuestion(wait: 3) { for label in ["Allow", "OK"] where question.buttons[label].exists { question.buttons[label].tap(); break } }
+        if let question = systemQuestion(wait: 3) { allow(question) }
         Thread.sleep(forTimeInterval: 1)
         app.terminate()
         app.launch()
@@ -154,7 +166,8 @@ final class AnalyticsTests: XCTestCase {
         app.launch()
         guard photographPage(app, "page") else { return }
         if environment["LAB_SCROLL"] == "1" {
-            app.swipeUp()
+            // From the text, because a drag that starts on the buttons doesn't scroll the page.
+            for _ in 0..<3 { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))) }
             Thread.sleep(forTimeInterval: 1)
             capture(app, "page-scrolled")
         }
