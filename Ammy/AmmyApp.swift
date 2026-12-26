@@ -643,7 +643,9 @@ private struct NowPlayingRow: View {
                 MarqueeLine(
                     text: Text(subtitle)
                         .font(.body)
-                        .foregroundStyle(.secondary),
+                        // In a list's rows `.secondary` ignores Increase
+                        // Contrast, and this follows it.
+                        .foregroundStyle(Color.secondary),
                     since: linesSince,
                     loopTravel: loopTravel)
             }
@@ -755,7 +757,7 @@ private struct MediaAccessPrompt: View {
                     .font(.headline)
                 Text(detail)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.secondary)
             }
 
             switch monitor.access {
@@ -1344,6 +1346,7 @@ struct ContentView: View {
                             // changes never interpolate, so this fades
                             // the text while the pill morphs underneath.
                             .contentTransition(.opacity)
+                            .prominentWords()
                     }
                     .buttonStyle(.glassProminent)
                     .glassEffectID("primary", in: glass)
