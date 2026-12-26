@@ -930,6 +930,11 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             form
+                // Rows blur and fade as they pass behind the buttons, as text
+                // does behind the wide button of iOS's own welcome pages. iOS
+                // 27's automatic style draws a strip there instead, with a line
+                // along its top (the blur lab, run 51877122053, iOS 27.2).
+                .scrollEdgeEffectStyle(.soft, for: .bottom)
                 // The page's own copy of the bar, for its slides to History
                 // and back: it goes with the page and under History, as the
                 // bar did when it was the Form's. Fading the stack's bar
@@ -968,13 +973,13 @@ struct ContentView: View {
         // safeAreaBar, not safeAreaInset. Both reserve the space, which
         // is what keeps the last row scrollable clear of the button
         // instead of permanently covered, as an overlay would. But the bar
-        // also applies the scroll edge effect, so content blurs out as it
-        // passes underneath. That is the whole reason no background is set
-        // here. A hard fill would be doing badly what the system already
-        // does properly, and it is what made the first attempt look stuck
-        // on rather than floating. On the stack, the space it reserves
-        // doesn't reach the Form, so the page is given it again: BarRoom,
-        // above.
+        // also applies the scroll edge effect, in the soft style the Form
+        // asks for above, so content blurs out as it passes underneath. That
+        // is the whole reason no background is set here. A hard fill would be
+        // doing badly what the system already does properly, and it is what
+        // made the first attempt look stuck on rather than floating. On the
+        // stack, the space it reserves doesn't reach the Form, so the page is
+        // given it again: BarRoom, above.
         //
         // Start/Stop is here because it is the only control on this
         // screen anyone touches twice, and the only one that used to
