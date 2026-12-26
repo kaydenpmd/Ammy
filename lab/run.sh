@@ -1,6 +1,6 @@
 #!/bin/bash
 # LAB (accessibility-lab-2, Dec 26, 2026): never merged. Usage: run.sh TAG "DEVICE NAME PATTERN" RUNTIME APP
-# The fourth run. It audits every screen at the usual text size, first without Increase Contrast and then with it.
+# The fifth run. It looks at Albums with the Paste button of light mode, first at the usual settings, then with Increase Contrast, and last with every setting on.
 set -uo pipefail
 TAG=$1; PATTERN=$2; RUNTIME=$3; APP=$4
 OUT="$PWD/out"; mkdir -p "$OUT"
@@ -26,7 +26,7 @@ one() { # TEST SUFFIX
   grep -E "Test Case.*(passed|failed)|error:" "$OUT/xcodebuild-${1%%/*}$2.log" | tail -4
 }
 AX3=accessibility-extra-large; AX5=accessibility-extra-extra-extra-large
-RUNS=("dark large usual" "light large usual" "dark large ic" "light large ic")
+RUNS=("dark large usual" "dark large ic" "light large ic" "dark large help")
 HELPED=
 for RUN in "${RUNS[@]}"; do
   set -- $RUN; NAME="-$1-$3"
