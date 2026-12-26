@@ -13,7 +13,13 @@ concurrency:
 jobs:
   voiceover:
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { tag: ammy-nuzzle, apps: Ammy Nuzzle AmmyReleased }
+          - { tag: albums, apps: Albums }
     env:
       HOST: issun-pc.example-tailnet.ts.net
       SONG: "6812477308"
@@ -33,7 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p apps out
-          for APP in Ammy AmmyReleased Albums Nuzzle; do ditto -x -k "lab/apps/$APP.ipa" "unpacked/$APP"; mv "unpacked/$APP"/Payload/*.app "apps/$APP.app"; done; ls apps
+          for APP in ${{ matrix.apps }}; do ditto -x -k "lab/apps/$APP.ipa" "unpacked/$APP"; mv "unpacked/$APP"/Payload/*.app "apps/$APP.app"; done; ls apps
       - name: Start Ammy's receiver
         run: |
           set -euo pipefail
@@ -56,9 +62,9 @@ jobs:
           rs = [r for r in json.load(sys.stdin)["runtimes"] if r["platform"] == "iOS" and r["isAvailable"] and r["version"].startswith("27.") and re.search(r"\.iOS-\d+-\d+$", r["identifier"])]
           rs.sort(key=lambda r: [int(p) for p in r["version"].split(".") if p.isdigit()])
           print(rs[-1]["identifier"])' > runtime.txt
-          bash lab/run.sh "$(cat runtime.txt)"
+          bash lab/run.sh "$(cat runtime.txt)" "${{ matrix.apps }}"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: voiceover
+          name: voiceover-${{ matrix.tag }}
           path: out

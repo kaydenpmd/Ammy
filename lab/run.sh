@@ -1,8 +1,8 @@
 #!/bin/bash
-# LAB (accessibility-voiceover-lab, Dec 26, 2026): never merged. Usage: run.sh RUNTIME
-# Walks through Ammy, Albums and Nuzzle with VoiceOver on one simulated iPhone SE.
+# LAB (accessibility-voiceover-lab, Dec 26, 2026): never merged. Usage: run.sh RUNTIME "APP APP ..."
+# Walks through the apps with VoiceOver on one simulated iPhone SE.
 set -uo pipefail
-RUNTIME=$1
+RUNTIME=$1; APPS=$2
 OUT="$PWD/out"; mkdir -p "$OUT"
 limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
 UDID=$(xcrun simctl create "VoiceOver" "com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation" "$RUNTIME")
@@ -11,19 +11,20 @@ limit 60 xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wi
 limit 60 xcrun simctl ui "$UDID" appearance dark
 # The setting's name is from VoiceOver's own log.
 limit 60 xcrun simctl spawn "$UDID" defaults write com.apple.VoiceOverTouch VoiceOverCaptionPanelEnabled -bool true
-{ echo "runtime: $RUNTIME"; xcodebuild -version; for APP in Ammy AmmyReleased Albums Nuzzle; do plutil -p "apps/$APP.app/Info.plist" | grep -E "GitCommit|CFBundleShortVersionString"; done; } | tee "$OUT/device.txt"
+{ echo "runtime: $RUNTIME"; xcodebuild -version; for APP in $APPS; do plutil -p "apps/$APP.app/Info.plist" | grep -E "GitCommit|CFBundleShortVersionString"; done; } | tee "$OUT/device.txt"
 [ -f certs/ca.pem ] && limit 60 xcrun simctl keychain "$UDID" add-root-cert certs/ca.pem
-xcrun simctl spawn "$UDID" log stream --level debug --predicate 'process CONTAINS "VoiceOver"' > "$OUT/voiceover-stream.txt" 2>&1 &
-STREAM=$!
-for TAG in Nuzzle Ammy AmmyReleased Albums; do
-  APP=${TAG%Released}
-  limit 60 xcrun simctl uninstall "$UDID" "com.local.$(echo "$APP" | tr '[:upper:]' '[:lower:]')" 2>/dev/null
+for TAG in $APPS; do
+  APP=${TAG%Released}; BUNDLE="com.local.$(echo "$APP" | tr '[:upper:]' '[:lower:]')"
+  limit 60 xcrun simctl uninstall "$UDID" "$BUNDLE" 2>/dev/null
   limit 90 xcrun simctl install "$UDID" "apps/$TAG.app"
   [ "$APP" = Ammy ] && limit 60 xcrun simctl privacy "$UDID" grant media-library com.local.ammy
-  TEST_RUNNER_LAB_OUT="$OUT" TEST_RUNNER_LAB_APP="$APP" TEST_RUNNER_LAB_TAG="$TAG" TEST_RUNNER_LAB_HOST="$HOST" TEST_RUNNER_LAB_SONG="$SONG" TEST_RUNNER_LAB_ALBUMS="$ALBUMS" limit 900 xcodebuild test-without-building \
+  TEST_RUNNER_LAB_OUT="$OUT" TEST_RUNNER_LAB_APP="$APP" TEST_RUNNER_LAB_TAG="$TAG" TEST_RUNNER_LAB_HOST="$HOST" TEST_RUNNER_LAB_SONG="$SONG" TEST_RUNNER_LAB_ALBUMS="$ALBUMS" limit 1200 xcodebuild test-without-building \
     -project lab/AnalyticsLab.xcodeproj -scheme Host -destination "id=$UDID" -derivedDataPath lab/dd -parallel-testing-enabled NO \
     -only-testing:AnalyticsUITests/VoiceOverTests/testWalk CODE_SIGNING_ALLOWED=NO > "$OUT/xcodebuild-$TAG.log" 2>&1 || echo "$TAG: xcodebuild exited $?"
   grep -E "Test Case.*(passed|failed)|error:" "$OUT/xcodebuild-$TAG.log" | tail -4
+  limit 60 xcrun simctl spawn "$UDID" launchctl list | grep -iE "voice|accessib" > "$OUT/processes-$TAG.txt"
+  # The app's own log says what each press did.
+  { limit 60 xcrun simctl get_app_container "$UDID" "$BUNDLE" data; limit 60 xcrun simctl get_app_container "$UDID" "$BUNDLE" groups | cut -f2; } 2>/dev/null | while read -r FOLDER; do
+    [ -d "$FOLDER" ] && find "$FOLDER" -name "*.log" -size +0 -exec cat {} + ; done > "$OUT/app-$TAG.log"
+  cat "$OUT/voiceover-$TAG.txt"; echo
 done
-kill $STREAM
-cat "$OUT"/voiceover-{Nuzzle,Ammy,AmmyReleased,Albums}.txt
