@@ -86,8 +86,8 @@ final class AnalyticsTests: XCTestCase {
         guard apps.exists, apps.isHittable else { capture(settings, "no-apps"); XCTFail("no Apps row"); return nil }
         apps.tap()
         let row = labeled(appName)
-        _ = row.waitForExistence(timeout: 5)
-        // The list makes its rows as it scrolls. Nuzzle's is far down.
+        // The list can stay empty for a quarter of a minute on a busy Mac, and makes its rows as it scrolls. Nuzzle's is far down.
+        log("the list of apps came: \(labeled("Calendar").waitForExistence(timeout: 90))")
         for _ in 0..<8 where !(row.exists && row.isHittable && row.frame.maxY < settings.frame.maxY - 90) { settings.swipeUp(velocity: 700) }
         guard row.exists else { capture(settings, "no-row"); XCTFail("no \(appName) row"); return nil }
         row.tap()

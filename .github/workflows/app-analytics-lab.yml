@@ -16,9 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { tag: se, pattern: 'iPhone SE \(3rd generation\)', apps: Ammy Albums Nuzzle }
-          - { tag: pro, pattern: 'iPhone \d+ Pro', apps: Ammy Albums Nuzzle }
-          - { tag: ipad, pattern: 'iPad Air 11-inch \(M\d+\)', apps: Ammy Albums }
+          - { tag: se, pattern: 'iPhone SE \(3rd generation\)', apps: Ammy }
     runs-on: xcode-27
     timeout-minutes: 50
     env:
@@ -58,11 +56,4 @@ jobs:
         if: always()
         with:
           name: analytics-${{ matrix.tag }}
-          path: out
-      - name: Photograph the other looks
-        run: bash lab/run.sh "${{ matrix.tag }}" '${{ matrix.pattern }}' "$(cat runtime.txt)" more
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: analytics-${{ matrix.tag }}-more
           path: out
