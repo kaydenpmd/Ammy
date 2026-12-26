@@ -1671,3 +1671,34 @@ At about 9:09 PM the owner sent a picture of 2026.12.25-dev on their iPhone SE: 
 At 12:04 AM the owner sent two pictures of 2026.12.25.2-dev from their iPhone SE with iOS 27.3, one with Start and one with Stop, and wrote, "i like it". The rows and the buttons in them match the simulator's pictures but for 1 px in height. The design library's `apple/ios-bottom-bar-widths/NOTES.md` has the comparison.
 
 Run 51905302971 of the Listing pictures took the five iPhone pictures again from 7c9fd30 with iOS 27.2. The site shows the five since 12:43 AM. On the iPhone SE the Version row is blurred under Stop. The four iPad pictures stay as they were, because no row comes near the buttons there.
+
+## Dec 26, 2026: App Analytics, with the owner's words and the switch in Settings
+
+After midnight the owner went through the wording of the page that asks about log sharing. They had pointed at Apple's own page a day before ("claude apple HAS a screen for their version of this"), and wrote, in this order:
+
+- "match apple's more closely"
+- "keep the title as "App Analytics""
+- "let's do "help kayden improve ammy ... with him""
+- "Help Kayden improve Ammy by choosing to share app activity and errors with him. You can change your decision later in Settings." and "so i also want to move the switch (what should we label it now?) to ammy's page in ios settings (apply to my other ios apps ofc)"
+- "yes, with my newest wording and decisions", to building it into Ammy, Albums and Nuzzle for iPhone
+- "and yeah word the switch itself and the other stuff around it how you recommended", which is "Share App Analytics" with the gray line "Help Kayden improve Ammy by sharing app activity and errors with him." under it
+- "i don't want the blue link with more info yet"
+
+The words Claude had written for the page behind Apple's link are kept in `logs/NOTES.md` of kaydenpmd/apps.
+
+**The branch.** `app-analytics` is main at ff012ec with the work of `log-sharing` in one commit (ff419b0), the new page and the new switch included. `log-sharing` stays as it was at 84697ef.
+
+- **The page** is `AppAnalyticsPage.swift`, new, and `LogSharing.swift` has no screen in it any more. It copies App Analytics from the iPhone's setup: the icon, the title and the gray text in Title 2, 38 pt from the sides, and two buttons 10 pt apart where Ammy's own bar is. The icon draws itself after the page has arrived, as Apple's does, with SF Symbols' Draw On.
+- **The page has iOS's own sizes since 12a8da1.** The first version took them from a video of an iPhone 18 Pro's setup. In the first lab its icon was 85 pt wide where the real one is 80, too heavy and one flat blue. On the iPhone SE it sat 8 pt too low and the text 17 pt, and Don't Share had a blue glow from the button above it. iOS makes such pages from a private class of its own, so a small app on the branch `apple-page-lab` showed that class in simulators and wrote down its sizes (runs 51918063577 and 51921642458). The class is only in that lab, never in Ammy. The table is in the design library, `apple/ios-setup-analytics/NOTES.md`.
+- **The switch** left Ammy's last section for `Settings.bundle`, Ammy's page in the Settings app. Version stays where it was. Because the Settings app changes the answer while Ammy isn't on the screen, `sendIfDue` puts the outbox in step first, each time.
+- **iOS's own question waits** (955e937). On a new install Ammy asked for access to Apple Music as soon as it opened, and iOS's alert would have come up over the page. `LogSharing.answered` holds it until the answer. No lab had shown that, because the labs gave the access first.
+
+**Seen in simulators.** The branch `app-analytics-lab` put the builds that the owner's PC had made on an iPhone SE, an iPhone 18 Pro and an iPad Air 11-inch with iOS 27.2: run 51914681411 with the page's first version, run 51924461146 with the new one, and run 51927700389 for Ammy's page in the Settings app. logs.kaydenpmd.net led nowhere there, so nothing was sent.
+
+- The page came first, with nothing of iOS's over it. iOS asked about Apple Music after Share with Kayden.
+- The switch was on after Share with Kayden. Turning it off deleted the outbox, turning it on started a new one, and the page didn't come again.
+- Beside iOS's own page with the same words, the icon's top is within 1 pt and the title and the text are 2 pt higher, because the setup's icon has a place 80 pt high and the class's 82. The buttons are 50.5 pt high where iOS's are 52, as Ammy's own bar is.
+- Light mode is right on all three devices. At the second accessibility text size the text scrolls behind the buttons, and its last line ends above them.
+- Run 51924461146 has no picture of Ammy's page in Settings, because the list of apps there was still empty when the test looked. The test waits for the list now.
+
+Claude sent the owner the pictures at 3:12 AM and asked whether to put logs.kaydenpmd.net online and release Ammy with the page. Nothing is released before their answer.
