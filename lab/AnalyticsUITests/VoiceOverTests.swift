@@ -6,6 +6,9 @@ final class VoiceOverTests: XCTestCase {
     private let environment = ProcessInfo.processInfo.environment
     private var out: URL { environment["LAB_OUT"].map { URL(filePath: $0) } ?? .temporaryDirectory }
     private var appName: String { environment["LAB_APP"] ?? "Ammy" }
+    /// What the files' names start with, such as AmmyReleased for the version that people have.
+    private var tag: String { environment["LAB_TAG"] ?? appName }
+    private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
     private var lines: [String] = []
 
     override func setUp() { continueAfterFailure = true }
@@ -13,14 +16,14 @@ final class VoiceOverTests: XCTestCase {
     private func log(_ line: String) {
         print("[voiceover] \(line)")
         lines.append(Date.now.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true)) + " " + line)
-        try? lines.joined(separator: "\n").write(to: out.appending(path: "voiceover-\(appName).txt"), atomically: true, encoding: .utf8)
+        try? lines.joined(separator: "\n").write(to: out.appending(path: "voiceover-\(tag).txt"), atomically: true, encoding: .utf8)
     }
 
     @MainActor
     @discardableResult
     private func picture(_ name: String) -> Data {
         let png = XCUIScreen.main.screenshot().pngRepresentation
-        try? png.write(to: out.appending(path: "\(appName)-\(name).png"))
+        try? png.write(to: out.appending(path: "\(tag)-\(name).png"))
         return png
     }
 
@@ -31,7 +34,22 @@ final class VoiceOverTests: XCTestCase {
         app.launchArguments = arguments
         app.launch()
         Thread.sleep(forTimeInterval: wait)
+        answerSystem()
         return app
+    }
+
+    /// iOS's questions, such as the one about notifications, cover the app until they're answered.
+    @MainActor
+    private func answerSystem() {
+        for _ in 0..<3 {
+            let allow = springboard.alerts.firstMatch.buttons["Allow"].firstMatch
+            guard allow.waitForExistence(timeout: 2) else { return }
+            log("iOS asks: \(springboard.alerts.firstMatch.label)")
+            allow.tap()
+            Thread.sleep(forTimeInterval: 1)
+            if allow.exists { allow.doubleTap() }
+            Thread.sleep(forTimeInterval: 2)
+        }
     }
 
     @MainActor
@@ -60,7 +78,7 @@ final class VoiceOverTests: XCTestCase {
 
     @MainActor
     private func walk(_ app: XCUIApplication, _ screen: String, steps: Int) {
-        try? app.debugDescription.write(to: out.appending(path: "\(appName)-\(screen)__tree.txt"), atomically: true, encoding: .utf8)
+        try? app.debugDescription.write(to: out.appending(path: "\(tag)-\(screen)__tree.txt"), atomically: true, encoding: .utf8)
         var last = picture("\(screen)-00")
         for step in 1...steps {
             key(.rightArrow, in: app)
@@ -80,21 +98,23 @@ final class VoiceOverTests: XCTestCase {
         return true
     }
 
-    /// Presses the element that has the cursor, as a double tap does.
+    /// Presses the element that has the cursor with a double tap. The space bar with Control and Option scrolls the page here.
     @MainActor
     private func activate(_ element: XCUIElement, _ name: String, in app: XCUIApplication) {
         guard select(element, name) else { return }
         picture("use-\(name)-1")
-        key(.space, in: app)
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).doubleTap()
+        Thread.sleep(forTimeInterval: 2)
         picture("use-\(name)-2")
-        log("activated \(name)")
+        log("pressed \(name)")
     }
 
     @MainActor
     func testWalk() {
         guard startVoiceOver() else { log("VoiceOver has no cursor"); return }
-        switch appName {
+        switch tag {
         case "Ammy": ammy()
+        case "AmmyReleased": released()
         case "Nuzzle": nuzzle()
         default: albums()
         }
@@ -120,11 +140,16 @@ final class VoiceOverTests: XCTestCase {
         walk(app, "editing", steps: 8)
     }
 
+    /// The version that people have, for the invisible period beside the buttons.
+    @MainActor
+    private func released() {
+        walk(open([], wait: 6), "analytics", steps: 7)
+        walk(open(["-relay_endpoint", "https://\(environment["LAB_HOST"] ?? "")/now-playing", "-demoStoreID", environment["LAB_SONG"] ?? "", "-ShareLog", "NO"], wait: 12), "main", steps: 14)
+    }
+
     @MainActor
     private func nuzzle() {
-        walk(open([], wait: 6), "analytics", steps: 6)
         let app = open(["-demo", "-ShareLog", "NO"], wait: 8)
-        walk(app, "main", steps: 18)
         let slider = app.sliders.firstMatch
         if select(slider, "the slider") {
             picture("use-slider-0")

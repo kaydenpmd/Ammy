@@ -33,7 +33,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p apps out
-          for APP in Ammy Albums Nuzzle; do ditto -x -k "lab/apps/$APP.ipa" "unpacked/$APP"; mv "unpacked/$APP"/Payload/*.app "apps/$APP.app"; done; ls apps
+          for APP in Ammy AmmyReleased Albums Nuzzle; do ditto -x -k "lab/apps/$APP.ipa" "unpacked/$APP"; mv "unpacked/$APP"/Payload/*.app "apps/$APP.app"; done; ls apps
       - name: Start Ammy's receiver
         run: |
           set -euo pipefail
