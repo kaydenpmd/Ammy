@@ -1,6 +1,6 @@
 name: Accessibility parts lab
 
-# LAB (accessibility-parts-lab, Dec 26, 2026): never merged. It runs only on the accessibility-parts-lab branch and releases nothing. Its second run looks at what iOS's own setup page, its grays and its main buttons do with Increase Contrast on, and at the ways a test can move VoiceOver's cursor.
+# LAB (accessibility-parts-lab, Dec 26, 2026): never merged. It runs only on the accessibility-parts-lab branch and releases nothing. Its fourth run looks at the ways to color iOS's Paste button, and photographs Nuzzle in dark mode with Increase Contrast on.
 
 on:
   push:
@@ -25,6 +25,13 @@ jobs:
         run: bash .github/select-xcode.sh 27
       - name: Install XcodeGen
         run: brew install xcodegen
+      # No lab may send a log to logs.kaydenpmd.net, so the name leads nowhere here.
+      - name: Keep the logs on this Mac
+        run: |
+          echo "127.0.0.1 logs.kaydenpmd.net" | sudo tee -a /etc/hosts
+          sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+      - name: Unpack Nuzzle
+        run: mkdir -p apps && ditto -x -k lab/apps/Nuzzle.ipa unpacked && mv unpacked/Payload/*.app apps/Nuzzle.app && ls apps
       - name: Build
         run: |
           set -euo pipefail

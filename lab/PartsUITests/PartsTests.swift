@@ -46,6 +46,14 @@ final class PartsTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testPaste() {
+        let app = open(["-page", "paste"])
+        picture("paste")
+        try? app.debugDescription.write(to: out.appending(path: "paste" + suffix + "__tree.txt"), atomically: true, encoding: .utf8)
+        log("paste: contrast \(UIAccessibility.isDarkerSystemColorsEnabled)")
+    }
+
     /// VoiceOver and its caption panel are on since the simulator started. Each way gets the page anew, and four moves.
     @MainActor
     func testVoiceOver() {

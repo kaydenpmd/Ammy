@@ -17,6 +17,8 @@ struct HostApp: App {
                     DotsPage()
                 } else if page == "styles" {
                     StylesPage()
+                } else if page == "paste" {
+                    PastePage()
                 } else {
                     ApplePage(kind: page).ignoresSafeArea()
                 }
