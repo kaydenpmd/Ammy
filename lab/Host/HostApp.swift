@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// LAB (apple-page-lab, Dec 26, 2026): never merged. Started with -page apple, apple-pushed, apple-drawn, ours or ours-pushed. It shows the page iOS's own setup is made of (OnBoardingKit's OBWelcomeController), alone or as the second page of a navigation stack, or Ammy's App Analytics page, all with the same words. Then it writes every view's place to Documents.
+/// LAB (accessibility-parts-lab, from apple-page-lab, Dec 26, 2026): never merged. Started with -page apple, apple-pushed, apple-drawn, ours or ours-pushed. It shows the page iOS's own setup is made of (OnBoardingKit's OBWelcomeController), alone or as the second page of a navigation stack, or Ammy's App Analytics page, all with the same words. Then it writes every view's place to Documents.
 @main
 struct HostApp: App {
     private let page = UserDefaults.standard.string(forKey: "page") ?? "ours"
@@ -11,6 +11,8 @@ struct HostApp: App {
             Group {
                 if page == "ours" {
                     AppAnalyticsPage { _ in }
+                } else if page == "dots" {
+                    DotsPage()
                 } else {
                     ApplePage(kind: page).ignoresSafeArea()
                 }

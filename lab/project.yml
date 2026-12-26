@@ -1,6 +1,6 @@
 name: ApplePageLab
 
-# LAB (apple-page-lab, Dec 26, 2026): never merged. Host shows iOS's own setup page beside Ammy's App Analytics page, to measure the first.
+# LAB (accessibility-parts-lab, Dec 26, 2026): never merged. Host shows iOS's own setup page beside Ammy's App Analytics page, to measure the first.
 
 options:
   bundleIdPrefix: com.local
@@ -30,4 +30,22 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.local.applepagehost
         SWIFT_VERSION: "5.0"
         GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1,2"
+    scheme:
+      testTargets:
+        - PartsUITests
+
+  PartsUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: PartsUITests
+    dependencies:
+      - target: Host
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.applepagehost.uitests
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Host
         TARGETED_DEVICE_FAMILY: "1,2"

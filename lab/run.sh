@@ -1,40 +1,25 @@
 #!/bin/bash
-# LAB (apple-page-lab, Dec 26, 2026): never merged. Usage: run.sh TAG "DEVICE NAME PATTERN" RUNTIME APP
+# LAB (accessibility-parts-lab, Dec 26, 2026): never merged. Usage: run.sh TAG "DEVICE NAME PATTERN" RUNTIME
 set -uo pipefail
-TAG=$1; PATTERN=$2; RUNTIME=$3; APP=$4; ID=com.local.applepagehost
-OUT="$PWD/out/$TAG"; mkdir -p "$OUT"
-# One command that never comes back held the first run up for 20 minutes.
-xc() { perl -e 'alarm shift; exec @ARGV' 90 xcrun simctl "$@"; local R=$?; [ $R = 0 ] || echo "$(date +%T) exit $R: simctl $*" | tee -a "$OUT/problems.txt"; return $R; }
+TAG=$1; PATTERN=$2; RUNTIME=$3; OUT="$PWD/out"; mkdir -p "$OUT"
+limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+# Is VoiceOver itself in the simulator's iOS?
+ROOT=$(xcrun simctl list runtimes -j | R="$RUNTIME" python3 -c 'import json, os, sys; print([r.get("runtimeRoot", "") for r in json.load(sys.stdin)["runtimes"] if r["identifier"] == os.environ["R"]][0])')
+{ echo "root $ROOT"; ls "$ROOT/System/Library/CoreServices" | grep -iE "voice|access|assist"; ls "$ROOT/usr/libexec" "$ROOT/usr/sbin" 2>/dev/null | grep -iE "voice|vot|access"; } > "$OUT/voiceover.txt" 2>&1
 TYPE=$(xcrun simctl list devicetypes -j | PATTERN="$PATTERN" python3 -c '
 import json, os, re, sys
 ts = [t for t in json.load(sys.stdin)["devicetypes"] if re.fullmatch(os.environ["PATTERN"], t["name"])]
 ts.sort(key=lambda t: [int(n) for n in re.findall(r"\d+", t["name"])], reverse=True)
 print(ts[0]["identifier"])')
-UDID=$(xcrun simctl create "Apple page $TAG" "$TYPE" "$RUNTIME")
-xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b > /dev/null
+UDID=$(xcrun simctl create "Parts $TAG" "$TYPE" "$RUNTIME"); xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b > /dev/null
 echo "$TYPE $RUNTIME" > "$OUT/device.txt"
-xc ui "$UDID" appearance dark
-xc status_bar "$UDID" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --operatorName "" --batteryState discharging --batteryLevel 100
-xc install "$UDID" "$APP"
-xc launch "$UDID" $ID -page ours > /dev/null; sleep 6; xc terminate "$UDID" $ID
-for LOOK in dark light; do
-  xc ui "$UDID" appearance $LOOK
-  for PAGE in ours apple apple-pushed; do
-    xc launch "$UDID" $ID -page $PAGE > /dev/null
-    sleep 5
-    xc io "$UDID" screenshot "$OUT/$PAGE-$LOOK.png" 2>/dev/null
-    D=$(xc get_app_container "$UDID" $ID data); cp "$D/Documents/views-$PAGE.txt" "$OUT/views-$PAGE-$LOOK.txt"
-    xc terminate "$UDID" $ID
-  done
-done
-# How the icon arrives on each page, twice, because the first time is slower.
-xc ui "$UDID" appearance dark
-if [ "$TAG" != ipad ]; then
-  for TIME in 1 2; do for PAGE in apple-drawn ours-pushed; do
-    xcrun simctl io "$UDID" recordVideo --codec h264 --force "$OUT/$PAGE-$TIME.mov" > /dev/null 2>&1 & REC=$!
-    sleep 2; xc launch "$UDID" $ID -page $PAGE > /dev/null; sleep 8; kill -INT $REC
-    for i in $(seq 1 20); do kill -0 $REC 2>/dev/null || break; sleep 1; done; kill -9 $REC 2>/dev/null
-    xc terminate "$UDID" $ID
-  done; done
-fi
-xc shutdown "$UDID"; ls "$OUT"
+limit 60 xcrun simctl ui "$UDID" appearance dark
+limit 60 xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --operatorName "" --batteryState discharging --batteryLevel 100
+run() { # SIZE SUFFIX TEST
+  limit 60 xcrun simctl ui "$UDID" content_size "$1"
+  TEST_RUNNER_LAB_OUT="$OUT" TEST_RUNNER_LAB_SUFFIX="$2" limit 400 xcodebuild test-without-building -project lab/ApplePageLab.xcodeproj -scheme Host -destination "id=$UDID" -derivedDataPath lab/dd -parallel-testing-enabled NO \
+    -only-testing:"PartsUITests/PartsTests/$3" CODE_SIGNING_ALLOWED=NO > "$OUT/xcodebuild$2-$3.log" 2>&1 || echo "$1 $3: xcodebuild exited $?"
+}
+[ "$TAG" = se ] && run large -large testDots
+for SIZE in "large -large" "accessibility-medium -ax1" "accessibility-extra-large -ax3" "accessibility-extra-extra-extra-large -ax5"; do set -- $SIZE; run "$1" "$2" testPages; done
+cat "$OUT/log.txt" "$OUT/voiceover.txt"
