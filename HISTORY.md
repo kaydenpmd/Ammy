@@ -1702,3 +1702,15 @@ The words Claude had written for the page behind Apple's link are kept in `logs/
 - Run 51924461146 has no picture of Ammy's page in Settings, because the list of apps there was still empty when the test looked. The test waits for the list now.
 
 Claude sent the owner the pictures at 3:12 AM and asked whether to put logs.kaydenpmd.net online and release Ammy with the page. The answer at 3:48 AM was "yes". The commit with this line is the release, 2026.12.26-dev. logs.kaydenpmd.net wasn't online yet, because Cloudflare's sign-in takes a code that the owner approves, and the first code ran out after 5 minutes. Until the address answers, Ammy keeps what it would send and tries again.
+
+## Dec 26, 2026: larger text, more contrast and VoiceOver
+
+The owner asked for an Accessibility section on each app's page on apps.kaydenpmd.net, which may name only what an app does by Apple's own criteria. So Claude tested Ammy, Albums and Nuzzle in iOS 27.2 simulators, on branches of this repository whose names start with `accessibility`.
+
+- **Larger Text.** On the App Analytics page the buttons covered the text at the largest sizes, in the release of that morning. They come after the text there now, as on iOS's own setup pages. The owner asked for that "as long as that's how apple also handle it on theirs". At the accessibility sizes each button is within half a point of the height of iOS's own on an iPhone SE (run 51993132333).
+- **Sufficient Contrast.** With Increase Contrast on, the artist's name and the times in History kept their usual gray, and in dark mode the words on Start and on the page's blue button were white on a light blue, 2.2 to 1. Both follow the setting now.
+- **VoiceOver**, driven by the test service that Xcode 27 has for it, read every screen on an iPhone SE and an iPad, and pressed Start, Stop, History and the fields (run 51987190842). It also read the hidden word that places the blur, and doesn't now.
+- Dark Interface, Differentiate Without Color Alone and Reduced Motion passed as they were. Voice Control doesn't run in a simulator, so nobody has tested it. The camera page has no camera there either.
+- **Not on the site's list yet: Larger Text.** The tests had never had Stop and Restart on the screen together, and by the font's widths Restart is cut off beside Stop from the third accessibility size on. A check against Apple's Human Interface Guidelines found that the same day, and its changes are on the branch `guidelines`.
+
+The owner said yes to the release at 1:04 PM.
