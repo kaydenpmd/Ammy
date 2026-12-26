@@ -1,6 +1,6 @@
 name: Accessibility parts lab
 
-# LAB (accessibility-parts-lab, Dec 26, 2026): never merged. It runs only on the accessibility-parts-lab branch and releases nothing. It looks for a way to keep BlurStart's word out of the accessibility tree, and at how iOS's own setup page places its buttons at large text sizes.
+# LAB (accessibility-parts-lab, Dec 26, 2026): never merged. It runs only on the accessibility-parts-lab branch and releases nothing. Its second run looks at what iOS's own setup page, its grays and its main buttons do with Increase Contrast on, and at the ways a test can move VoiceOver's cursor.
 
 on:
   push:
@@ -19,7 +19,6 @@ jobs:
       matrix:
         include:
           - { tag: se, pattern: 'iPhone SE \(3rd generation\)' }
-          - { tag: pro, pattern: 'iPhone \d+ Pro' }
     steps:
       - uses: actions/checkout@v7
       - name: Select Xcode

@@ -6,6 +6,8 @@ import UIKit
 struct HostApp: App {
     private let page = UserDefaults.standard.string(forKey: "page") ?? "ours"
 
+    init() { Assist.start() }
+
     var body: some Scene {
         WindowGroup {
             Group {
@@ -13,6 +15,8 @@ struct HostApp: App {
                     AppAnalyticsPage { _ in }
                 } else if page == "dots" {
                     DotsPage()
+                } else if page == "styles" {
+                    StylesPage()
                 } else {
                     ApplePage(kind: page).ignoresSafeArea()
                 }
