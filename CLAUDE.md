@@ -173,7 +173,7 @@ The Files app shows the file in an Ammy folder under On My iPhone, because Info.
 
 ## Log sharing
 
-People know it as App Analytics. After a yes, Ammy sends the lines it may share to logs.kaydenpmd.net, where they wait until the owner's PC fetches them. The design is `logs/NOTES.md` in kaydenpmd/apps, which says when each app sends, what's private and what the page says. Ammy, Albums and Nuzzle have it on branches named `app-analytics` (Dec 26, 2026), and nothing is released.
+People know it as App Analytics. After a yes, Ammy sends the lines it may share to logs.kaydenpmd.net, where they wait until the owner's PC fetches them. The design is `logs/NOTES.md` in kaydenpmd/apps, which says when each app sends, what's private and what the page says. Ammy has it since 2026.12.26-dev. Albums and Nuzzle have it on branches named `app-analytics`, which wait for a few days of real logs from Ammy (Dec 26, 2026).
 
 - **A value in a log line is shared only when the code says so**, as in Apple's `Logger`. `LogFile.write` takes a `LogMessage`, which makes the line in two forms. The words in the code, numbers, dates, and true and false are shared. An enum gives its case's name and an error its type and number. Any other value, text above all, goes as "<private>" unless it says `privacy: .public`, which is only for a value from a list that the code or the system knows. `LogFile.writeUnshared` writes a line for Ammy's own log alone, such as log sharing's own lines and the signing line, because a provisioning profile's name can hold an email address or a person's name.
 - **Nothing is kept for the receiver, and nothing is sent, before a yes.** A no deletes what wasn't sent at once and ends a try that is under way. Ammy asks on a page over the whole screen the first time it opens, as the owner asked on Dec 23, 2026: "for my ios apps i think i would want a whole screen for it on first open too". The page copies App Analytics from the iPhone's own setup, with the text the owner settled on Dec 26, 2026, and without Apple's link to more information: "i don't want the blue link with more info yet". It closes only with Share with Kayden or Don't Share. On a new install, iOS's question about access to Apple Music waits for the answer (`LogSharing.answered`), so that its alert doesn't come up over the page.
@@ -329,6 +329,7 @@ Issun is at `%LOCALAPPDATA%\Programs\Issun\Issun.exe`. It starts in the tray fro
 - Discord's card with a cover from the phone. Issun used one once, on Nov 15, 2026, and nobody looked at the card
 - the review fixes of Nov 27, 2026, in build 274 (HISTORY.md, Nov 27 and 28), such as the question before Clear. The key's move to the Keychain works on the phone, because build 296's pushes carry the key
 - VoiceOver on the bar's buttons, read from the clear copy behind them, and the `[signing]` line with the push's `signing_expires` (Dec 23, 2026)
+- App Analytics in 2026.12.26-dev: the page at the first open, iOS's question about Apple Music after it, the switch in Settings, and a log that gets through
 - the look audit's fixes in 2026.12.22-dev: Start and Restart in Semibold, the Allow Access row's room, History's rows and empty page, and the iPad's 326 pt buttons. A lab measured them in iOS 27.2 simulators (HISTORY.md, Dec 22, 2026)
 
 ## Scanning a receiver's QR code

@@ -1701,4 +1701,4 @@ The words Claude had written for the page behind Apple's link are kept in `logs/
 - Light mode is right on all three devices. At the second accessibility text size the text scrolls behind the buttons, and its last line ends above them.
 - Run 51924461146 has no picture of Ammy's page in Settings, because the list of apps there was still empty when the test looked. The test waits for the list now.
 
-Claude sent the owner the pictures at 3:12 AM and asked whether to put logs.kaydenpmd.net online and release Ammy with the page. Nothing is released before their answer.
+Claude sent the owner the pictures at 3:12 AM and asked whether to put logs.kaydenpmd.net online and release Ammy with the page. The answer at 3:48 AM was "yes". The commit with this line is the release, 2026.12.26-dev. logs.kaydenpmd.net wasn't online yet, because Cloudflare's sign-in takes a code that the owner approves, and the first code ran out after 5 minutes. Until the address answers, Ammy keeps what it would send and tries again.
