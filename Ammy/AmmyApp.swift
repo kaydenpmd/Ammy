@@ -932,8 +932,9 @@ struct ContentView: View {
             form
                 // Rows blur and fade as they pass behind the buttons, as text
                 // does behind the wide button of iOS's own welcome pages. iOS
-                // 27's automatic style draws a strip there instead, with a line
-                // along its top (the blur lab, run 51877122053, iOS 27.2).
+                // 27's automatic style doesn't blur them. In the blur lab (run
+                // 51877122053, iOS 27.2) it drew a strip behind these buttons,
+                // with a line along its top.
                 .scrollEdgeEffectStyle(.soft, for: .bottom)
                 // The page's own copy of the bar, for its slides to History
                 // and back: it goes with the page and under History, as the
