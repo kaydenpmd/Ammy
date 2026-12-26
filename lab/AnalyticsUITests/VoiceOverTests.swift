@@ -1,10 +1,8 @@
 import UIKit
 import XCTest
 
-/// LAB (accessibility-voiceover-lab, Dec 26, 2026): never merged. Turns on the simulator's VoiceOver with its caption panel, finds a way to move its cursor to the next element, and walks through each screen of the app with it. Each picture shows the cursor and, in the panel, what VoiceOver says. Where no way works, it taps each element instead, which moves the cursor there.
+/// LAB (accessibility-voiceover-lab, Dec 26, 2026): never merged. Turns on the simulator's VoiceOver with its caption panel, walks through each screen of the app with VoiceOver's own keys, Control and Option with an arrow, and then uses the app's controls with them. Each picture shows the cursor and, in the panel, what VoiceOver says.
 final class VoiceOverTests: XCTestCase {
-    private typealias Move = (name: String, run: @MainActor (XCUIApplication) -> Void)
-
     private let environment = ProcessInfo.processInfo.environment
     private var out: URL { environment["LAB_OUT"].map { URL(filePath: $0) } ?? .temporaryDirectory }
     private var appName: String { environment["LAB_APP"] ?? "Ammy" }
@@ -27,23 +25,6 @@ final class VoiceOverTests: XCTestCase {
     }
 
     @MainActor
-    private var moves: [Move] {
-        func flick(_ from: CGFloat, _ to: CGFloat, _ speed: CGFloat) -> @MainActor (XCUIApplication) -> Void {
-            { app in
-                app.coordinate(withNormalizedOffset: CGVector(dx: from, dy: 0.4)).press(forDuration: 0, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: to, dy: 0.4)), withVelocity: XCUIGestureVelocity(speed), thenHoldForDuration: 0)
-            }
-        }
-        return [
-            ("keys", { $0.typeKey(.rightArrow, modifierFlags: [.control, .option]) }),
-            ("swipe-fast", { $0.swipeRight(velocity: .fast) }),
-            ("swipe-6000", { $0.swipeRight(velocity: XCUIGestureVelocity(6000)) }),
-            ("flick-1500", flick(0.35, 0.65, 1500)),
-            ("flick-4000", flick(0.3, 0.7, 4000)),
-            ("flick-short", flick(0.45, 0.6, 1000)),
-        ]
-    }
-
-    @MainActor
     private func open(_ arguments: [String], wait: TimeInterval) -> XCUIApplication {
         let app = XCUIApplication(bundleIdentifier: "com.local." + appName.lowercased())
         app.terminate()
@@ -53,78 +34,135 @@ final class VoiceOverTests: XCTestCase {
         return app
     }
 
-    /// A way counts when two moves in a row each change the picture. A drag that VoiceOver takes for a finger exploring the screen changes it once.
     @MainActor
-    private func findMove() -> Move? {
-        for move in moves {
+    private func key(_ key: XCUIKeyboardKey, _ more: XCUIElement.KeyModifierFlags = [], in app: XCUIApplication) {
+        app.typeKey(key, modifierFlags: [.control, .option, more])
+        Thread.sleep(forTimeInterval: 1.8)
+    }
+
+    /// VoiceOver can say that it runs and still have no cursor. Two moves in a row have to change the picture.
+    @MainActor
+    private func startVoiceOver() -> Bool {
+        for attempt in 1...4 {
+            let host = XCUIApplication()
+            host.launchArguments = ["-voiceover", out.appending(path: "voiceover-settings.txt").path()] + (attempt > 1 ? ["-again", "YES"] : [])
+            host.launch()
+            Thread.sleep(forTimeInterval: 10)
             let app = open([], wait: 6)
-            var pictures = [picture("way-\(move.name)-0")]
-            for step in 1...2 {
-                move.run(app)
-                Thread.sleep(forTimeInterval: 2)
-                pictures.append(picture("way-\(move.name)-\(step)"))
-            }
+            var pictures = [picture("start-\(attempt)-0")]
+            for step in 1...2 { key(.rightArrow, in: app); pictures.append(picture("start-\(attempt)-\(step)")) }
             let works = pictures[0] != pictures[1] && pictures[1] != pictures[2]
-            log("\(move.name): the picture changed \(pictures[0] != pictures[1]), \(pictures[1] != pictures[2])")
-            if works { return move }
+            log("attempt \(attempt): VoiceOver runs \(UIAccessibility.isVoiceOverRunning), its cursor moves \(works)")
+            if works { return true }
         }
-        return nil
+        return false
     }
 
     @MainActor
-    private func see(_ app: XCUIApplication, _ screen: String, with move: Move?, steps: Int) {
+    private func walk(_ app: XCUIApplication, _ screen: String, steps: Int) {
         try? app.debugDescription.write(to: out.appending(path: "\(appName)-\(screen)__tree.txt"), atomically: true, encoding: .utf8)
         var last = picture("\(screen)-00")
-        if let move {
-            for step in 1...steps {
-                move.run(app)
-                Thread.sleep(forTimeInterval: 1.8)
-                let now = picture(String(format: "%@-%02d", screen, step))
-                if now == last { log("\(screen): the cursor stayed at step \(step)"); break }
-                last = now
-            }
+        for step in 1...steps {
+            key(.rightArrow, in: app)
+            let now = picture(String(format: "%@-%02d", screen, step))
+            if now == last { log("\(screen): the cursor stayed at step \(step)"); break }
+            last = now
         }
-        let kinds: [XCUIElement.ElementType] = [.staticText, .image, .button, .switch, .slider, .textField, .segmentedControl]
-        var step = 0
-        for kind in kinds {
-            for element in app.descendants(matching: kind).allElementsBoundByIndex where step < 30 {
-                guard element.exists, element.isHittable else { continue }
-                step += 1
-                log("\(screen) tap \(step): type \(kind.rawValue) '\(element.label)' value '\(element.value as? String ?? "")' \(element.frame)")
-                element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-                Thread.sleep(forTimeInterval: 1.6)
-                picture(String(format: "%@-tap-%02d", screen, step))
-            }
-        }
-        log("\(screen): done")
+        log("\(screen): walked")
+    }
+
+    /// Puts the cursor on an element, as one tap does with VoiceOver on.
+    @MainActor
+    private func select(_ element: XCUIElement, _ name: String) -> Bool {
+        guard element.waitForExistence(timeout: 5) else { log("no \(name)"); return false }
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        Thread.sleep(forTimeInterval: 1.6)
+        return true
+    }
+
+    /// Presses the element that has the cursor, as a double tap does.
+    @MainActor
+    private func activate(_ element: XCUIElement, _ name: String, in app: XCUIApplication) {
+        guard select(element, name) else { return }
+        picture("use-\(name)-1")
+        key(.space, in: app)
+        picture("use-\(name)-2")
+        log("activated \(name)")
     }
 
     @MainActor
     func testWalk() {
-        let host = XCUIApplication()
-        host.launchArguments = ["-voiceover", out.appending(path: "voiceover-settings.txt").path()]
-        host.launch()
-        Thread.sleep(forTimeInterval: 8)
-        log("VoiceOver runs: \(UIAccessibility.isVoiceOverRunning)")
-        picture("host")
-        let move = findMove()
-        log("the way: \(move?.name ?? "none")")
-        see(open([], wait: 6), "analytics", with: move, steps: 8)
-        let arguments: [String] = switch appName {
-        case "Ammy": ["-relay_endpoint", "https://\(environment["LAB_HOST"] ?? "")/now-playing", "-demoStoreID", environment["LAB_SONG"] ?? "", "-ShareLog", "NO"]
-        case "Albums": ["-demoAlbumIDs", environment["LAB_ALBUMS"] ?? "", "-ShareLog", "NO"]
-        default: ["-demo", "-ShareLog", "NO"]
+        guard startVoiceOver() else { log("VoiceOver has no cursor"); return }
+        switch appName {
+        case "Ammy": ammy()
+        case "Nuzzle": nuzzle()
+        default: albums()
         }
-        let app = open(arguments, wait: 15)
-        see(app, "main", with: move, steps: 26)
-        // With VoiceOver on, a tap moves the cursor to a button and a double tap presses it.
-        let name = appName == "Albums" ? "Add Album" : appName == "Ammy" ? "History" : "Log"
-        let button = app.buttons[name].firstMatch
-        guard button.exists, button.isHittable else { log("no \(name) on screen"); return }
-        button.tap()
-        Thread.sleep(forTimeInterval: 1.5)
-        button.doubleTap()
+        log("done")
+    }
+
+    @MainActor
+    private func ammy() {
+        let app = open(["-relay_endpoint", "https://\(environment["LAB_HOST"] ?? "")/now-playing", "-demoStoreID", environment["LAB_SONG"] ?? "", "-ShareLog", "NO"], wait: 15)
+        walk(app, "main", steps: 14)
+        activate(app.buttons["History"].firstMatch, "History", in: app)
+        walk(app, "history", steps: 5)
+        activate(app.navigationBars.buttons.firstMatch, "Back", in: app)
+        activate(app.buttons["Start"].firstMatch, "Start", in: app)
+        Thread.sleep(forTimeInterval: 5)
+        log("after Start: a Stop button \(app.buttons["Stop"].exists), a Start button \(app.buttons["Start"].exists)")
+        walk(app, "running", steps: 14)
+        activate(app.buttons["Stop"].firstMatch, "Stop", in: app)
         Thread.sleep(forTimeInterval: 3)
-        see(app, name.lowercased().replacingOccurrences(of: " ", with: "-"), with: move, steps: 8)
+        log("after Stop: a Stop button \(app.buttons["Stop"].exists), a Start button \(app.buttons["Start"].exists)")
+        activate(app.textFields["URL"].firstMatch, "URL", in: app)
+        log("the keyboard is up: \(app.keyboards.firstMatch.exists)")
+        walk(app, "editing", steps: 8)
+    }
+
+    @MainActor
+    private func nuzzle() {
+        walk(open([], wait: 6), "analytics", steps: 6)
+        let app = open(["-demo", "-ShareLog", "NO"], wait: 8)
+        walk(app, "main", steps: 18)
+        let slider = app.sliders.firstMatch
+        if select(slider, "the slider") {
+            picture("use-slider-0")
+            log("slider: \(slider.value ?? "")")
+            key(.upArrow, in: app)
+            picture("use-slider-1")
+            log("slider after Up: \(slider.value ?? "")")
+            key(.upArrow, .command, in: app)
+            picture("use-slider-2")
+            log("slider after Command and Up: \(slider.value ?? "")")
+        }
+        let pulse = app.buttons["Pulse"].firstMatch
+        activate(pulse, "Pulse", in: app)
+        log("Pulse is selected: \(pulse.isSelected)")
+        activate(app.buttons["Stop"].firstMatch, "Stop", in: app)
+        log("slider after Stop: \(slider.exists ? slider.value ?? "" : "gone")")
+        let linked = app.switches["Linked Motors"].firstMatch
+        activate(linked, "Linked-Motors", in: app)
+        log("Linked Motors: \(linked.value ?? "")")
+        walk(app, "unlinked", steps: 18)
+        activate(app.buttons["Log"].firstMatch, "Log", in: app)
+        walk(app, "log", steps: 6)
+    }
+
+    @MainActor
+    private func albums() {
+        let app = open(["-demoAlbumIDs", environment["LAB_ALBUMS"] ?? "", "-ShareLog", "NO"], wait: 15)
+        activate(app.buttons["Add Album"].firstMatch, "Add-Album", in: app)
+        walk(app, "add-album", steps: 8)
+        activate(app.buttons["Close"].firstMatch, "Close", in: app)
+        activate(app.buttons["More"].firstMatch, "More", in: app)
+        walk(app, "more", steps: 8)
+        let again = open(["-demoAlbumIDs", environment["LAB_ALBUMS"] ?? "", "-ShareLog", "NO"], wait: 12)
+        let album = again.buttons.matching(NSPredicate(format: "label CONTAINS 'OCTANE'")).firstMatch
+        if select(album, "an album") {
+            again.typeKey("m", modifierFlags: [.control, .option, .shift])
+            Thread.sleep(forTimeInterval: 2.5)
+            walk(again, "card", steps: 8)
+        }
     }
 }

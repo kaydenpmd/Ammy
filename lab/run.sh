@@ -15,12 +15,13 @@ limit 60 xcrun simctl spawn "$UDID" defaults write com.apple.VoiceOverTouch Voic
 [ -f certs/ca.pem ] && limit 60 xcrun simctl keychain "$UDID" add-root-cert certs/ca.pem
 xcrun simctl spawn "$UDID" log stream --level debug --predicate 'process CONTAINS "VoiceOver"' > "$OUT/voiceover-stream.txt" 2>&1 &
 STREAM=$!
-for APP in Nuzzle Albums Ammy; do
+for APP in Nuzzle Ammy Albums; do
   limit 90 xcrun simctl install "$UDID" "apps/$APP.app"
-  TEST_RUNNER_LAB_OUT="$OUT" TEST_RUNNER_LAB_APP="$APP" TEST_RUNNER_LAB_HOST="$HOST" TEST_RUNNER_LAB_SONG="$SONG" TEST_RUNNER_LAB_ALBUMS="$ALBUMS" limit 700 xcodebuild test-without-building \
+  [ "$APP" = Ammy ] && limit 60 xcrun simctl privacy "$UDID" grant media-library com.local.ammy
+  TEST_RUNNER_LAB_OUT="$OUT" TEST_RUNNER_LAB_APP="$APP" TEST_RUNNER_LAB_HOST="$HOST" TEST_RUNNER_LAB_SONG="$SONG" TEST_RUNNER_LAB_ALBUMS="$ALBUMS" limit 900 xcodebuild test-without-building \
     -project lab/AnalyticsLab.xcodeproj -scheme Host -destination "id=$UDID" -derivedDataPath lab/dd -parallel-testing-enabled NO \
     -only-testing:AnalyticsUITests/VoiceOverTests/testWalk CODE_SIGNING_ALLOWED=NO > "$OUT/xcodebuild-$APP.log" 2>&1 || echo "$APP: xcodebuild exited $?"
   grep -E "Test Case.*(passed|failed)|error:" "$OUT/xcodebuild-$APP.log" | tail -4
 done
 kill $STREAM
-cat "$OUT"/voiceover-{Nuzzle,Albums,Ammy}.txt
+cat "$OUT"/voiceover-{Nuzzle,Ammy,Albums}.txt

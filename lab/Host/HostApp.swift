@@ -45,6 +45,11 @@ private enum VoiceOver {
         let library = dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW)
         if let symbol = dlsym(library, "_AXSVoiceOverTouchSetEnabled") {
             typealias Switch = @convention(c) (Bool) -> Void
+            // On a new simulator VoiceOver can be on without its cursor. Off and on again starts it.
+            if UserDefaults.standard.bool(forKey: "again") {
+                unsafeBitCast(symbol, to: Switch.self)(false)
+                Thread.sleep(forTimeInterval: 2)
+            }
             unsafeBitCast(symbol, to: Switch.self)(true)
             lines.append("VoiceOver turned on")
         } else {
