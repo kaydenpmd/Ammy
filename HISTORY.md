@@ -1598,3 +1598,23 @@ Run 51503530280 of the Listing pictures took Ammy's pictures from 1d0ca13, its 2
 On the iPhone 18 Pro Max, the iPhone 17e and the iPhone 14 Plus, all in iOS 27.2, the new pictures differ from the site's only in the Version row, which reads 2026.12.23-dev in place of 2026.12.17.1-dev. The site keeps its five iPhone pictures, because a release that changes only the version doesn't need new pictures (global CLAUDE.md, "App screenshots stay current").
 
 The jobs of the 11-inch iPad, the iPhone SE and the 6.3-inch iPhone didn't get a Mac, and GitHub said "The job was not acquired by Runner of type hosted even after multiple attempts". The 11-inch iPad's job, run again alone, took its picture. The other two weren't run again, because the site keeps their pictures.
+
+## Dec 25, 2026: rows blur as they pass behind Start and Stop
+
+The owner asked about the wide button that Start and Stop copy: "i was wondering, the places i model from, do they blur behind that button". They do. In iOS 27.2 the text of an Apple welcome page goes soft from about 22 pt above Continue and fades out under it. The owner's answer: "GAAA GIVR MR THAT BLUR I WANT IT I'VE BEEN WAITING FOR AN EXCUSE IT LOOKS LIKE SHIT WITHOUT THE BLUR I NEED IT COPY IT".
+
+**The lab.** Branch `blur-lab`, never merged, run 51877122053, on an iPhone SE (3rd generation) and an iPhone 17e with iOS 27.2 and Xcode 27.2. It photographed Reminders' welcome page at the largest text size, where the text reaches behind Continue, and Ammy with each style of the system's scroll edge effect. The measurements, the pictures and the lab's files are in the design library, `apple/ios-bottom-bar-widths`.
+
+- The soft style blurs and fades the rows as Reminders' page does, and the page's black stays black. It looks the same on the Form as on the stack, and the Form has it.
+- The hard style is what the automatic one drew, pixel for pixel: a strip from 16 pt above the buttons to the foot of the screen, about #0a0a0a, with a half-point line along its top.
+- On the way to History the blur stays on the page. On the way back, the rows behind the page's copy of the bar are sharp until about ten frames after the page settles, and then go soft. An empty bar left on the stack during the slide didn't change that, so the release doesn't have it.
+
+**The strip came with VoiceOver's copy of the buttons.** The phone had 2026.12.22-dev, with nothing drawn behind the buttons, until about 8:17 PM on Dec 25, 2026. Then the owner updated it to 2026.12.23-dev and sent a picture with the strip: "why was the hard-edge at the bottom added ??" Its strip has the lab's height and colors. The clear copy of the buttons for VoiceOver (Dec 23, 2026, above) is the only change to the bar between the two versions. The recordings of that day's `stop-frame-lab` show the same on the SE. In the recording of versions 13 and 14, which have the copy, 465 frames have the strip. In the two recordings of versions without it, a row is behind the bar in 1,175 frames, and none has the strip.
+
+**Why nobody saw it on Dec 23.** The lab's still pictures had the page scrolled to its end, and the iPads' page is shorter than the screen, so none had a row behind the bar. The recordings had the strip, and Claude looked at them only for the buttons' split. The listing's picture of the SE would have shown it. Its job didn't get a Mac that night, and Claude didn't run it again. CLAUDE.md asks for that comparison now, after any change to the bar.
+
+**The release.** 2026.12.25-dev (ffe97d9) has the blur, and VoiceOver's copy stays. Run 51884291970 released it at 8:33 PM. Claude had pushed the change at 8:15 PM as 187334e, and cancelled that release before it was built, because its notes said that iOS drew the strip by itself.
+
+**Versions on the phone before.** 2026.12.22-dev replaced 2026.12.17.4-dev, which had been there since 01:41:25 on Dec 20, 2026, and that replaced 2026.12.17.2-dev, there since 15:56:20 on Dec 17, 2026, in place of build 304, the Start Sending lab (Open work, item 8). Build 304 had been there since 15:57:23 on Dec 16, 2026, from its own AppDrop link, in place of build 303, which AppDrop put there at 15:36:07 that day (HISTORY.md, "Build 303 through AppDrop"). Build 296, from iloader, last checked in at 15:29:21 on Dec 16, 2026, about two minutes before AppDrop's first copy started.
+
+**The recheck.** Three of the global CLAUDE.md's rules are new or different since that day, and CLAUDE.md, "Checked against", has a line for each. The one on ktiays's and moerat's code led Claude to search both people's repositories for Music's slide between songs and its scrolling title. Neither has them.
