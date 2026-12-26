@@ -49,16 +49,18 @@ final class VoiceOverTests: XCTestCase {
         app.launchArguments = arguments
         app.launch()
         Thread.sleep(forTimeInterval: wait)
+        if springboard.alerts.firstMatch.exists { log("iOS asks again: \(springboard.alerts.firstMatch.label)") }
         return app
     }
 
-    /// iOS's questions, such as the one about notifications, cover the app until they're answered. They're answered before VoiceOver is on.
+    /// iOS's questions, such as the one about notifications, cover every app until they're answered. They're answered before VoiceOver is on, because one tap only selects then. Ammy asks a while after it opens.
     @MainActor
     private func answerSystem() {
+        try? voice.disable()
         let app = open(mainScreen, wait: 8)
-        for _ in 0..<4 {
+        for number in 0..<4 {
             let alert = springboard.alerts.firstMatch
-            guard alert.waitForExistence(timeout: 3) else { break }
+            guard alert.waitForExistence(timeout: appName == "Ammy" && number == 0 ? 45 : 4) else { break }
             log("iOS asks: \(alert.label)")
             let allow = alert.buttons["Allow"].firstMatch
             (allow.exists ? allow : alert.buttons.element(boundBy: alert.buttons.count - 1)).tap()

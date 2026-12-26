@@ -1,18 +1,25 @@
 #!/bin/bash
-# LAB (accessibility-voiceover-lab, Dec 26, 2026): never merged. Usage: run.sh RUNTIME "APP APP ..."
-# Walks through the apps with VoiceOver on one simulated iPhone SE.
+# LAB (accessibility-voiceover-lab, Dec 26, 2026): never merged. Usage: run.sh RUNTIME "APP APP ..." "DEVICE NAME PATTERN"
+# Walks through the apps with VoiceOver on one simulated device.
 set -uo pipefail
-RUNTIME=$1; APPS=$2
+RUNTIME=$1; APPS=$2; PATTERN=$3
 OUT="$PWD/out"; mkdir -p "$OUT"
 limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
-UDID=$(xcrun simctl create "VoiceOver" "com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation" "$RUNTIME")
+TYPE=$(xcrun simctl list devicetypes -j | PATTERN="$PATTERN" python3 -c '
+import json, os, re, sys
+ts = [t for t in json.load(sys.stdin)["devicetypes"] if re.fullmatch(os.environ["PATTERN"], t["name"])]
+ts.sort(key=lambda t: [int(n) for n in re.findall(r"\d+", t["name"])], reverse=True)
+print(ts[0]["identifier"])')
+UDID=$(xcrun simctl create "VoiceOver" "$TYPE" "$RUNTIME")
 xcrun simctl boot "$UDID"; limit 300 xcrun simctl bootstatus "$UDID" -b > /dev/null
 limit 60 xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --operatorName "" --batteryState discharging --batteryLevel 100
 limit 60 xcrun simctl ui "$UDID" appearance dark
 # The setting's name is from VoiceOver's own log.
 limit 60 xcrun simctl spawn "$UDID" defaults write com.apple.VoiceOverTouch VoiceOverCaptionPanelEnabled -bool true
-{ echo "runtime: $RUNTIME"; xcodebuild -version; for APP in $APPS; do plutil -p "apps/$APP.app/Info.plist" | grep -E "GitCommit|CFBundleShortVersionString"; done; } | tee "$OUT/device.txt"
+{ echo "device type: $TYPE"; echo "runtime: $RUNTIME"; xcodebuild -version; for APP in $APPS; do plutil -p "apps/$APP.app/Info.plist" | grep -E "GitCommit|CFBundleShortVersionString"; done; } | tee "$OUT/device.txt"
 [ -f certs/ca.pem ] && limit 60 xcrun simctl keychain "$UDID" add-root-cert certs/ca.pem
+# In its first minutes a new simulator takes up to 35 seconds to quit an app, and VoiceOver doesn't move.
+sleep 200
 for TAG in $APPS; do
   APP=${TAG%Released}; BUNDLE="com.local.$(echo "$APP" | tr '[:upper:]' '[:lower:]')"
   limit 60 xcrun simctl uninstall "$UDID" "$BUNDLE" 2>/dev/null
