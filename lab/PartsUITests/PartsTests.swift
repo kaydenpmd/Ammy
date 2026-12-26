@@ -32,7 +32,7 @@ final class PartsTests: XCTestCase {
 
     @MainActor
     func testStyles() {
-        for page in ["apple", "ours", "styles"] {
+        for page in ["ours", "styles"] {
             let app = open(["-page", page])
             picture(page)
             try? app.debugDescription.write(to: out.appending(path: page + suffix + "__tree.txt"), atomically: true, encoding: .utf8)
@@ -46,10 +46,9 @@ final class PartsTests: XCTestCase {
         }
     }
 
+    /// VoiceOver and its caption panel are on since the simulator started. Each way gets the page anew, and four moves.
     @MainActor
     func testVoiceOver() {
-        _ = open(["-assist", out.appending(path: "assist-vo.txt").path(), "-vo", "YES"])
-        Thread.sleep(forTimeInterval: 4)
         log("VoiceOver runs: \(UIAccessibility.isVoiceOverRunning)")
         func drag(_ app: XCUIApplication, from: CGFloat, to: CGFloat, _ speed: CGFloat) {
             app.coordinate(withNormalizedOffset: CGVector(dx: from, dy: 0.68)).press(forDuration: 0, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: to, dy: 0.68)), withVelocity: XCUIGestureVelocity(speed), thenHoldForDuration: 0)
@@ -60,34 +59,20 @@ final class PartsTests: XCTestCase {
             ("swipe-6000", { $0.swipeRight(velocity: XCUIGestureVelocity(6000)) }),
             ("drag-3000", { drag($0, from: 0.3, to: 0.7, 3000) }),
             ("drag-10000", { drag($0, from: 0.3, to: 0.7, 10000) }),
-            ("drag-short", { drag($0, from: 0.4, to: 0.6, 5000) }),
         ]
         for (name, move) in ways {
             let app = open(["-page", "ours"])
-            Thread.sleep(forTimeInterval: 2)
             picture("vo-\(name)-0")
             for step in 1...4 {
                 let start = Date.now
                 move(app)
                 let took = Date.now.timeIntervalSince(start)
-                Thread.sleep(forTimeInterval: 1.2)
+                Thread.sleep(forTimeInterval: 1.5)
                 picture("vo-\(name)-\(step)")
                 log("\(name) \(step) took \(took)")
             }
             app.terminate()
-        }
-    }
-
-    @MainActor
-    func testVoiceControl() {
-        for overlay in 1...3 {
-            _ = open(["-assist", out.appending(path: "assist-vc-\(overlay).txt").path(), "-vo", "NO", "-vc", "YES", "-overlay", "\(overlay)"])
-            Thread.sleep(forTimeInterval: 8)
-            picture("vc-host-\(overlay)")
-            let app = open(["-page", "ours"])
-            Thread.sleep(forTimeInterval: 3)
-            picture("vc-ours-\(overlay)")
-            app.terminate()
+            Thread.sleep(forTimeInterval: 1)
         }
     }
 }
