@@ -13,7 +13,13 @@ concurrency:
 jobs:
   lab:
     runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { tag: ipad, pattern: 'iPad Air 11-inch \(M\d+\)' }
+          - { tag: pro, pattern: 'iPhone \d+ Pro' }
     steps:
       - uses: actions/checkout@v7
       - name: Select Xcode
@@ -34,11 +40,12 @@ jobs:
           rs.sort(key=lambda r: [int(p) for p in r["version"].split(".") if p.isdigit()])
           print(rs[-1]["identifier"])')
           APP=$(ls -d lab/dd/Build/Products/Debug-iphonesimulator/Host.app)
-          bash lab/run.sh se 'iPhone SE \(3rd generation\)' "$RUNTIME" "$APP"
-          bash lab/run.sh pro 'iPhone \d+ Pro' "$RUNTIME" "$APP"
-          bash lab/run.sh ipad 'iPad Air 11-inch \(M\d+\)' "$RUNTIME" "$APP"
+          bash lab/run.sh "$TAG" "$PATTERN" "$RUNTIME" "$APP"
+        env:
+          TAG: ${{ matrix.tag }}
+          PATTERN: ${{ matrix.pattern }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: apple-page
+          name: apple-page-${{ matrix.tag }}
           path: out

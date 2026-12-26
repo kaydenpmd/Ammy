@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// LAB (apple-page-lab, Dec 26, 2026): never merged. Started with -page apple, apple-pushed or ours. It shows the page iOS's own setup is made of (OnBoardingKit's OBWelcomeController), alone or as the second page of a navigation stack, or Ammy's App Analytics page, all with the same words. Then it writes every view's place to Documents.
+/// LAB (apple-page-lab, Dec 26, 2026): never merged. Started with -page apple, apple-pushed, apple-drawn, ours or ours-pushed. It shows the page iOS's own setup is made of (OnBoardingKit's OBWelcomeController), alone or as the second page of a navigation stack, or Ammy's App Analytics page, all with the same words. Then it writes every view's place to Documents.
 @main
 struct HostApp: App {
     private let page = UserDefaults.standard.string(forKey: "page") ?? "ours"
@@ -12,7 +12,7 @@ struct HostApp: App {
                 if page == "ours" {
                     AppAnalyticsPage { _ in }
                 } else {
-                    ApplePage(isPushed: page == "apple-pushed").ignoresSafeArea()
+                    ApplePage(kind: page).ignoresSafeArea()
                 }
             }
             .task {
@@ -37,15 +37,22 @@ enum LogFile {
 }
 
 struct ApplePage: UIViewControllerRepresentable {
-    let isPushed: Bool
+    let kind: String
 
     func makeUIViewController(context: Context) -> UIViewController {
-        guard let page = Setup.page() else { return UIHostingController(rootView: Text("No page: \(Setup.problem)")) }
-        guard isPushed else { return page }
+        guard let page = kind == "ours-pushed" ? UIHostingController(rootView: AppAnalyticsPage { _ in }) : Setup.page(isDrawn: kind == "apple-drawn") else {
+            return UIHostingController(rootView: Text("No page: \(Setup.problem)"))
+        }
+        guard kind != "apple" else { return page }
         let first = UIViewController()
-        first.view.backgroundColor = .systemBackground
+        first.view.backgroundColor = .systemGray
         let stack = UINavigationController(rootViewController: first)
-        stack.pushViewController(page, animated: false)
+        if kind == "apple-pushed" {
+            stack.pushViewController(page, animated: false)
+        } else {
+            // The recording shows how long after the push the icon draws itself.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { stack.pushViewController(page, animated: true) }
+        }
         return stack
     }
 
@@ -55,8 +62,14 @@ struct ApplePage: UIViewControllerRepresentable {
 /// OnBoardingKit's classes, which have no public headers, called by name.
 enum Setup {
     static var problem = ""
+    static var numbers: [String] = []
 
-    static func page() -> UIViewController? {
+    private static func header(of page: UIViewController) -> UIView? {
+        guard page.responds(to: NSSelectorFromString("headerView")) else { return nil }
+        return page.perform(NSSelectorFromString("headerView"))?.takeUnretainedValue() as? UIView
+    }
+
+    static func page(isDrawn: Bool) -> UIViewController? {
         dlopen("/System/Library/PrivateFrameworks/OnBoardingKit.framework/OnBoardingKit", RTLD_NOW)
         guard let type: AnyClass = NSClassFromString("OBWelcomeController") else { problem = "no OBWelcomeController"; return nil }
         let title = "App Analytics" as NSString, text = LogSharing.app.question as NSString, symbol = "chart.bar.xaxis" as NSString
@@ -78,6 +91,15 @@ enum Setup {
         }
         guard let page = made as? UIViewController else { problem = "not a view controller"; return nil }
         _ = page.view
+        if let header = header(of: page) {
+            numbers = Numbers.read(header, page)
+            let draw = NSSelectorFromString("setSymbol:accessibilityLabel:animated:")
+            if isDrawn, let method = class_getInstanceMethod(object_getClass(header), draw) {
+                typealias Draw = @convention(c) (AnyObject, Selector, NSString, NSString?, Bool) -> Void
+                unsafeBitCast(method_getImplementation(method), to: Draw.self)(header, draw, symbol, nil, true)
+                problem += ", drawn"
+            }
+        }
         for (name, maker, words) in [("OBBoldTrayButton", "boldButton", "Share with Kayden"), ("OBLinkTrayButton", "linkButton", "Don’t Share")] {
             guard let type: AnyClass = NSClassFromString(name), (type as AnyObject).responds(to: NSSelectorFromString(maker)),
                   let button = (type as AnyObject).perform(NSSelectorFromString(maker))?.takeUnretainedValue() as? UIButton else { problem += ", no \(name)"; continue }
@@ -91,16 +113,52 @@ enum Setup {
     }
 }
 
+/// The sizes the header and the page work with, for each kind of template.
+enum Numbers {
+    static func read(_ header: UIView, _ page: UIViewController) -> [String] {
+        var lines: [String] = []
+        let names = ["iconHeight", "_setupAssistantIconHeight", "iconToHeaderLabelPadding", "topPadding", "bottomPadding", "headerLabelToDetailAndSubtitleLabelPadding", "detailLabelToAccessoryButtonPadding", "customIconContainerHeight"]
+        func all(_ title: String) { lines.append(title + ": " + names.map { "\($0) \(number(header, $0))" }.joined(separator: ", ")) }
+        let type = NSSelectorFromString("templateType"), set = NSSelectorFromString("setTemplateType:")
+        let was = integer(header, type)
+        all("template \(was.map(String.init) ?? "?") (its own), style \(integer(header, NSSelectorFromString("headerStyle")).map(String.init) ?? "?")")
+        if let was, let method = class_getInstanceMethod(object_getClass(header), set) {
+            typealias Set = @convention(c) (AnyObject, Selector, Int) -> Void
+            let call = unsafeBitCast(method_getImplementation(method), to: Set.self)
+            for kind in 0...4 where kind != was { call(header, set, kind); all("template \(kind)") }
+            call(header, set, was)
+        }
+        lines.append("page: " + ["_headerTopOffset", "_visibleWidth", "contentViewsTopPaddingFromBottomOfHeader"].map { "\($0) \(number(page, $0))" }.joined(separator: ", "))
+        return lines
+    }
+
+    private static func encoding(_ object: AnyObject, _ name: Selector) -> (IMP, String)? {
+        guard let method = class_getInstanceMethod(object_getClass(object), name), let types = method_getTypeEncoding(method) else { return nil }
+        return (method_getImplementation(method), String(cString: types))
+    }
+    private static func number(_ object: AnyObject, _ name: String) -> String {
+        guard let (code, types) = encoding(object, NSSelectorFromString(name)) else { return "none" }
+        guard types.hasPrefix("d") else { return "(\(types.prefix(1)))" }
+        typealias Get = @convention(c) (AnyObject, Selector) -> CGFloat
+        return "\(unsafeBitCast(code, to: Get.self)(object, NSSelectorFromString(name)))"
+    }
+    private static func integer(_ object: AnyObject, _ name: Selector) -> Int? {
+        guard let (code, types) = encoding(object, name), types.hasPrefix("q") || types.hasPrefix("Q") else { return nil }
+        typealias Get = @convention(c) (AnyObject, Selector) -> Int
+        return unsafeBitCast(code, to: Get.self)(object, name)
+    }
+}
+
 enum Dump {
     static func write(_ name: String) {
-        var lines = ["\(name): \(Setup.problem)", "screen \(UIScreen.main.bounds.size), scale \(UIScreen.main.scale)"]
+        var lines = ["\(name): \(Setup.problem)"] + Setup.numbers + ["screen \(UIScreen.main.bounds.size), scale \(UIScreen.main.scale)"]
         for scene in UIApplication.shared.connectedScenes {
             for window in (scene as? UIWindowScene)?.windows ?? [] {
                 lines.append("window \(window.frame) safe area \(window.safeAreaInsets)")
                 add(window, depth: 1, to: &lines)
             }
         }
-        if name != "ours" {
+        if name == "apple" {
             for type in ["OBWelcomeController", "OBHeaderView", "OBButtonTray", "OBBoldTrayButton", "OBLinkTrayButton", "OBTrayButton"] {
                 lines.append("--- \(type)")
                 guard let type: AnyClass = NSClassFromString(type) else { continue }
