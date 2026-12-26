@@ -1,6 +1,6 @@
 name: Accessibility lab
 
-# LAB (accessibility-lab-2, Dec 26, 2026): never merged. It runs only on the accessibility-lab-2 branch and releases nothing. The second run, with the first one's fixes. It runs Apple's accessibility audit on every screen of Ammy, Albums and Nuzzle, for the Accessibility section of each app's page on apps.kaydenpmd.net. The apps are simulator builds made in Ubuntu on the owner's PC.
+# LAB (accessibility-lab-2, Dec 26, 2026): never merged. It runs only on the accessibility-lab-2 branch and releases nothing. The third run, with the fixes for Increase Contrast. It runs the contrast part of Apple's accessibility audit on every screen of Ammy, Albums and Nuzzle, for the Accessibility section of each app's page on apps.kaydenpmd.net. The apps are simulator builds made in Ubuntu on the owner's PC.
 
 on:
   push:
@@ -19,8 +19,6 @@ jobs:
           - { tag: se, pattern: 'iPhone SE \(3rd generation\)', app: Ammy }
           - { tag: se, pattern: 'iPhone SE \(3rd generation\)', app: Nuzzle }
           - { tag: se, pattern: 'iPhone SE \(3rd generation\)', app: Albums }
-          - { tag: ipad, pattern: 'iPad Pro 11-inch \(M\d+\)', app: Ammy }
-          - { tag: ipad, pattern: 'iPad Pro 11-inch \(M\d+\)', app: Albums }
     runs-on: xcode-27
     timeout-minutes: 60
     env:

@@ -31,9 +31,14 @@ final class ShareTests: XCTestCase {
         let label = NSPredicate(format: "label == 'Albums'")
         let target = { [app.cells.matching(label).firstMatch, app.buttons.matching(label).firstMatch].first { $0.exists && $0.isHittable } }
         for attempt in 1...8 where target() == nil {
-            // A row of apps moves sideways, and a list of them up.
-            let apps = app.cells.matching(NSPredicate(format: "label IN {'Messages', 'Mail', 'Notes', 'Reminders', 'News', 'Safari', 'More'}")).firstMatch
-            if attempt <= 4, apps.exists { apps.swipeLeft() } else { app.swipeUp(velocity: .slow) }
+            // The row of apps moves sideways, and a list of them up. At the largest text sizes the row shows one app and a half.
+            let row = app.cells.matching(identifier: "shareCell").allElementsBoundByIndex.first { $0.isHittable }
+            if attempt <= 6, let row {
+                let screen = app.frame, y = row.frame.midY / screen.height
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: y)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: y)), withVelocity: .slow, thenHoldForDuration: 0.2)
+            } else {
+                app.swipeUp(velocity: .slow)
+            }
             Thread.sleep(forTimeInterval: 1)
         }
         guard let albums = target() else { log("no Albums in the share sheet"); keep("no-albums", app); return }

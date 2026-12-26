@@ -1,7 +1,7 @@
 import UIKit
 import XCTest
 
-/// LAB (accessibility-lab-2, Dec 26, 2026): never merged. Runs Apple's own accessibility audit (performAccessibilityAudit) on every screen of Ammy, Albums and Nuzzle, and keeps a picture and the accessibility tree of each. Every finding goes to audit.tsv, and none fails the test.
+/// LAB (accessibility-lab-2, Dec 26, 2026): never merged. Runs the contrast part of Apple's own accessibility audit (performAccessibilityAudit) on every screen of Ammy, Albums and Nuzzle, and keeps a picture and the accessibility tree of each. Every finding goes to audit.tsv, and none fails the test.
 final class AuditTests: XCTestCase {
     private let environment = ProcessInfo.processInfo.environment
     private var out: URL { environment["LAB_OUT"].map { URL(filePath: $0) } ?? .temporaryDirectory }
@@ -48,7 +48,7 @@ final class AuditTests: XCTestCase {
         try? app.debugDescription.write(to: out.appending(path: file + "__tree.txt"), atomically: true, encoding: .utf8)
         var found = 0
         do {
-            try app.performAccessibilityAudit(for: .all) { issue in
+            try app.performAccessibilityAudit(for: .contrast) { issue in
                 found += 1
                 let element = issue.element.map { "type \($0.elementType.rawValue) '\($0.label)' value '\($0.value as? String ?? "")' \($0.frame)" } ?? "no element"
                 self.write([self.appName + self.suffix, screen, Self.name(issue.auditType), issue.compactDescription, element, issue.detailedDescription.replacingOccurrences(of: "\n", with: " ")].joined(separator: "\t"), to: "audit.tsv")
@@ -123,6 +123,8 @@ final class AuditTests: XCTestCase {
             log("no App Analytics page")
         }
         app.terminate()
+        // At the largest text sizes the second run saw every other screen already.
+        guard environment["LAB_SCREENS"] != "analytics" else { log("done"); return }
         switch appName {
         case "Ammy":
             app = open(["-ShareLog", "NO"])
@@ -133,6 +135,7 @@ final class AuditTests: XCTestCase {
             answerSystem(wait: 4)
             let playing = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Now Playing'")).firstMatch
             log("the song came: \(playing.waitForExistence(timeout: 40)), '\(playing.exists ? playing.label : "")'")
+            answerSystem(wait: 3)
             Thread.sleep(forTimeInterval: 3)
             auditAll(app, "main-song")
             let history = app.buttons["History"].firstMatch
@@ -160,7 +163,20 @@ final class AuditTests: XCTestCase {
             }
             log("the bar's buttons: \(app.navigationBars.buttons.allElementsBoundByIndex.map(\.label))")
             let add = app.buttons["Add Album"].firstMatch
-            if add.waitForExistence(timeout: 5) { add.tap(); Thread.sleep(forTimeInterval: 2.5); auditAll(app, "add-album") } else { log("no Add Album") }
+            guard add.waitForExistence(timeout: 5) else { log("no Add Album"); break }
+            add.tap()
+            Thread.sleep(forTimeInterval: 2.5)
+            audit(app, "add-album")
+            // With something in the field the checkmark is blue, and a link that isn't one shows the gray line under it.
+            let field = app.textFields.firstMatch
+            guard field.waitForExistence(timeout: 5) else { log("no Link field"); break }
+            field.tap()
+            field.typeText("music")
+            Thread.sleep(forTimeInterval: 1.5)
+            audit(app, "add-album-typed")
+            app.navigationBars.buttons["Done"].firstMatch.tap()
+            Thread.sleep(forTimeInterval: 1.5)
+            audit(app, "add-album-problem")
         default:
             app = open(["-demo", "-ShareLog", "NO"])
             answerSystem(wait: 4)
