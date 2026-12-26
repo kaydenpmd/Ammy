@@ -1639,3 +1639,9 @@ At about 9:09 PM the owner sent a picture of 2026.12.25-dev on their iPhone SE: 
 **The main screen as the owner's phone has it.** The simulator has no camera, so it leaves out the row Scan QR Code, and none of the pictures before run 51902634546 showed what an SE shows at rest. That run's build has the row. History is then right above Stop, and its text is a little soft without any scrolling, as the last line of Apple's page is. Claude told the owner so.
 
 2026.12.25.1-dev (5dc59fd) was released at 11:20 PM, run 51901958663, and 2026.12.25.2-dev (7c9fd30) at 11:49 PM, run 51904518831. GitHub gave Macs to later jobs and none to that second run, so Claude cancelled it after five minutes and started it again. The owner's phone had 2026.12.25-dev from 9:06 PM and 2026.12.25.2-dev from 11:54 PM, by Issun's log. Nuzzle got `BlurStart` that night too, and it has no text field.
+
+## Dec 26, 2026: the owner likes the blur, and the site has new pictures
+
+At 12:04 AM the owner sent two pictures of 2026.12.25.2-dev from their iPhone SE with iOS 27.3, one with Start and one with Stop, and wrote, "i like it". The rows and the buttons in them match the simulator's pictures but for 1 px in height. The design library's `apple/ios-bottom-bar-widths/NOTES.md` has the comparison.
+
+Run 51905302971 of the Listing pictures took the five iPhone pictures again from 7c9fd30 with iOS 27.2. The site shows the five since 12:43 AM. On the iPhone SE the Version row is blurred under Stop. The four iPad pictures stay as they were, because no row comes near the buttons there.
