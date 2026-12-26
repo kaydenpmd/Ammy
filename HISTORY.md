@@ -1618,3 +1618,24 @@ The owner asked about the wide button that Start and Stop copy: "i was wondering
 **Versions on the phone before.** 2026.12.22-dev replaced 2026.12.17.4-dev, which had been there since 01:41:25 on Dec 20, 2026, and that replaced 2026.12.17.2-dev, there since 15:56:20 on Dec 17, 2026, in place of build 304, the Start Sending lab (Open work, item 8). Build 304 had been there since 15:57:23 on Dec 16, 2026, from its own AppDrop link, in place of build 303, which AppDrop put there at 15:36:07 that day (HISTORY.md, "Build 303 through AppDrop"). Build 296, from iloader, last checked in at 15:29:21 on Dec 16, 2026, about two minutes before AppDrop's first copy started.
 
 **The recheck.** Three of the global CLAUDE.md's rules are new or different since that day, and CLAUDE.md, "Checked against", has a line for each. The one on ktiays's and moerat's code led Claude to search both people's repositories for Music's slide between songs and its scrolling title. Neither has them.
+
+## Dec 25, 2026: the blur starts above the buttons
+
+At about 9:09 PM the owner sent a picture of 2026.12.25-dev on their iPhone SE: "blur doesn't start above the button like apple's examples". They were right. In that version a row was sharp down to 88 pt above the screen's foot, where the buttons begin, and Apple's page blurs from 24 pt above its button.
+
+**The cause was VoiceOver's copy of the buttons.** iOS decides from what is in the bar how high the soft effect goes. The copy was clear text as large as the buttons, and iOS counts clear text. Over the glass buttons alone, rows are half blurred 14 pt above them. The same copy had brought the strip in 2026.12.23-dev.
+
+**The lab.** Branch `blur-start-lab`, never merged, in four runs on an iPhone SE (3rd generation) with iOS 27.2: 51888829068, 51892310033, 51895312665 and 51897860956. White stripes from top to bottom showed the blur at every height, on Apple's own page and on Ammy's. The design library's `apple/ios-bottom-bar-widths/NOTES.md` has the measurements and the rule by which iOS places the effect.
+
+- The bar's height and padding don't move the blur. Ten heights gave the same picture, though Claude had expected that to be the fix.
+- Labels in a clear color, in place of clear text, bring the blur back to iOS's own height. VoiceOver's tree has the same labels, frames and enabled states for Start, for Stop, and for Stop with Restart.
+- A clear word of 1 pt behind the buttons moves it further up. With the word's foot 20 pt below the buttons' top, the blur comes in around the height where Apple's starts.
+- Apple's page has a tray with a private interaction, `_UIScrollPocketInteraction`, and iOS gives it a variant that starts all at once. The same interaction in Ammy's bar drew only the hard strip or nothing. Ammy stays with the public effect, because a private call can crash an app after an update of iOS.
+
+**The check.** Run 51899537791 photographed this version sending a song on an iPhone SE and an iPhone 17e with iOS 27.2. Rows blur above one button and above two, in dark and light mode, and after a slide to History and back. The strip isn't there, and the buttons have the places and states they had. At the page's end the last row stands above the blur.
+
+**The keyboard.** The same pictures showed a new fault. On the SE the blur covered the lower half of the URL while it was being typed. iOS scrolls the edited field down to the bar's top edge, which is 16 pt above the buttons with SwiftUI's own padding, and the blur starts about 30 pt above them. Claude had pushed 2026.12.25.1-dev before the SE's pictures were in and told the owner that it could still stop the release. It was out within two minutes, with the fault in it. Now the bar has 32 pt above its buttons while the keyboard is up. Run 51902634546 photographed that before it was released. The URL that is being typed on the SE differs from the sharp one on the main screen by 0.01 of 255 on average, and by 10.41 in the version before. The Key field is sharp too.
+
+**The main screen as the owner's phone has it.** The simulator has no camera, so it leaves out the row Scan QR Code, and none of the pictures before run 51902634546 showed what an SE shows at rest. That run's build has the row. History is then right above Stop, and its text is a little soft without any scrolling, as the last line of Apple's page is. Claude told the owner so.
+
+2026.12.25.1-dev (5dc59fd) was released at 11:20 PM, run 51901958663, and 2026.12.25.2-dev (7c9fd30) at 11:49 PM, run 51904518831. GitHub gave Macs to later jobs and none to that second run, so Claude cancelled it after five minutes and started it again. The owner's phone had 2026.12.25-dev from 9:06 PM and 2026.12.25.2-dev from 11:54 PM, by Issun's log. Nuzzle got `BlurStart` that night too, and it has no text field.
