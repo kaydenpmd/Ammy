@@ -1350,9 +1350,9 @@ struct ContentView: View {
         .background {
             accessibleButtons
                 .buttonStyle(.plain)
-                .foregroundStyle(.clear)
                 .allowsHitTesting(false)
         }
+        .background(alignment: .top) { BlurStart() }
         // In a regular-width window, as on an iPad, the buttons are no wider
         // than iOS's own wide Continue there, and centered. A compact window
         // keeps the width the gaps below give.
@@ -1386,21 +1386,19 @@ struct ContentView: View {
     }
 
     /// The bar's buttons for VoiceOver, each filling its half, with the glass
-    /// buttons' labels and actions.
+    /// buttons' labels and actions. A `Text` here, even in a clear color, would
+    /// move the blur behind the bar down, because iOS places it by the text in
+    /// the bar (`BlurStart`).
     private var accessibleButtons: some View {
         HStack(spacing: Self.buttonGap) {
             if showsStop {
-                Button(action: stopSession) {
-                    Text("Stop")
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
+                Button(action: stopSession) { Color.clear }
+                    .accessibilityLabel("Stop")
             }
             if showsPrimary {
-                Button(action: primaryAction) {
-                    Text(primaryTitle)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-                .disabled(!canAutoStart)
+                Button(action: primaryAction) { Color.clear }
+                    .accessibilityLabel(Text(primaryTitle))
+                    .disabled(!canAutoStart)
             }
         }
     }
