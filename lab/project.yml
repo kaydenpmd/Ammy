@@ -1,6 +1,6 @@
-name: PrivacyLab
+name: AnalyticsLab
 
-# LAB (privacy-page-lab, Dec 26, 2026): never merged. Host is an empty app for the UI tests to belong to. The tests drive Apple's own apps by bundle identifier.
+# LAB (app-analytics-lab, Dec 26, 2026): never merged. Host is an empty app for the UI tests to belong to. The tests drive Ammy, Albums, Nuzzle and Settings by bundle identifier.
 
 options:
   bundleIdPrefix: com.local
@@ -33,13 +33,13 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
     scheme:
       testTargets:
-        - PrivacyUITests
+        - AnalyticsUITests
 
-  PrivacyUITests:
+  AnalyticsUITests:
     type: bundle.ui-testing
     platform: iOS
     sources:
-      - path: PrivacyUITests
+      - path: AnalyticsUITests
     dependencies:
       - target: Host
     settings:
