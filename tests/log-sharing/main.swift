@@ -192,7 +192,17 @@ LogSharing.add("2026-12-23 00:59:00.000  [app] line before the answer")
 usleep(300_000)
 check(!manager.fileExists(atPath: outbox.path), "no outbox before the answer")
 
+var wentOn = false
+let held = Task { @MainActor in
+    await LogSharing.answered()
+    wentOn = true
+}
+try? await Task.sleep(nanoseconds: 100_000_000)
+check(!wentOn, "iOS's own questions wait for the answer")
 LogSharing.setAnswer(true)
+await held.value
+check(wentOn, "iOS's own questions go on after the answer")
+await LogSharing.answered()
 equal(LogSharing.answer, true, "the answer is saved")
 check(LogSharing.isWriting, "lines go to the outbox after a yes")
 eventually("a yes makes an outbox with the run's line") { lines(outbox).count == 1 }

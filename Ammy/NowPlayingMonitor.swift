@@ -114,6 +114,11 @@ final class NowPlayingMonitor: ObservableObject {
     private func begin() async {
         running = true
 
+        // The first time Ammy opens, iOS's question about access comes after
+        // the App Analytics page's.
+        if MPMediaLibrary.authorizationStatus() == .notDetermined {
+            await LogSharing.answered()
+        }
         let asked = Date()
         let status: MPMediaLibraryAuthorizationStatus = await withCheckedContinuation { cont in
             MPMediaLibrary.requestAuthorization { cont.resume(returning: $0) }
