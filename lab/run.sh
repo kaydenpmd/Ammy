@@ -1,6 +1,6 @@
 #!/bin/bash
 # LAB (accessibility-lab-2, Dec 26, 2026): never merged. Usage: run.sh TAG "DEVICE NAME PATTERN" RUNTIME APP
-# The third run, for the contrast of the text. It photographs the App Analytics page at two of iOS's accessibility text sizes, AX3, Apple's "200%", and AX5, the largest. Then it audits every screen at the usual size, first with Increase Contrast alone and then with Reduce Transparency, Bold Text, Reduce Motion and Differentiate Without Color on too.
+# The fourth run. It audits every screen at the usual text size, first without Increase Contrast and then with it.
 set -uo pipefail
 TAG=$1; PATTERN=$2; RUNTIME=$3; APP=$4
 OUT="$PWD/out"; mkdir -p "$OUT"
@@ -26,11 +26,13 @@ one() { # TEST SUFFIX
   grep -E "Test Case.*(passed|failed)|error:" "$OUT/xcodebuild-${1%%/*}$2.log" | tail -4
 }
 AX3=accessibility-extra-large; AX5=accessibility-extra-extra-extra-large
-RUNS=("dark $AX5 ax5" "dark $AX3 ax3" "dark large ic" "light large ic" "dark large help" "light large help")
+RUNS=("dark large usual" "light large usual" "dark large ic" "light large ic")
 HELPED=
 for RUN in "${RUNS[@]}"; do
   set -- $RUN; NAME="-$1-$3"
-  case "$3" in ax*) SCREENS=analytics ;; *) SCREENS=all; limit 60 xcrun simctl ui "$UDID" increase_contrast enabled ;; esac
+  SCREENS=all
+  # The setting takes a moment to reach a running simulator. Nuzzle's first dark pictures in the third run were taken without it.
+  if [ "$3" = ic ]; then limit 60 xcrun simctl ui "$UDID" increase_contrast enabled; sleep 10; echo "increase contrast: $(xcrun simctl ui "$UDID" increase_contrast)"; fi
   if [ "$3" = help ] && [ -z "$HELPED" ]; then
     HELPED=1
     for KEY in ReduceMotionEnabled EnhancedBackgroundContrastEnabled EnhancedTextLegibilityEnabled DifferentiateWithoutColor; do
@@ -43,6 +45,5 @@ for RUN in "${RUNS[@]}"; do
   # Albums' Paste button is dim while there's nothing to paste.
   printf %s "https://music.apple.com/us/album/1871258329" | limit 60 xcrun simctl pbcopy "$UDID"
   one AuditTests/testScreens "$NAME"
-  [ "$APP" = Albums ] && one ShareTests/testShare "$NAME"
 done
 cat "$OUT/log.txt"; echo; cut -f1-5 "$OUT/audit.tsv" | sort | uniq -c | sort -rn | head -80
