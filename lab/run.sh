@@ -54,6 +54,7 @@ elif [ "$PART" = back ]; then
   record back-dark-old 8871 "go=1&from=420"; record back-dark-new 8872 "go=1&from=420"; record back-dark-new-2 8872 "go=2&from=420"
   xcrun simctl ui "$UDID" appearance light; sleep 1
   record back-light-old 8871 "go=2&from=420"; record back-light-new 8872 "go=3&from=420"; record back-light-new-2 8872 "go=4&from=420"
+  record back-light-old-2 8871 "go=3&from=420"; record back-light-new-3 8872 "go=5&from=420"
   grep '"error"' "$LOG"
 elif [ "$PART" = column ]; then
   ui_test column "timeline=http://127.0.0.1:8875/?v=timeline script=http://127.0.0.1:8875/?v=script bare=http://127.0.0.1:8875/?v=script&bare" testColumn

@@ -432,29 +432,35 @@
   // icon, is under it, <html> gets the class "scrolled", and store.css brings
   // the bar in and fades what it shows, the class "in-bar", from the page.
   // That's when it ends 44 px from the window's top, so the bar covers it and
-  // nothing under it. A page that opens scrolled, as on the way back to it, has
-  // its bar in its first picture. The observer's first report comes after that
-  // picture, so the page looks for itself just before it. From the second report
-  // on, the class "moves" gives all of it its motion. Screen readers skip the
-  // title in the bar, because the page has the same one.
+  // nothing under it. The observer's first report is of the page as it opened,
+  // and a page that opens scrolled has its bar at once. From the second on, the
+  // class "moves" gives all of it its motion. Screen readers skip the title in
+  // the bar, because the page has the same one.
   function pageBar(main) {
     var title = main.querySelector('h1'), art = main.querySelector('.hero .icon img'), shown = art ? art.parentNode : title;
-    var track = el('div', 'bar-track'), hold = el('div', 'bar-hold'), bar = el('div', 'page-bar'), name = titleBar('bar-title', title.textContent, art && art.src), button = barButton(main), speed = scrollSpeed(), opened;
+    var track = el('div', 'bar-track'), hold = el('div', 'bar-hold'), bar = el('div', 'page-bar'), name = titleBar('bar-title', title.textContent, art && art.src), button = barButton(main), speed = scrollSpeed(), opened, away;
     track.appendChild(hold).appendChild(bar);
     name.setAttribute('aria-hidden', 'true');
     bar.appendChild(name);
     if (button) bar.appendChild(button);
     shown.classList.add('in-bar');
-    // A title that's out of view beside the window, as in a page that slides
-    // in, isn't under the bar.
-    function under(title) { return title.bottom < 44; }
-    addEventListener('pagereveal', function () { root.classList.toggle('scrolled', under(shown.getBoundingClientRect())); }, { once: true });
-    new IntersectionObserver(function (seen) {
-      var scrolled = under(seen.pop().boundingClientRect);
+    function look(place) {
+      if (away) return;
+      // A title that's out of view beside the window, as in a page that slides
+      // in, isn't under the bar.
+      var scrolled = place.bottom < 44;
       if (opened) { barSpring(bar, scrolled ? .45 : .7, speed()); root.classList.add('moves'); }
       opened = true;
       root.classList.toggle('scrolled', scrolled);
-    }, { rootMargin: '-44px 0px 0px 0px' }).observe(shown);
+    }
+    new IntersectionObserver(function (seen) { look(seen.pop().boundingClientRect); }, { rootMargin: '-44px 0px 0px 0px' }).observe(shown);
+    // Safari on an iPhone keeps a page whole when another follows it. As the page
+    // comes back, Safari first tells it that it's at its top, and 60 to 80 ms
+    // later where it was. So the bar stays as it was left for half a second.
+    addEventListener('pagehide', function () { away = true; });
+    addEventListener('pageshow', function (e) {
+      if (e.persisted) setTimeout(function () { away = false; look(shown.getBoundingClientRect()); }, 500);
+    });
     return track;
   }
 
