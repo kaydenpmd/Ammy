@@ -1713,4 +1713,4 @@ The owner asked for an Accessibility section on each app's page on apps.kaydenpm
 - Dark Interface, Differentiate Without Color Alone and Reduced Motion passed as they were. Voice Control doesn't run in a simulator, so nobody has tested it. The camera page has no camera there either.
 - **Not on the site's list yet: Larger Text.** The tests had never had Stop and Restart on the screen together, and by the font's widths Restart is cut off beside Stop from the third accessibility size on. A check against Apple's Human Interface Guidelines found that the same day, and its changes are on the branch `guidelines`.
 
-The owner said yes to the release at 1:04 PM.
+The owner said yes to the release at 1:04 PM. 2026.12.26.1-dev (f06d086) was out at 2:00 PM.
