@@ -126,7 +126,7 @@ private struct LinkEventRow: View {
                 // something else that happened.
                 Text(entry.at.formatted(date: .abbreviated, time: .shortened))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.secondary)
             }
         } icon: {
             Image(systemName: entry.kind.symbol)
