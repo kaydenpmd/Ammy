@@ -5,15 +5,15 @@ final class AnalyticsTests: XCTestCase {
     private let environment = ProcessInfo.processInfo.environment
     private var out: URL { environment["LAB_OUT"].map { URL(filePath: $0) } ?? .temporaryDirectory }
     private var suffix: String { environment["LAB_SUFFIX"] ?? "" }
-    private var name: String { environment["LAB_APP"] ?? "Ammy" }
-    private var app: XCUIApplication { XCUIApplication(bundleIdentifier: "com.local." + name.lowercased()) }
+    private var appName: String { environment["LAB_APP"] ?? "Ammy" }
+    private var app: XCUIApplication { XCUIApplication(bundleIdentifier: "com.local." + appName.lowercased()) }
     private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
     override func setUp() { continueAfterFailure = true }
 
     private func log(_ line: String) {
         print("[analytics] \(line)")
-        let text = Date.now.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true)) + " \(name)\(suffix): " + line + "\n"
+        let text = Date.now.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true)) + " \(appName)\(suffix): " + line + "\n"
         let url = out.appending(path: "log.txt")
         if let handle = try? FileHandle(forWritingTo: url) {
             _ = try? handle.seekToEnd()
@@ -26,7 +26,7 @@ final class AnalyticsTests: XCTestCase {
 
     @MainActor
     private func capture(_ tree: XCUIApplication?, _ what: String) {
-        let file = "\(name.lowercased())-\(what)\(suffix)"
+        let file = "\(appName.lowercased())-\(what)\(suffix)"
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: out.appending(path: file + ".png"))
         if let tree { try? tree.debugDescription.write(to: out.appending(path: file + "__tree.txt"), atomically: true, encoding: .utf8) }
         log("picture \(file)")
@@ -76,8 +76,8 @@ final class AnalyticsTests: XCTestCase {
         }
         guard apps.exists, apps.isHittable else { capture(settings, "no-apps"); XCTFail("no Apps row"); return nil }
         apps.tap()
-        let row = labeled(name)
-        guard row.waitForExistence(timeout: 8) else { capture(settings, "no-row"); XCTFail("no \(name) row"); return nil }
+        let row = labeled(appName)
+        guard row.waitForExistence(timeout: 8) else { capture(settings, "no-row"); XCTFail("no \(appName) row"); return nil }
         row.tap()
         let toggle = settings.switches["Share App Analytics"].firstMatch
         guard toggle.waitForExistence(timeout: 8) else { capture(settings, "no-switch"); XCTFail("no Share App Analytics"); return nil }
