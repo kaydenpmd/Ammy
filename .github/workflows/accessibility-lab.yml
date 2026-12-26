@@ -1,24 +1,17 @@
-name: Accessibility lab
+name: VoiceOver lab
 
-# LAB (accessibility-lab-2, Dec 26, 2026): never merged. It runs only on the accessibility-lab-2 branch and releases nothing. The third run, with the fixes for Increase Contrast. It runs the contrast part of Apple's accessibility audit on every screen of Ammy, Albums and Nuzzle, for the Accessibility section of each app's page on apps.kaydenpmd.net. The apps are simulator builds made in Ubuntu on the owner's PC.
+# LAB (accessibility-voiceover-lab, Dec 26, 2026): never merged. It runs only on the accessibility-voiceover-lab branch and releases nothing. It walks through Ammy, Albums and Nuzzle with VoiceOver in an iPhone simulator, for the Accessibility section of each app's page on apps.kaydenpmd.net. The apps are simulator builds made in Ubuntu on the owner's PC.
 
 on:
   push:
-    branches: [accessibility-lab-2]
+    branches: [accessibility-voiceover-lab]
 
 concurrency:
-  group: accessibility-lab-2
+  group: accessibility-voiceover-lab
   cancel-in-progress: true
 
 jobs:
-  audit:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { tag: se, pattern: 'iPhone SE \(3rd generation\)', app: Ammy }
-          - { tag: se, pattern: 'iPhone SE \(3rd generation\)', app: Nuzzle }
-          - { tag: se, pattern: 'iPhone SE \(3rd generation\)', app: Albums }
+  voiceover:
     runs-on: xcode-27
     timeout-minutes: 60
     env:
@@ -36,13 +29,12 @@ jobs:
         run: bash .github/select-xcode.sh 27
       - name: Install XcodeGen
         run: brew install xcodegen
-      - name: Unpack the app
+      - name: Unpack the apps
         run: |
           set -euo pipefail
           mkdir -p apps out
-          ditto -x -k "lab/apps/${{ matrix.app }}.ipa" unpacked; mv unpacked/Payload/*.app "apps/${{ matrix.app }}.app"; ls apps
+          for APP in Ammy Albums Nuzzle; do ditto -x -k "lab/apps/$APP.ipa" "unpacked/$APP"; mv "unpacked/$APP"/Payload/*.app "apps/$APP.app"; done; ls apps
       - name: Start Ammy's receiver
-        if: matrix.app == 'Ammy'
         run: |
           set -euo pipefail
           bash pictures/receiver_certs.sh certs "$HOST" | tee -a out/receiver-certs.txt
@@ -57,16 +49,16 @@ jobs:
           cd lab
           xcodegen generate
           xcodebuild build-for-testing -project AnalyticsLab.xcodeproj -scheme Host -destination "generic/platform=iOS Simulator" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > ../out/build.log 2>&1 || { grep -E -A8 "error:" ../out/build.log | head -80; exit 1; }
-      - name: Audit
+      - name: Walk
         run: |
           xcrun simctl list runtimes -j | python3 -c '
           import json, re, sys
           rs = [r for r in json.load(sys.stdin)["runtimes"] if r["platform"] == "iOS" and r["isAvailable"] and r["version"].startswith("27.") and re.search(r"\.iOS-\d+-\d+$", r["identifier"])]
           rs.sort(key=lambda r: [int(p) for p in r["version"].split(".") if p.isdigit()])
           print(rs[-1]["identifier"])' > runtime.txt
-          bash lab/run.sh "${{ matrix.tag }}" '${{ matrix.pattern }}' "$(cat runtime.txt)" "${{ matrix.app }}"
+          bash lab/run.sh "$(cat runtime.txt)"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: audit-${{ matrix.tag }}-${{ matrix.app }}
+          name: voiceover
           path: out
