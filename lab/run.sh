@@ -15,19 +15,8 @@ run() { # SUFFIX TEST
   TEST_RUNNER_LAB_OUT="$OUT" TEST_RUNNER_LAB_SUFFIX="$1" limit 400 xcodebuild test-without-building -project lab/ApplePageLab.xcodeproj -scheme Host -destination "id=$UDID" -derivedDataPath lab/dd -parallel-testing-enabled NO \
     -only-testing:"PartsUITests/PartsTests/$2" CODE_SIGNING_ALLOWED=NO > "$OUT/xcodebuild$1-$2.log" 2>&1 || echo "$1 $2: xcodebuild exited $?"
 }
-printf %s "https://music.apple.com/us/album/1871258329" | limit 60 xcrun simctl pbcopy "$UDID"
-limit 90 xcrun simctl install "$UDID" apps/Nuzzle.app
-shot() { # NAME ARGUMENTS
-  local NAME=$1; shift
-  for TRY in 1 2 3; do limit 60 xcrun simctl launch --terminate-running-process "$UDID" com.local.nuzzle "$@" && break; sleep 5; done
-  sleep 9; limit 60 xcrun simctl io "$UDID" screenshot "$OUT/$NAME.png" > /dev/null 2>&1
-}
-for CONTRAST in disabled enabled; do
-  limit 60 xcrun simctl ui "$UDID" increase_contrast "$CONTRAST"; sleep 10
-  for LOOK in dark light; do
-    limit 60 xcrun simctl ui "$UDID" appearance "$LOOK"; sleep 3
-    run "-$LOOK-$CONTRAST" testPaste
-    [ "$LOOK" = dark ] && { shot "nuzzle-analytics-$LOOK-$CONTRAST"; shot "nuzzle-main-$LOOK-$CONTRAST" -demo -ShareLog NO; }
-  done
+limit 60 xcrun simctl ui "$UDID" appearance dark
+for SIZE in "accessibility-medium -ax1" "accessibility-large -ax2" "accessibility-extra-large -ax3" "accessibility-extra-extra-extra-large -ax5" "large -large"; do
+  set -- $SIZE; limit 60 xcrun simctl ui "$UDID" content_size "$1"; run "$2" testPages
 done
 cat "$OUT/log.txt"

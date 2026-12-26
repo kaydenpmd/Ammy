@@ -1,6 +1,6 @@
 name: Accessibility parts lab
 
-# LAB (accessibility-parts-lab, Dec 26, 2026): never merged. It runs only on the accessibility-parts-lab branch and releases nothing. Its fourth run looks at the ways to color iOS's Paste button, and photographs Nuzzle in dark mode with Increase Contrast on.
+# LAB (accessibility-parts-lab, Dec 26, 2026): never merged. It runs only on the accessibility-parts-lab branch and releases nothing. Its fifth run compares iOS's own setup page with the App Analytics page at the accessibility text sizes, after the page's buttons got iOS's room around their words.
 
 on:
   push:
@@ -19,6 +19,7 @@ jobs:
       matrix:
         include:
           - { tag: se, pattern: 'iPhone SE \(3rd generation\)' }
+          - { tag: 18pro, pattern: 'iPhone 18 Pro' }
     steps:
       - uses: actions/checkout@v7
       - name: Select Xcode
@@ -30,8 +31,6 @@ jobs:
         run: |
           echo "127.0.0.1 logs.kaydenpmd.net" | sudo tee -a /etc/hosts
           sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
-      - name: Unpack Nuzzle
-        run: mkdir -p apps && ditto -x -k lab/apps/Nuzzle.ipa unpacked && mv unpacked/Payload/*.app apps/Nuzzle.app && ls apps
       - name: Build
         run: |
           set -euo pipefail
