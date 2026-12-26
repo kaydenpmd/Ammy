@@ -126,6 +126,10 @@ final class PresenceController: ObservableObject {
         linkStatus = "Connected"
         resolving = false
         watchdog.postpone()
+        // Ammy works in the background for days, where it never comes to the
+        // front or leaves the screen, so a push that goes through is also a
+        // chance to send the log, 6 hours after the last one that got through.
+        LogSharing.sendIfDue(sinceLastSent: LogSharing.backgroundInterval)
     }
 
     /// Record a failure and put it in front of someone, without putting it on
@@ -174,7 +178,7 @@ final class PresenceController: ObservableObject {
     private var notifyRegardless = false
 
     /// A start() is in progress; see the guard at its top.
-    private var starting = false
+    private(set) var starting = false
 
     func suppressNextPopup() {
         notifyRegardless = true
@@ -332,7 +336,7 @@ final class PresenceController: ObservableObject {
         // to itself afterwards rather than reading as an edit.
         activeEndpoint = endpoint
         activeKey = key
-        LogFile.write("[session] starting, sending to \(endpoint) \(key.isEmpty ? "with no key" : "with a key of \(key.count) characters")")
+        LogFile.write("[session] starting, sending to \(endpoint) \(key.isEmpty ? "with no key" : "with a key of \(key.count) characters", privacy: .public)")
 
         keepAlive.start()
 
@@ -398,7 +402,7 @@ final class PresenceController: ObservableObject {
             Task {
                 let began = Date()
                 let outcome = await relay.push(track: nil, playing: false)
-                LogFile.write("[push] goodbye, \(outcome.logDescription) in \(began.millisecondsAgo) ms")
+                LogFile.write("[push] goodbye, \(outcome.logDescription, privacy: .public) in \(began.millisecondsAgo) ms")
             }
         }
 
@@ -487,8 +491,9 @@ final class PresenceController: ObservableObject {
         track?.elapsed = monitor.liveElapsed
         let began = Date()
         let outcome = await relay.push(track: track, playing: track != nil, diag: diag)
-        LogFile.write("[push] \(track == nil ? "nothing playing" : "playing"), \(outcome.logDescription) in \(began.millisecondsAgo) ms"
-            + (session == gen ? "" : ", from a session that has ended"))
+        let ended = session == gen ? "" : ", from a session that has ended"
+        LogFile.write("[push] \(track == nil ? "nothing playing" : "playing", privacy: .public), "
+            + "\(outcome.logDescription, privacy: .public) in \(began.millisecondsAgo) ms\(ended, privacy: .public)")
 
         guard session == gen else { return }
         DeviceDiagnostics.recordPush(ok: outcome.delivered)

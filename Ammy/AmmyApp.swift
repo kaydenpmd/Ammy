@@ -44,7 +44,9 @@ struct AmmyApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView().environmentObject(controller)
+            ContentView()
+                .environmentObject(controller)
+                .appAnalyticsPage()
         }
     }
 }
@@ -473,7 +475,7 @@ private struct NowPlayingRow: View {
                 guard !old.isEmpty, !new.isEmpty, scenePhase != .background else { return }
                 let back = monitor.steppedBack
                 LogFile.write(reduceMotion
-                    ? "[screen] Now Playing faded to the \(back ? "previous" : "next") song, because Reduce Motion is on"
+                    ? "[screen] Now Playing faded to the \(back ? "previous" : "next", privacy: .public) song, because Reduce Motion is on"
                     : back ? "[screen] Now Playing slid back to the previous song" : "[screen] Now Playing slid to the next song")
             }
         }
@@ -921,17 +923,19 @@ struct ContentView: View {
 
     /// What the screen shows and what the fields hold, one line each, for the
     /// log file. The names are the screen's own.
-    private var recorded: [String] {
+    private var recorded: [LogMessage] {
         let buttons = controller.isRunning
             ? (isEdited ? "Stop and Restart" : "Stop")
             : (canAutoStart ? "Start" : "Start, disabled")
+        // The address the alert offers is the person's, so it's private.
+        let https: LogMessage = schemeToConfirm.map { address -> LogMessage in "shown, for \(address)" } ?? "not shown"
         return [
-            "Status = \(controller.resolving ? "spinner" : controller.linkStatus)",
-            "Buttons = \(buttons)",
-            "Access prompt = \(controller.monitor.authorized ? "not shown" : "shown")",
-            "Connection Failed = \(controller.pendingFailure?.summary ?? "not shown")",
-            "Use HTTPS? = \(schemeToConfirm ?? "not shown")",
-            "Fields = \(controller.configChanged ? "edited since the last Start" : "as the last Start saved them")",
+            "Status = \(controller.resolving ? "spinner" : controller.linkStatus, privacy: .public)",
+            "Buttons = \(buttons, privacy: .public)",
+            "Access prompt = \(controller.monitor.authorized ? "not shown" : "shown", privacy: .public)",
+            "Connection Failed = \(controller.pendingFailure?.summary ?? "not shown", privacy: .public)",
+            "Use HTTPS? = \(https)",
+            "Fields = \(controller.configChanged ? "edited since the last Start" : "as the last Start saved them", privacy: .public)",
         ]
     }
 
@@ -1033,7 +1037,7 @@ struct ContentView: View {
             proxy.safeAreaInsets.bottom
         } action: { inset in
             bottomWithKeyboard = inset
-            LogFile.write("[bar] bottom edge \(inset) pt with the keyboard counted, keyboard \(keyboardUp ? "up" : "down")")
+            LogFile.write("[bar] bottom edge \(inset) pt with the keyboard counted, keyboard \(keyboardUp ? "up" : "down", privacy: .public)")
         }
         .background {
             Color.clear
@@ -1060,6 +1064,9 @@ struct ContentView: View {
         .onChange(of: scenePhase) { _, phase in
             // ScenePhase's own case names: active, inactive and background.
             LogFile.write("[app] \(phase)")
+            // Log sharing sends when Ammy comes to the front and when it
+            // leaves the screen, at most once an hour.
+            if phase != .inactive { LogSharing.sendIfDue() }
             if phase == .active {
                 SigningExpiry.log()
                 controller.appDidBecomeActive()
@@ -1473,9 +1480,14 @@ struct ContentView: View {
     /// app while someone typed used to start a session with half an address.
     /// With the Use HTTPS? alert up, it started one before the alert was
     /// answered.
+    ///
+    /// A cold launch calls it twice, from `.task` and from the change to
+    /// active, and `isRunning` is set only after `start()` has waited twice.
+    /// `starting` keeps the second call from writing that it starts a session
+    /// too, a line that went to log sharing for a start that didn't happen.
     @MainActor
     private func autoStartIfPossible() async {
-        guard !stoppedByUser, !controller.isRunning, canAutoStart,
+        guard !stoppedByUser, !controller.isRunning, !controller.starting, canAutoStart,
               !controller.configChanged else { return }
         LogFile.write("[app] starting a session by itself, with what the last Start saved")
         await controller.start()
@@ -1569,13 +1581,13 @@ private struct BarRoom: UIViewControllerRepresentable {
                 let chain = sequence(first: self as UIViewController, next: \.parent)
                     .map { String(String(describing: type(of: $0)).prefix(40)) }
                     .joined(separator: " in ")
-                LogFile.write("[bar] bar room \(height) pt, with no page to give it to yet, \(chain)")
+                LogFile.write("[bar] bar room \(height) pt, with no page to give it to yet, \(chain, privacy: .public)")
                 return
             }
             let old = page.additionalSafeAreaInsets.bottom
             guard old != height else { return }
             page.additionalSafeAreaInsets.bottom = height
-            LogFile.write("[bar] bar room changed from \(old) to \(height) pt, page \(String(String(describing: type(of: page)).prefix(40)))")
+            LogFile.write("[bar] bar room changed from \(old) to \(height) pt, page \(String(String(describing: type(of: page)).prefix(40)), privacy: .public)")
         }
     }
 }

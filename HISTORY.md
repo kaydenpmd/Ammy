@@ -1591,6 +1591,32 @@ In the same days Issun logged eight restarts of the phone, each with `devup` goi
 
 Analytics Data in the phone's Settings, searched for `2026-12-18-17`, `2026-12-18-18`, `2026-12-20-23` and `2026-12-21-15`, would show a report named after Ammy for a crash or a watchdog kill, and a JetsamEvent for a memory kill. A close from the app switcher leaves none.
 
+## Dec 23, 2026: a log sharing try's line before the background task ends
+
+Nuzzle's log sharing lab, run 51397475943, found that a try's line may be lost when the app leaves the screen. `sendIfDue` ended its background task as soon as `send()` returned, while the line still waited on LogFile's queue, and iOS suspends an app once its last background task ends. Since then, `sendIfDue` waits for `LogFile.waitUntilWritten()`, new in Ammy/LogFile.swift, before it ends the task. LogSharing.swift is the same file in Ammy, Albums and Nuzzle, and Nuzzle's HISTORY.md has the lab's details.
+
+## Dec 23, 2026: log sharing's lab
+
+The log sharing lab, branch log-sharing-lab-2 at 925ca0f, run 51410519879, photographed the Log Sharing page and the switch Share Log with Developer on an iPhone SE (3rd generation), an iPhone 18 Pro and an iPad Air 11-inch (M4), iOS 27.2, in dark mode. It has the change above. Ammy sent its log to the lab's own receiver on the runner, at issun-pc.example-tailnet.ts.net, which the runner's hosts file gives the address 127.0.0.1. On one fresh install, Share with Developer turned the switch on. On another, Don't Share left it off until the test turned it on.
+
+When Ammy left the screen, each of the six runs logged "[logs] sent 1 KB" within 1.5 s, and the receiver kept each log. A log had the run's first line, with the copy's number, then Ammy's `[push]`, `[app]` and `[notifications]` lines. None had a song, an address, a catalog ID or the key. On the iPhone 18 Pro, the switch and Version show above Stop without scrolling. On the SE, they show once the page scrolls, as Version alone did.
+
+In the SE's Share with Developer run, iOS refused each of Ammy's four notices for a silence with UNErrorDomain 2003, "Repository could not save notification. Source is not authorized.", from 7 s after Ammy logged that notifications were allowed. The other five runs had no such line.
+
+## Dec 23, 2026: log sharing on 1d0ca13, and three fixes to the shared file
+
+log-sharing now sits on 1d0ca13, the release with Stop's frame for VoiceOver and the signing date in the log, which isn't on main yet. Nothing on Ammy's screens changed in the rebase, so the pictures of run 51410519879 still stand, and the branch had no third lab. The signing line from main's SigningExpiry.swift goes through `writeUnshared` since 302a864, so it stays in Ammy's own log and out of the copy shared with the developer. A provisioning profile's name, which the line has, can hold an email address or a person's name.
+
+LogSharing.swift, the file Albums and Nuzzle share, got three fixes the same day. The tests in `tests/log-sharing` checked each one on Linux, and a proof branch with the code from before each fix failed the new checks:
+
+- **The trim ends.** The session that built Nuzzle's log sharing for Android found that the trim never ended when a file came down to its run's first line and one or two lines that passed the limit together. Since c309b82, each pass cuts at least one line besides the run's first line, and a line that can't fit with the run's first line takes the file with it. For the outbox, Ammy then starts a new one, because Ammy runs for days. Runs 51488980992 and 51488986326, proof branch log-sharing-trim-lab.
+- **A no stops a try that is under way**, as in Nuzzle's Android app, since b7fe8e1. The post starts in the same step that moves the outbox aside, so a no always finds it. Since accee62, a comment says why the step after the post stays on the queue: the line that says the try stopped then comes after the one that says what the no deleted. Runs 51491918787 and 51491923493, proof branch log-sharing-stop-lab. The test receiver waits 10 s before it answers a log sent to /slow.
+- **A try doesn't follow a redirect**, as in Nuzzle's apps for Android and Windows, since 83468a1. The redirect's answer, such as 307, is the try's answer, and the log waits for the next try. The session's delegate turns redirects down, because Swift's Foundation on Linux, version 6.4.3, asks only the session's delegate about one, never a delegate given to `upload`. Runs 51494574349 and 51494578329, proof branch log-sharing-redirect-lab. The test receiver answers 307 to a log sent to /moved. Ammy's build of log-sharing at 235ede1, run 51497434512, compiled the file with Xcode 27.2 (27B52) for the iPhone with no warning. Swift warns when a method has a delegate requirement's name and other types. Nobody has seen a redirect turned down on an iPhone yet.
+
+## Dec 23, 2026: Albums' look audit is done
+
+Albums 2026.12.23-dev, released at 9:01 PM on Dec 23, 2026, has the fixes of Albums' look audit. Open work item 7 now says so, with the audit's folder in the design library, `audits/albums-2026-12-22/`.
+
 ## Dec 23, 2026: the site's iPad pictures of 2026.12.23-dev
 
 Run 51503530280 of the Listing pictures took Ammy's pictures from 1d0ca13, its 2026.12.23-dev, as the Everything session asked that day: "Ammy's listing pictures once its release is out, wherever 1d0ca13 or the releases before it look different from what the site shows." Since 2026.12.22-dev, the buttons on the iPad are at most 326 pt wide and centered (Dec 22, 2026, above), and the site's iPad pictures of 2026.12.17.1-dev showed Stop as wide as the list. Since Dec 23, 2026, the site shows the four new iPad pictures. Run 51215732377 had taken the iPad pictures of 2026.12.22-dev, which never went on the site.
