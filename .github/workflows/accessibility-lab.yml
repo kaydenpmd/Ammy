@@ -18,7 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { tag: se, apps: Ammy Nuzzle Albums AmmyReleased, pattern: 'iPhone SE \(3rd generation\)' }
+          - { tag: se, apps: Host Nuzzle Ammy AmmyReleased NuzzleReleased, pattern: 'iPhone SE \(3rd generation\)' }
           - { tag: ipad, apps: Ammy Albums, pattern: 'iPad Pro 11-inch \(M\d+\)' }
     env:
       HOST: issun-pc.example-tailnet.ts.net
@@ -39,7 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p apps out
-          for APP in ${{ matrix.apps }}; do ditto -x -k "lab/apps/$APP.ipa" "unpacked/$APP"; mv "unpacked/$APP"/Payload/*.app "apps/$APP.app"; done; ls apps
+          for APP in ${{ matrix.apps }}; do [ "$APP" = Host ] && continue; ditto -x -k "lab/apps/$APP.ipa" "unpacked/$APP"; mv "unpacked/$APP"/Payload/*.app "apps/$APP.app"; done; ls apps
       - name: Start Ammy's receiver
         run: |
           set -euo pipefail

@@ -114,9 +114,21 @@ final class VoiceOverTests: XCTestCase {
         }
     }
 
-    /// Reads on from the cursor to the end of the screen. VoiceOver stays at the last element.
+    /// Moves to the first element of the screen, where VoiceOver stays.
     @MainActor
-    private func walk(_ app: XCUIApplication, _ screen: String, steps: Int) {
+    private func goToTop() {
+        var last = ""
+        for _ in 1...40 {
+            let words = said { try voice.moveBackward() }
+            if words.isEmpty || words == last { return }
+            last = words
+        }
+    }
+
+    /// Reads on from the cursor, or from the top, to the end of the screen. VoiceOver stays at the last element.
+    @MainActor
+    private func walk(_ app: XCUIApplication, _ screen: String, steps: Int, fromTop: Bool = false) {
+        if fromTop { goToTop() }
         try? app.debugDescription.write(to: out.appending(path: "\(tag)-\(screen)__tree.txt"), atomically: true, encoding: .utf8)
         var last = (words: said { try voice.currentSpeech() }, picture: picture("\(screen)-00"))
         log("\(screen) 0: \"\(last.words)\"")
@@ -158,23 +170,63 @@ final class VoiceOverTests: XCTestCase {
 
     @MainActor
     func testWalk() {
+        guard tag != "Host" else { switches(); log("done"); return }
         answerSystem()
         guard startVoiceOver() else { log("VoiceOver has no cursor"); return }
-        analytics()
+        if tag != "NuzzleReleased" { analytics() }
         switch tag {
         case "Ammy": ammy()
-        case "AmmyReleased": walk(open(mainScreen, wait: 12), "main", steps: 20)
+        case "AmmyReleased", "NuzzleReleased": walk(open(mainScreen, wait: 12), "main", steps: 24, fromTop: true)
         case "Nuzzle": nuzzle()
         default: albums()
         }
         log("done")
     }
 
+    /// Turns a switch with a double tap on the row's middle, on the switch itself, and with VoiceOver's keys.
+    @MainActor
+    private func turn(_ control: XCUIElement, _ name: String, in app: XCUIApplication) {
+        func value() -> String { control.exists ? "\(control.value ?? "")" : "gone" }
+        activate(control, name)
+        log("\(name), after a double tap on the middle of its row: \(value())")
+        control.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        Thread.sleep(forTimeInterval: 1.6)
+        control.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).doubleTap()
+        Thread.sleep(forTimeInterval: 2)
+        log("\(name), after a double tap on the switch: \(value())")
+        app.typeKey(" ", modifierFlags: [.control, .option])
+        Thread.sleep(forTimeInterval: 2)
+        log("\(name), after Control, Option and the space bar: \(value())")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).doubleTap()
+        Thread.sleep(forTimeInterval: 2)
+        log("\(name), after a double tap elsewhere on the screen: \(value())")
+    }
+
+    @MainActor
+    private func switches() {
+        try? voice.disable()
+        let app = XCUIApplication()
+        app.launchArguments = ["-page", "switch"]
+        app.launch()
+        Thread.sleep(forTimeInterval: 4)
+        let names = ["Plain", "Animated", "Button", "UIKit"]
+        func control(_ name: String) -> XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND elementType IN %@", name, [XCUIElement.ElementType.switch.rawValue, XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.toggle.rawValue])).firstMatch }
+        for name in names { log("\(name): \(control(name).exists), \(control(name).value ?? "")") }
+        for attempt in 1...6 {
+            do { try voice.enable() } catch { log("attempt \(attempt): \(error)") }
+            if !(said { try voice.moveForward() }).isEmpty { log("attempt \(attempt): VoiceOver moves"); break }
+            try? voice.disable()
+            Thread.sleep(forTimeInterval: 20)
+        }
+        walk(app, "switches", steps: 8, fromTop: true)
+        for name in names { turn(control(name), name, in: app) }
+    }
+
     /// The first open's page. No lab may share a log, so only Don't Share is pressed.
     @MainActor
     private func analytics() {
         let app = open([], wait: 6)
-        walk(app, "analytics", steps: 8)
+        walk(app, "analytics", steps: 8, fromTop: true)
         activate(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Don'")).firstMatch, "Dont-Share")
         log("the page is still there: \(app.staticTexts["App Analytics"].exists)")
     }
@@ -182,7 +234,7 @@ final class VoiceOverTests: XCTestCase {
     @MainActor
     private func ammy() {
         let app = open(mainScreen, wait: 15)
-        walk(app, "main", steps: 20)
+        walk(app, "main", steps: 20, fromTop: true)
         activate(app.buttons["History"].firstMatch, "History")
         walk(app, "history", steps: 6)
         activate(app.navigationBars.buttons.firstMatch, "Back")
@@ -193,6 +245,9 @@ final class VoiceOverTests: XCTestCase {
         activate(app.buttons["Stop"].firstMatch, "Stop")
         Thread.sleep(forTimeInterval: 3)
         log("after Stop: a Stop button \(app.buttons["Stop"].exists), a Start button \(app.buttons["Start"].exists)")
+        activate(app.buttons["Start"].firstMatch, "Start-again")
+        Thread.sleep(forTimeInterval: 5)
+        log("after Start: a Stop button \(app.buttons["Stop"].exists)")
         activate(app.textFields["URL"].firstMatch, "URL")
         log("the keyboard is up: \(app.keyboards.firstMatch.exists)")
         walk(app, "editing", steps: 5)
@@ -201,7 +256,7 @@ final class VoiceOverTests: XCTestCase {
     @MainActor
     private func nuzzle() {
         let app = open(mainScreen, wait: 8)
-        walk(app, "main", steps: 24)
+        walk(app, "main", steps: 24, fromTop: true)
         let slider = app.sliders.firstMatch
         if select(slider, "the slider") {
             key(.upArrow, in: app)
@@ -215,8 +270,7 @@ final class VoiceOverTests: XCTestCase {
         activate(app.buttons["Stop"].firstMatch, "Stop")
         log("slider after Stop: \(slider.exists ? slider.value ?? "" : "gone")")
         let linked = app.switches["Linked Motors"].firstMatch
-        activate(linked, "Linked-Motors")
-        log("Linked Motors: \(linked.value ?? "")")
+        turn(linked, "Linked-Motors", in: app)
         walk(app, "unlinked", steps: 20)
         activate(app.buttons["Log"].firstMatch, "Log")
         walk(app, "log", steps: 6)
@@ -228,7 +282,7 @@ final class VoiceOverTests: XCTestCase {
     @MainActor
     private func albums() {
         let app = open(mainScreen, wait: 15)
-        walk(app, "library", steps: 8)
+        walk(app, "library", steps: 8, fromTop: true)
         activate(app.buttons["Add Album"].firstMatch, "Add-Album")
         walk(app, "add-album", steps: 6)
         activate(app.textFields.firstMatch, "Link")
@@ -257,7 +311,7 @@ final class VoiceOverTests: XCTestCase {
         if select(album, "the album again") {
             app.typeKey("m", modifierFlags: [.control, .option, .shift])
             Thread.sleep(forTimeInterval: 2.5)
-            walk(app, "card", steps: 8)
+            walk(app, "card", steps: 4, fromTop: true)
             activate(app.buttons["Copy Link"].firstMatch, "Copy-Link")
         }
     }

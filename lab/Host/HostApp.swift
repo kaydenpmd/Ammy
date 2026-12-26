@@ -11,11 +11,45 @@ struct HostApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ShareLink("Open Share Sheet", item: link)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(.black)
+            if UserDefaults.standard.string(forKey: "page") == "switch" {
+                SwitchPage()
+            } else {
+                ShareLink("Open Share Sheet", item: link)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(.black)
+            }
         }
     }
+}
+
+/// The same switch four ways, to see which of them a double tap turns with VoiceOver on in a simulator.
+private struct SwitchPage: View {
+    @State private var plain = true
+    @State private var animated = true
+    @State private var button = true
+    @State private var old = true
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Toggle("Plain", isOn: $plain)
+                Toggle("Animated", isOn: Binding(get: { animated }, set: { on in withAnimation { animated = on } }))
+                Toggle("Button", isOn: $button).toggleStyle(.button)
+                LabeledContent("UIKit") { OldSwitch(isOn: $old).fixedSize() }
+            }
+            .navigationTitle("Switches")
+        }
+    }
+}
+
+private struct OldSwitch: UIViewRepresentable {
+    @Binding var isOn: Bool
+    func makeUIView(context: Context) -> UISwitch {
+        let view = UISwitch(frame: .zero, primaryAction: UIAction { action in isOn = (action.sender as? UISwitch)?.isOn ?? false })
+        view.accessibilityLabel = "UIKit"
+        return view
+    }
+    func updateUIView(_ view: UISwitch, context: Context) { view.isOn = isOn }
 }
 
 private enum VoiceOver {
