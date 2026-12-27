@@ -16,7 +16,8 @@
       "entitlements": [],
       "privacy": {
         "NSAppleMusicUsageDescription": "Ammy reads what’s playing and sends it to the endpoint you choose.",
-        "NSCameraUsageDescription": "Ammy scans a QR code to fill in the endpoint’s address and key."
+        "NSCameraUsageDescription": "Ammy scans a QR code to fill in the endpoint’s address and key.",
+        "NSLocalNetworkUsageDescription": "Ammy sends what’s playing to an endpoint on your network."
       }
     }
   }

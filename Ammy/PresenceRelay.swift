@@ -3,7 +3,7 @@ import Foundation
 /// A failure as the person sees it.
 ///
 /// `summary` is the short label History lists it under. `explanation` is what
-/// the popup and the notification say: what probably went wrong, and what to
+/// the screen and the notification say: what probably went wrong, and what to
 /// check. Both used to be the one short label, and on 24 Sept 2026 the owner
 /// pointed out what that costs: "all i see is 'secure connection failed.'"
 /// That was accurate, and no help to someone whose receiver had become
@@ -11,6 +11,17 @@ import Foundation
 struct FailureNotice: Equatable {
     let summary: String
     let explanation: String
+    /// What can help, which decides the Connection Failed alert's buttons.
+    let remedy: Remedy
+
+    enum Remedy {
+        /// Another try, as nothing here has to change first.
+        case tryAgain
+        /// Cellular data for Ammy, a switch on its page in the Settings app.
+        case openSettings
+        /// A different URL or Key.
+        case changeField
+    }
 }
 
 /// What became of a push.
@@ -61,7 +72,19 @@ enum PushOutcome {
     static let failureTitle = "Connection Failed"
 
     var notice: FailureNotice {
-        FailureNotice(summary: summary, explanation: explanation)
+        FailureNotice(summary: summary, explanation: explanation, remedy: remedy)
+    }
+
+    private var remedy: FailureNotice.Remedy {
+        switch self {
+        case .refused(status: 401, fromRelay: _), .refused(status: 403, fromRelay: _),
+             .refused(status: 404, fromRelay: true):
+            return .changeField
+        case .unreachable(.notConnectedToInternet):
+            return .openSettings
+        default:
+            return .tryAgain
+        }
     }
 
     /// Short enough for a History row, specific enough to tell failures
@@ -120,11 +143,14 @@ enum PushOutcome {
     }
 
     /// What went wrong in words someone can act on: the likely cause, then
-    /// what to check. Shown under the popup's title and in the notification,
-    /// each of which adds how to try again, since that differs between them.
+    /// what to check. Shown under the title Connection Failed in the row at
+    /// the top of the screen, the popup and the notification. The last two
+    /// add how to try again where no button there does it.
     ///
     /// "The receiver" throughout, never a product. Ammy posts to an address
     /// and doesn't know what answers it (CLAUDE.md, "What Ammy is").
+    ///
+    /// The hyphen in Wi-Fi is U+2011, the non-breaking one.
     var explanation: String {
         switch self {
         case .delivered:
@@ -153,10 +179,10 @@ enum PushOutcome {
         // code too, not under dataNotAllowed (Apple DTS, developer forums
         // threads 685814 and 81350), so both causes are named.
         case .unreachable(.notConnectedToInternet):
-            return "This device isn’t online, or Ammy isn’t allowed to use cellular data. Join Wi-Fi, or turn on cellular data for Ammy in Cellular settings."
+            return "This device isn’t online, or Ammy isn’t allowed to use cellular data. Join Wi\u{2011}Fi, or turn on cellular data for Ammy in Cellular settings."
         // Roaming, or cellular data off for the whole device.
         case .unreachable(.dataNotAllowed):
-            return "Cellular data isn’t available right now, for example because Data Roaming is off. Join Wi-Fi, or check Cellular settings."
+            return "Cellular data isn’t available right now, for example because Data Roaming is off. Join Wi\u{2011}Fi, or check Cellular settings."
         case .unreachable(.timedOut):
             return "The receiver didn’t answer in time. The device it runs on may be off, asleep, or offline."
         // Also the final error after twenty minutes of retrying an address that
@@ -166,7 +192,7 @@ enum PushOutcome {
         case .unreachable(.cannotConnectToHost):
             return "The device at that address refused the connection. The receiver may not be running."
         case .unreachable(.networkConnectionLost):
-            return "The connection dropped partway through, which often happens when switching between Wi-Fi and cellular."
+            return "The connection dropped partway through, which often happens when switching between Wi\u{2011}Fi and cellular."
         // Measured 24 Sept 2026: with Funnel's route to the PC broken, Funnel's
         // public edge accepted the connection and dropped it mid-handshake.
         // Five US cities saw exactly this, and iOS files that under

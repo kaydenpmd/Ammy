@@ -9,11 +9,13 @@ for dark mode, like Albums.
 writes AppIcon.png, AppIcon-Dark.png and AppIcon-Tinted.png. Needs Pillow."""
 import math
 import sys
-from PIL import Image, ImageDraw
+from PIL import Image, ImageCms, ImageDraw
 
 S = 1024
 SS = 4  # supersample for smooth edges
 W = S * SS
+# Says in each file that its colors are sRGB, which is how iOS reads them.
+SRGB = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
 
 def lerp(a, b, t):
     return tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3))
@@ -122,7 +124,7 @@ def icon(background, cover, near, far, out, grayscale=False):
     img = img.resize((S, S), Image.LANCZOS)
     if grayscale:
         img = img.convert("L").convert("RGB")
-    img.save(out)
+    img.save(out, icc_profile=SRGB)
 
 folder = sys.argv[1]
 DARK = ((250, 250, 252), (172, 172, 178), (104, 104, 110))

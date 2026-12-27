@@ -10,11 +10,20 @@ import SwiftUI
 /// hiding the events that actually needed a person.
 struct LinkHistoryView: View {
     @EnvironmentObject private var controller: PresenceController
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var failuresOnly = false
     @State private var confirmingClear = false
 
     private var entries: [LinkEvent] {
         failuresOnly ? controller.events.failures : controller.events.entries
+    }
+
+    private var filter: some View {
+        Picker("Show", selection: $failuresOnly) {
+            Text("All").tag(false)
+            Text("Failures").tag(true)
+        }
+        .labelsHidden()
     }
 
     var body: some View {
@@ -31,6 +40,14 @@ struct LinkHistoryView: View {
                 )
             } else {
                 List {
+                    // A segmented control's words stay small at every text
+                    // size, so at the accessibility sizes the filter is rows
+                    // with a check mark, as Nuzzle's patterns are.
+                    if typeSize.isAccessibilitySize {
+                        Section {
+                            filter.pickerStyle(.inline)
+                        }
+                    }
                     Section {
                         ForEach(entries) { entry in
                             LinkEventRow(entry: entry)
@@ -53,13 +70,11 @@ struct LinkHistoryView: View {
                         // per-edge form, iOS 26, leaves the system's own vertical
                         // spacing in place. The HIG's segmented-control page
                         // gives no placement for iOS.
-                        Picker("Show", selection: $failuresOnly) {
-                            Text("All").tag(false)
-                            Text("Failures").tag(true)
+                        if !typeSize.isAccessibilitySize {
+                            filter
+                                .pickerStyle(.segmented)
+                                .listRowInsets(.horizontal, 0)
                         }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
-                        .listRowInsets(.horizontal, 0)
                     }
                 }
             }
@@ -112,6 +127,11 @@ private struct LinkEventRow: View {
         }
     }
 
+    // Absolute rather than relative. "2 hours ago" reads well for the newest
+    // entry and badly for every other one, and the question here is usually
+    // whether something lines up with something else that happened.
+    private var time: String { entry.at.formatted(date: .abbreviated, time: .shortened) }
+
     // A Label, so the list puts the symbol and the text where Files' and
     // Settings' rows have theirs, with the list's own room above and below.
     // The date is Subheadline under the summary, as the second line of
@@ -120,11 +140,7 @@ private struct LinkEventRow: View {
         Label {
             VStack(alignment: .leading, spacing: .rowLineGap) {
                 Text(entry.summary)
-                // Absolute rather than relative. "2 hours ago" reads well for
-                // the newest entry and badly for every other one, and the
-                // question here is usually whether something lines up with
-                // something else that happened.
-                Text(entry.at.formatted(date: .abbreviated, time: .shortened))
+                Text(time)
                     .font(.subheadline)
                     .foregroundStyle(Color.secondary)
             }
@@ -143,5 +159,6 @@ private struct LinkEventRow: View {
             Text(entry.kind.label)
             label
         }
+        .copyMenu("\(entry.summary)\n\(time)", for: "an entry")
     }
 }

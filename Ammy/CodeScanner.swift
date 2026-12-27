@@ -1,3 +1,4 @@
+import Accessibility
 import AVFoundation
 import SwiftUI
 import VisionKit
@@ -42,11 +43,19 @@ struct EndpointCode: Decodable, Equatable {
 /// The scanning sheet: VisionKit's own scanner, the camera with the system's
 /// highlighting and guidance, under an inline title with a close button, as a sheet
 /// in a system app would have it. Closes itself on the first code that is an
-/// endpoint's; every other code is ignored.
+/// endpoint's. Any other code changes nothing, and a line at the foot of the
+/// camera says so.
 struct CodeScannerSheet: View {
     let onFound: (EndpointCode) -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+
+    /// The last code the camera saw isn't an endpoint's.
+    @State private var sawOtherCode = false
+    /// The camera didn't start, or something took it away.
+    @State private var cameraFailed = false
+
+    private static let otherCode = "That QR code can’t be used. Scan the one the receiver shows."
 
     /// The scanner works on this device. VisionKit needs an A12 or later and
     /// a camera. The row that opens this is hidden where it's false.
@@ -55,36 +64,52 @@ struct CodeScannerSheet: View {
     var body: some View {
         NavigationStack {
             Group {
-                if DataScannerViewController.isAvailable {
+                if DataScannerViewController.isAvailable, !cameraFailed {
                     CodeScanner { code in
                         onFound(code)
                         dismiss()
+                    } onOtherCode: {
+                        sawOtherCode = true
+                        // For each such code, because the line stays up
+                        // between them.
+                        AccessibilityNotification.Announcement(Self.otherCode).post()
+                    } onFailure: {
+                        // Nothing has failed while iOS still asks about the
+                        // camera.
+                        cameraFailed = AVCaptureDevice.authorizationStatus(for: .video) != .notDetermined
                     }
                     .ignoresSafeArea()
+                    .safeAreaInset(edge: .bottom) {
+                        if sawOtherCode {
+                            Text(Self.otherCode)
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: .infinity)
+                                .padding()
+                                .background(.bar)
+                        }
+                    }
                 } else {
-                    // isAvailable is false when camera access was turned off
-                    // for Ammy, or the camera is restricted. Only the first
-                    // can be changed on Ammy's page in Settings, so only it
-                    // gets the button, as HIG, Writing asks.
-                    let restricted = AVCaptureDevice.authorizationStatus(for: .video) == .restricted
+                    // The camera is restricted, or access to it was turned off
+                    // for Ammy, or it didn't start. Only access can be changed
+                    // on Ammy's page in Settings, so only it gets the button,
+                    // as HIG, Writing asks.
+                    let access = AVCaptureDevice.authorizationStatus(for: .video)
                     ContentUnavailableView {
                         Label("Camera Not Available", systemImage: "camera")
                     } description: {
-                        Text(restricted
+                        Text(access == .restricted
                              ? "Access is restricted on this device, so Ammy can’t use the camera."
                              : "Ammy needs the camera to scan a code.")
                     } actions: {
-                        if !restricted {
+                        if access == .denied {
                             Button("Open Settings") {
-                                if let url = URL(string: UIApplication.openSettingsURLString) {
-                                    openURL(url)
-                                }
+                                openURL.appSettings()
                                 LogFile.write("[screen] Open Settings pressed on the scanner")
                             }
                         }
                     }
                     .onAppear {
-                        LogFile.write("[screen] Scanner shows Camera Not Available, \(restricted ? "restricted" : "with Open Settings", privacy: .public)")
+                        LogFile.write("[screen] Scanner shows Camera Not Available, \(access == .restricted ? "restricted" : access == .denied ? "with Open Settings" : "although Ammy has access", privacy: .public)")
                     }
                 }
             }
@@ -106,6 +131,8 @@ struct CodeScannerSheet: View {
 
 private struct CodeScanner: UIViewControllerRepresentable {
     let onFound: (EndpointCode) -> Void
+    let onOtherCode: () -> Void
+    let onFailure: () -> Void
 
     func makeUIViewController(context: Context) -> DataScannerViewController {
         let scanner = DataScannerViewController(
@@ -122,7 +149,7 @@ private struct CodeScanner: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ scanner: DataScannerViewController, context: Context) {
-        context.coordinator.onFound = onFound
+        context.coordinator.parent = self
         // Scanning starts once the view is in a window; starting earlier
         // throws. It asks for camera access itself the first time.
         if !scanner.isScanning {
@@ -131,6 +158,9 @@ private struct CodeScanner: UIViewControllerRepresentable {
                     try scanner.startScanning()
                 } catch {
                     LogFile.write("[scan] couldn't start scanning. \(error)")
+                    // Outside a window it was only too early, and the next
+                    // update tries again.
+                    if scanner.view.window != nil { onFailure() }
                 }
             }
         }
@@ -140,14 +170,14 @@ private struct CodeScanner: UIViewControllerRepresentable {
         scanner.stopScanning()
     }
 
-    func makeCoordinator() -> Coordinator { Coordinator(onFound: onFound) }
+    func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
 
     @MainActor
     final class Coordinator: NSObject, DataScannerViewControllerDelegate {
-        var onFound: (EndpointCode) -> Void
+        var parent: CodeScanner
         private var done = false
 
-        init(onFound: @escaping (EndpointCode) -> Void) { self.onFound = onFound }
+        init(parent: CodeScanner) { self.parent = parent }
 
         func dataScanner(_ scanner: DataScannerViewController, didAdd addedItems: [RecognizedItem], allItems: [RecognizedItem]) {
             guard !done else { return }
@@ -156,11 +186,19 @@ private struct CodeScanner: UIViewControllerRepresentable {
                 if let code = EndpointCode.parse(text) {
                     done = true
                     LogFile.write("[scan] scanned an endpoint code with \(code.endpoint == nil ? "no endpoint" : "an endpoint", privacy: .public) and \(code.key.map { "a key of \($0.count) characters" } ?? "no key", privacy: .public)")
-                    onFound(code)
+                    parent.onFound(code)
                     return
                 }
-                LogFile.write("[scan] ignored a QR code of \(text.count) characters that isn't an endpoint's")
+                LogFile.write("[scan] a QR code of \(text.count) characters isn't an endpoint's, and the scanner says so")
+                parent.onOtherCode()
             }
+        }
+
+        /// Someone turned down iOS's question about the camera, or something
+        /// else took the camera away.
+        func dataScanner(_ scanner: DataScannerViewController, becameUnavailableWithError error: DataScannerViewController.ScanningUnavailable) {
+            LogFile.write("[scan] the camera isn't available anymore. \(error)")
+            parent.onFailure()
         }
     }
 }

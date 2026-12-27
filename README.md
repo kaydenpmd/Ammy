@@ -1,6 +1,6 @@
 # Ammy
 
-Ammy sends what Apple Music is playing on an iPhone to an HTTPS endpoint you choose. Each push is JSON with the song's title, artist and album, its length and position, and whether it's playing. Ammy keeps sending while it's in the background.
+Ammy sends what Apple Music is playing on an iPhone to an HTTPS endpoint you choose. Each push is JSON with the song's title, artist and album, its length and position, and whether it's playing. One push for each song also has its cover. Every push has Ammy's version and the state of Ammy and the iPhone, such as how long each has been running, free memory and Low Power Mode, so that the receiver can tell why updates stopped. Ammy keeps sending while it's in the background.
 
 It's made for [Issun](https://github.com/kaydenpmd/Issun), which receives the pushes on a Windows PC, and it works with any endpoint that accepts them.
 

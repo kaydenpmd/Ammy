@@ -31,7 +31,11 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         GitCommit: $(GIT_COMMIT)
-        UILaunchScreen: {}
+        # The form's own background, so that light mode opens without a flash
+        # of white. The color set refers to the system's color, because this
+        # key takes only a color set's name.
+        UILaunchScreen:
+          UIColorName: LaunchBackground
         # Reinstated 14 Sept 2026, for a different job than the scheme removed
         # on 11 Sept. That one backgrounded Ammy the moment it opened and raced
         # its own return; this one opens the app normally and does nothing but
@@ -61,6 +65,9 @@ targets:
         NSAppleMusicUsageDescription: "Ammy reads what’s playing and sends it to the endpoint you choose."
         # Interface text, and receiver-agnostic like the line above.
         NSCameraUsageDescription: "Ammy scans a QR code to fill in the endpoint’s address and key."
+        # iOS asks about the local network when the endpoint is a device on
+        # the same one, and shows this sentence in the question.
+        NSLocalNetworkUsageDescription: "Ammy sends what’s playing to an endpoint on your network."
         # Required for the silent-audio keepalive in KeepAlive.swift.
         UIBackgroundModes:
           - audio

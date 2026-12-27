@@ -1714,3 +1714,42 @@ The owner asked for an Accessibility section on each app's page on apps.kaydenpm
 - **Not on the site's list yet: Larger Text.** The tests had never had Stop and Restart on the screen together, and by the font's widths Restart is cut off beside Stop from the third accessibility size on. A check against Apple's Human Interface Guidelines found that the same day, and its changes are on the branch `guidelines`.
 
 The owner said yes to the release at 1:04 PM. 2026.12.26.1-dev (f06d086) was out at 2:00 PM.
+
+## Dec 26, 2026: Ammy checked against all of Apple's guidelines
+
+The owner asked at 12:20 PM whether Claude had been following Apple's design guidelines, and then why the rule for rechecks didn't have them. Until then Claude had compared the apps with Apple's own and opened only the pages for the part it was changing. So the 72 of Apple's 172 pages that can apply were read against Ammy, Albums and Nuzzle. The design library's `apple/hig/NOTES.md` names the pages, how the check was made and what was left. The owner saw what people would notice as a table of 14 changes and said at 1:17 PM: "yes to all 14, and add select to albums".
+
+What changed in Ammy, with the table's numbers:
+
+| | Before | Since this release |
+|---|---|---|
+| 1 | An alert each time Ammy opened and couldn't connect | The same words in a row at the top, with Try Again |
+| 2 | A spinner alone, for up to 20 minutes | Connecting or Reconnecting in front of it |
+| 3 | An alert for a URL that can't work | A line under URL until the URL changes |
+| 4 | Only OK on the alert Connection Failed | Try Again and Cancel, or Open Settings and Cancel without internet |
+| 5 | No quick way to empty URL or Key | iOS's gray X, and Next goes from URL to Key |
+| 6 | Nothing for a QR code that Ammy can't use | A line that says so, and Camera Not Available when the camera doesn't start |
+| 7 | Nothing when History's entries or the version were held | Copy, also on the row at the top |
+| 13 | Restart cut off beside Stop at the largest text sizes, and History's filter small | Restart above Stop, and the filter as two rows with a check mark |
+| 14 | A white flash as Ammy opened in light mode | Ammy's own gray background |
+
+These went in with them, because few people would notice:
+
+- With previews hidden, the notifications say Connection problem and Updates stopped. iOS said only Notification for both.
+- A failure that `ammy://notify` asked a notification for shows one while Ammy is still in front, where iOS shows none by itself.
+- A URL that was typed and not started is still there after iOS ends Ammy in the background.
+- iOS's question about the local network has Ammy's own sentence, "Ammy sends what’s playing to an endpoint on your network." The listing names that permission too, because AltStore compares the two.
+- The README says what else a push has, and the icon's files say that their colors are sRGB.
+
+**What the lab showed** (an iPhone SE, 3rd generation, with iOS 27.2, runs 52000260413, 52005847658 and 52017199414 on the branch `guidelines-lab-ammy`):
+
+- Making text selectable was the wrong way to offer Copy. On a Label in a list, holding it gave no Copy at the usual text size, and the text was cut off at the accessibility sizes. On plain text it took one word, so a copied version had no "-dev". A menu with Copy took its place.
+- In light mode the released Ammy flashed white in all three launches, and the new one in none.
+- The row at the top went away and came back each time Ammy came to the front, because Ammy starts again by itself then, and a receiver that's off refuses at once.
+- SwiftUI keeps the failure that an alert came up with, so a newer reason didn't show until the alert read it from the controller.
+- The notification for leaving within 3 seconds came in two of three tries. In the third, the slow Mac took 9 seconds to switch apps.
+- The first version had Stop above Restart. Claude changed that before the owner saw it, because Apple's Alerts page has the default button at the top.
+
+**Only looked at.** Most of Apple's visible iPhone apps in the simulator turn sideways, and Wallet, Settings and Reminders don't. An iPhone SE on its side with the keyboard up has no room for Ammy's fields. Narrow and short iPad windows cut nothing off. A long title in Arabic shows its end first.
+
+The owner got the pictures at 5:58 PM, each with the released app beside the new one.

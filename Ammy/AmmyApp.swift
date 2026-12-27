@@ -40,6 +40,10 @@ struct AmmyApp: App {
         LogFile.write("[app] started")
         SigningExpiry.log()
         DeviceDiagnostics.start()
+        // The system's own gray X in the URL and Key fields while they are
+        // edited. SwiftUI has no way to ask for it (iOS 27.1), and its fields
+        // are UIKit's.
+        UITextField.appearance().clearButtonMode = .whileEditing
     }
 
     var body: some Scene {
@@ -735,6 +739,49 @@ extension CGFloat {
     static let rowLineGap: CGFloat = 4
 }
 
+extension OpenURLAction {
+    /// Opens Ammy's page in the Settings app.
+    func appSettings() {
+        if let url = URL(string: UIApplication.openSettingsURLString) { self(url) }
+    }
+}
+
+extension View {
+    /// Touch and hold offers Copy, which takes the row's whole text (HIG,
+    /// Labels). A menu rather than `.textSelection`, which picks only the
+    /// word under the finger. On a Label in a list that gave no Copy at the
+    /// usual text size and cut the text off at the accessibility sizes (iOS
+    /// 27.2, lab run 52005847658).
+    func copyMenu(_ text: String, for part: LogMessage) -> some View {
+        contextMenu {
+            Button("Copy", systemImage: "document.on.document") {
+                UIPasteboard.general.string = text
+                LogFile.write("[screen] Copy pressed for \(part)")
+            }
+        }
+    }
+}
+
+/// What a notice at the top of the screen says: its title, and the words
+/// under it.
+private struct NoticeText: View {
+    let title: String
+    let detail: String
+
+    // The list's own room above and below, as Settings' two-line rows have.
+    // Until Dec 22, 2026, 2 pt more above and below made this row 4 pt taller
+    // than theirs (look audit of Dec 16, 2026, A2).
+    var body: some View {
+        VStack(alignment: .leading, spacing: .rowLineGap) {
+            Text(title)
+                .font(.headline)
+            Text(detail)
+                .font(.subheadline)
+                .foregroundStyle(Color.secondary)
+        }
+    }
+}
+
 /// Asks for Media & Apple Music access, at the top of the screen, for as long
 /// as Ammy doesn't have it. It replaced the Status section's "Media Access"
 /// row on Sept 24, 2026. A row reading "Not Granted" stated the problem one
@@ -749,16 +796,7 @@ private struct MediaAccessPrompt: View {
 
     var body: some View {
         Section {
-            // The list's own room above and below, as Settings' two-line rows
-            // have. Until Dec 22, 2026, 2 pt more above and below made this
-            // row 4 pt taller than theirs (look audit of Dec 16, 2026, A2).
-            VStack(alignment: .leading, spacing: .rowLineGap) {
-                Text("Allow Access to Media & Apple Music")
-                    .font(.headline)
-                Text(detail)
-                    .font(.subheadline)
-                    .foregroundStyle(Color.secondary)
-            }
+            NoticeText(title: "Allow Access to Media & Apple Music", detail: detail)
 
             switch monitor.access {
             // Never asked: the system's own question is the right one to show.
@@ -772,9 +810,7 @@ private struct MediaAccessPrompt: View {
             // Refused: iOS won't ask twice, so the only way is Settings.
             case .denied:
                 Button("Open Settings") {
-                    if let url = URL(string: UIApplication.openSettingsURLString) {
-                        openURL(url)
-                    }
+                    openURL.appSettings()
                     LogFile.write("[screen] Open Settings pressed")
                 }
             // Restricted (Screen Time or a profile) has nothing to offer here,
@@ -799,6 +835,8 @@ struct ContentView: View {
     @EnvironmentObject private var controller: PresenceController
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.openURL) private var openURL
     /// The person pressed Stop, so coming back to the app must not undo that.
     /// Cleared by the next Start. Nothing else sets it. A session that ended
     /// by failure is exactly the one reopening the app should restart.
@@ -809,8 +847,18 @@ struct ContentView: View {
     /// their text without telling them.
     @State private var schemeToConfirm: String?
 
+    /// What the URL field has, so that an address typed or scanned and not
+    /// started yet is still there after iOS has ended Ammy in the background.
+    /// The key isn't kept, because it belongs in the Keychain.
+    @SceneStorage("typedEndpoint") private var typedEndpoint: String?
+
     /// The QR code scanner is up, for an endpoint and key shown as a code.
     @State private var scanning = false
+
+    /// The field that the keyboard is typing into.
+    @FocusState private var editedField: Field?
+
+    private enum Field { case url, key }
 
     /// Ties the glass surfaces together so they morph into one another rather
     /// than fading. See the bar below for what the two IDs mean.
@@ -917,6 +965,23 @@ struct ContentView: View {
     /// The room between the bar's two buttons, in the glass row and its copy.
     private static let buttonGap: CGFloat = 8
 
+    /// The bar's buttons in their places, for the glass row and for its copy.
+    /// Stop is beside Restart. At the accessibility text sizes half the bar is
+    /// too narrow for the word Restart, so Restart is above Stop, because the
+    /// default button is at the top of a stack (HIG, Alerts). Stop then stays
+    /// in its place when Restart comes up.
+    private func arranged(@ViewBuilder stop: () -> some View, @ViewBuilder primary: () -> some View) -> some View {
+        let stacked = typeSize.isAccessibilitySize
+        let layout = stacked
+            ? AnyLayout(VStackLayout(spacing: Self.buttonGap))
+            : AnyLayout(HStackLayout(spacing: Self.buttonGap))
+        return layout {
+            if showsStop, !stacked { stop() }
+            if showsPrimary { primary() }
+            if showsStop, stacked { stop() }
+        }
+    }
+
     /// A key is optional. Ammy will post to something that doesn't ask
     /// for one, so only the address is required before starting.
     private var canAutoStart: Bool {
@@ -932,10 +997,12 @@ struct ContentView: View {
         // The address the alert offers is the person's, so it's private.
         let https: LogMessage = schemeToConfirm.map { address -> LogMessage in "shown, for \(address)" } ?? "not shown"
         return [
-            "Status = \(controller.resolving ? "spinner" : controller.linkStatus, privacy: .public)",
+            "Status = \(controller.linkStatus, privacy: .public)\(controller.resolving ? " with a spinner" : "", privacy: .public)",
             "Buttons = \(buttons, privacy: .public)",
             "Access prompt = \(controller.monitor.authorized ? "not shown" : "shown", privacy: .public)",
-            "Connection Failed = \(controller.pendingFailure?.summary ?? "not shown", privacy: .public)",
+            "Connection Failed row = \(controller.failedStart?.summary ?? "not shown", privacy: .public)",
+            "Connection Failed alert = \(controller.pendingFailure?.summary ?? "not shown", privacy: .public)",
+            "Line under URL = \(controller.addressProblem?.summary ?? "not shown", privacy: .public)",
             "Use HTTPS? = \(https)",
             "Fields = \(controller.configChanged ? "edited since the last Start" : "as the last Start saved them", privacy: .public)",
         ]
@@ -943,7 +1010,7 @@ struct ContentView: View {
 
     var body: some View {
         NavigationStack {
-            form
+            page
                 // Rows blur and fade as they pass behind the buttons, as text
                 // does behind the wide button of iOS's own welcome pages. iOS
                 // 27's automatic style doesn't blur them. In the blur lab (run
@@ -1058,7 +1125,14 @@ struct ContentView: View {
             controller.appDidBecomeActive()
             await controller.monitor.start()
             await autoStartIfPossible()
+            // Only now, because Ammy doesn't start by itself while the fields
+            // differ from what the last Start saved.
+            if let typedEndpoint, typedEndpoint != controller.endpoint {
+                controller.endpoint = typedEndpoint
+                LogFile.write("[app] put back the address that was in the URL field before iOS ended Ammy")
+            }
         }
+        .onChange(of: controller.endpoint) { _, address in typedEndpoint = address }
         // .task covers a cold launch; this covers coming back from the
         // background, which is the more common way of arriving at a notice
         // that has already fired. onChange never sees the initial value, so
@@ -1113,22 +1187,64 @@ struct ContentView: View {
         .alert(PushOutcome.failureTitle, isPresented: Binding(
             get: { controller.pendingFailure != nil },
             set: { if !$0 { controller.dismissFailure() } }
-        )) {
-            Button("OK") {
-                controller.dismissFailure()
-                LogFile.write("[screen] OK pressed")
+        ), presenting: controller.pendingFailure) { presented in
+            // The alert appears with the session already ended. A trip through
+            // Control Center or a call banner comes back through .active,
+            // which autostarts while the alert is still up. The buttons and
+            // the words say whichever is true when they are read. SwiftUI
+            // keeps the failure that the alert came up with, so a newer one
+            // is read from the controller.
+            switch controller.isRunning ? nil : (controller.pendingFailure ?? presented).remedy {
+            case .tryAgain:
+                Button("Try Again") {
+                    controller.dismissFailure()
+                    beginOrConfirm()
+                    LogFile.write("[screen] Try Again pressed on the Connection Failed alert")
+                }
+                // Marks the preferred button, as in the Use HTTPS? alert.
+                .keyboardShortcut(.defaultAction)
+                cancelFailure
+            case .openSettings:
+                Button("Open Settings") {
+                    controller.dismissFailure()
+                    openURL.appSettings()
+                    LogFile.write("[screen] Open Settings pressed on the Connection Failed alert")
+                }
+                .keyboardShortcut(.defaultAction)
+                cancelFailure
+            case .changeField, nil:
+                Button("OK") {
+                    controller.dismissFailure()
+                    LogFile.write("[screen] OK pressed")
+                }
             }
-        } message: {
-            // The alert appears with the session already ended, so the way back
-            // is usually the Start button beneath it. Usually: a trip through
-            // Control Center or a call banner comes back through .active, which
-            // autostarts while the alert is still up. It says whichever is true
-            // when it is read.
-            Text(controller.pendingFailure.map {
-                $0.explanation + (controller.isRunning ? " Ammy is trying again." : " Tap Start to try again.")
-            } ?? "")
+        } message: { presented in
+            let failure = controller.pendingFailure ?? presented
+            Text(failure.explanation + (controller.isRunning
+                ? " Ammy is trying again."
+                : failure.remedy == .changeField ? " Tap Start to try again." : ""))
         }
     }
+
+    private var cancelFailure: some View {
+        Button("Cancel", role: .cancel) {
+            controller.dismissFailure()
+            LogFile.write("[screen] Cancel pressed on the Connection Failed alert")
+        }
+    }
+
+    /// The form, which scrolls to the line under the URL field when that
+    /// comes up. With the keyboard up, it comes up behind the buttons.
+    private var page: some View {
+        ScrollViewReader { list in
+            form
+                .onChange(of: controller.addressProblem) { _, problem in
+                    if problem != nil { withAnimation { list.scrollTo(Self.addressLine) } }
+                }
+        }
+    }
+
+    private static let addressLine = "address line"
 
     /// What you set up once, under the large title.
     ///
@@ -1146,6 +1262,18 @@ struct ContentView: View {
         Form {
             if !controller.monitor.authorized {
                 MediaAccessPrompt(monitor: controller.monitor)
+            }
+
+            if let failure = controller.failedStart {
+                Section {
+                    NoticeText(title: PushOutcome.failureTitle, detail: failure.explanation)
+                        .accessibilityElement(children: .combine)
+                        .copyMenu("\(PushOutcome.failureTitle)\n\(failure.explanation)", for: "the Connection Failed row")
+                    Button("Try Again") {
+                        beginOrConfirm()
+                        LogFile.write("[screen] Try Again pressed")
+                    }
+                }
             }
 
             Section {
@@ -1179,17 +1307,23 @@ struct ContentView: View {
                 // the top of the second section and rename it to 'status'".
                 // Issun's pairing cards start with a Status card the same way.
                 //
-                // A spinner rather than a word until the first push comes
-                // back, because until then there is no answer to show,
-                // only the wait for one.
+                // While Ammy waits for a push to come back, a spinner is
+                // beside the word, at the end of the row, as in Nuzzle's
+                // status. Until Dec 26, 2026, the spinner was there alone, so
+                // a first connection and a reconnection looked the same.
                 LabeledContent("Status") {
-                    if controller.resolving {
-                        ProgressView()
-                    } else {
+                    HStack {
                         Text(controller.linkStatus)
+                        if controller.resolving {
+                            ProgressView()
+                                // The word says the same.
+                                .accessibilityHidden(true)
+                        }
                     }
                 }
                 .animation(.default, value: controller.resolving)
+                // VoiceOver reads the row in one piece.
+                .accessibilityElement(children: .combine)
                 VStack(alignment: .leading, spacing: .rowLineGap) {
                     Text("URL")
                         .accessibilityHidden(true)
@@ -1197,7 +1331,21 @@ struct ContentView: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .keyboardType(.URL)
+                        .textContentType(.URL)
+                        .submitLabel(.next)
+                        .focused($editedField, equals: .url)
+                        .onSubmit {
+                            editedField = .key
+                            LogFile.write("[screen] Next pressed on the keyboard")
+                        }
                         .accessibilityLabel("URL")
+                }
+                // Until the address changes, and as Albums says that a link
+                // can't be used.
+                if let problem = controller.addressProblem {
+                    Label(problem.explanation, systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(Color.secondary)
+                        .id(Self.addressLine)
                 }
                 VStack(alignment: .leading, spacing: .rowLineGap) {
                     Text("Key")
@@ -1205,6 +1353,9 @@ struct ContentView: View {
                     SecureField("Optional", text: $controller.key)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
+                        .submitLabel(.done)
+                        .focused($editedField, equals: .key)
+                        .onSubmit { LogFile.write("[screen] Done pressed on the keyboard") }
                         .accessibilityLabel("Key")
                 }
                 // A row that acts, in the tint color, like Passwords' "Scan
@@ -1236,6 +1387,7 @@ struct ContentView: View {
             // bottom".
             Section {
                 LabeledContent("Version", value: Bundle.main.displayVersion)
+                    .copyMenu(Bundle.main.displayVersion, for: "the version")
             }
         }
         .navigationTitle("Ammy")
@@ -1321,39 +1473,35 @@ struct ContentView: View {
             // Measured: Apple leaves 8pt between the Music/News tab bar
             // and its detached search button. Glass ends at x=566, next
             // glass begins at x=584 in a 2x screenshot.
-            HStack(spacing: Self.buttonGap) {
-                if showsStop {
-                    Button(action: stopSession) {
-                        // Medium, as an alert's Cancel is. Start and Restart
-                        // are Semibold, as an alert's preferred button and
-                        // iOS's own wide Continue are. Measured from the ink
-                        // of iOS 27.2's pictures in the look audit of Dec 16,
-                        // 2026 (design library, audits/ammy-2026-12-16, A1).
-                        Text("Stop")
-                            .fontWeight(.medium)
-                    }
-                    .buttonStyle(.glass)
-                    .glassEffectID("secondary", in: glass)
-                    .controlSize(.large)
-                    .buttonSizing(.flexible)
+            arranged {
+                Button(action: stopSession) {
+                    // Medium, as an alert's Cancel is. Start and Restart
+                    // are Semibold, as an alert's preferred button and
+                    // iOS's own wide Continue are. Measured from the ink
+                    // of iOS 27.2's pictures in the look audit of Dec 16,
+                    // 2026 (design library, audits/ammy-2026-12-16, A1).
+                    Text("Stop")
+                        .fontWeight(.medium)
                 }
-
-                if showsPrimary {
-                    Button(action: primaryAction) {
-                        Text(primaryTitle)
-                            .fontWeight(.semibold)
-                            // The glass morphs; the word does not. Label
-                            // changes never interpolate, so this fades
-                            // the text while the pill morphs underneath.
-                            .contentTransition(.opacity)
-                            .prominentWords()
-                    }
-                    .buttonStyle(.glassProminent)
-                    .glassEffectID("primary", in: glass)
-                    .controlSize(.large)
-                    .buttonSizing(.flexible)
-                    .disabled(!canAutoStart)
+                .buttonStyle(.glass)
+                .glassEffectID("secondary", in: glass)
+                .controlSize(.large)
+                .buttonSizing(.flexible)
+            } primary: {
+                Button(action: primaryAction) {
+                    Text(primaryTitle)
+                        .fontWeight(.semibold)
+                        // The glass morphs; the word does not. Label
+                        // changes never interpolate, so this fades
+                        // the text while the pill morphs underneath.
+                        .contentTransition(.opacity)
+                        .prominentWords()
                 }
+                .buttonStyle(.glassProminent)
+                .glassEffectID("primary", in: glass)
+                .controlSize(.large)
+                .buttonSizing(.flexible)
+                .disabled(!canAutoStart)
             }
         }
         // VoiceOver reads a copy of the buttons behind the bar instead of the
@@ -1409,16 +1557,13 @@ struct ContentView: View {
     /// move the blur behind the bar down, because iOS places it by the text in
     /// the bar (`BlurStart`).
     private var accessibleButtons: some View {
-        HStack(spacing: Self.buttonGap) {
-            if showsStop {
-                Button(action: stopSession) { Color.clear }
-                    .accessibilityLabel("Stop")
-            }
-            if showsPrimary {
-                Button(action: primaryAction) { Color.clear }
-                    .accessibilityLabel(Text(primaryTitle))
-                    .disabled(!canAutoStart)
-            }
+        arranged {
+            Button(action: stopSession) { Color.clear }
+                .accessibilityLabel("Stop")
+        } primary: {
+            Button(action: primaryAction) { Color.clear }
+                .accessibilityLabel(Text(primaryTitle))
+                .disabled(!canAutoStart)
         }
     }
 
@@ -1493,7 +1638,7 @@ struct ContentView: View {
         guard !stoppedByUser, !controller.isRunning, !controller.starting, canAutoStart,
               !controller.configChanged else { return }
         LogFile.write("[app] starting a session by itself, with what the last Start saved")
-        await controller.start()
+        await controller.start(byItself: true)
     }
 }
 

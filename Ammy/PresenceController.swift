@@ -1,23 +1,24 @@
+import Accessibility
 import Foundation
 import Combine
 import UIKit
 
 @MainActor
 final class PresenceController: ObservableObject {
-    @Published var endpoint = UserDefaults.standard.string(forKey: "relay_endpoint") ?? ""
+    @Published var endpoint = UserDefaults.standard.string(forKey: "relay_endpoint") ?? "" {
+        didSet { if endpoint != oldValue { addressProblem = nil } }
+    }
     /// ReceiverKey keeps it in the Keychain.
     @Published var key = ReceiverKey.load()
     @Published private(set) var linkStatus = "Disconnected"
 
-    /// True from starting until the first push comes back, the window where
-    /// the link's real state isn't known yet.
+    /// True while Ammy waits for a push to get through, at a first connection
+    /// and at a reconnection. The Status row has a spinner beside its word
+    /// then.
     ///
-    /// Worth a flag of its own rather than another `linkStatus` string.
     /// "Connected" used to be set the moment start() finished, before anything
     /// had been sent, which made a session whose first push never returned
-    /// indistinguishable from a healthy one. linkStatus now only ever says
-    /// what has been confirmed; this says whether confirming is still in
-    /// flight.
+    /// indistinguishable from a healthy one.
     @Published private(set) var resolving = false
 
     /// Whether a session exists right now. The view reads this rather than
@@ -32,6 +33,26 @@ final class PresenceController: ObservableObject {
     /// screen with one still here it becomes a notification instead. See
     /// appDidEnterBackground().
     @Published var pendingFailure: FailureNotice?
+
+    /// Why a session that Ammy started by itself never connected, or nil. The
+    /// row at the top of the screen says it, because an app that opens with
+    /// an alert is in the way before anyone has asked it for anything (HIG,
+    /// Alerts). It goes when a push gets through, or when someone starts or
+    /// stops a session. Another start by itself leaves it there, or the page
+    /// would jump up and back down each time Ammy came to the front and
+    /// failed again.
+    @Published private(set) var failedStart: FailureNotice?
+
+    /// When `failedStart` came up. See appDidEnterBackground().
+    private var failedStartShown = Date.distantPast
+
+    /// Ammy started this session by itself, rather than a person who pressed
+    /// a button and is waiting for the answer.
+    private var startedByItself = false
+
+    /// Why the typed address can't be used, or nil. The line under the URL
+    /// field says it until the address changes.
+    @Published private(set) var addressProblem: FailureNotice?
 
     /// Which session a push belongs to. start() and stop() both bump it, so a
     /// request still in flight when a session ends can tell that it has been
@@ -99,10 +120,6 @@ final class PresenceController: ObservableObject {
             return teardown(reason: outcome.notice)
         }
 
-        // Same treatment as the first connect. A wait in progress is a
-        // spinner, not a word. The string is still set. If the spinner ever
-        // stopped covering it, the row should fall back to something true
-        // rather than to whatever it happened to be showing beforehand.
         linkStatus = "Reconnecting"
         resolving = true
 
@@ -122,6 +139,7 @@ final class PresenceController: ObservableObject {
         failureRun = 0
         retryUntil = nil
         everConnected = true
+        failedStart = nil
         notifyRegardless = false
         linkStatus = "Connected"
         resolving = false
@@ -132,39 +150,50 @@ final class PresenceController: ObservableObject {
         LogSharing.sendIfDue(sinceLastSent: LogSharing.backgroundInterval)
     }
 
-    /// Record a failure and put it in front of someone, without putting it on
-    /// the row.
-    ///
-    /// The row reports *state* and nothing else: Disconnected, Connecting, Connected,
-    /// Reconnecting. A reason is not a state. It describes
-    /// one moment in the past, while the row describes now, and putting one in
-    /// the other leaves the screen showing something that stopped being true
-    /// the instant it appeared. Reasons appear in the alert, the notification
-    /// and the history, all three of which are timestamped or dismissible.
-    private func fail(_ reason: FailureNotice) {
-        linkStatus = "Disconnected"
+    /// The typed address can't be used, so there is nothing to try. The line
+    /// under the URL field says why.
+    private func reject(_ reason: FailureNotice) {
         events.record(.failed, summary: reason.summary)
-        announce(reason)
+        addressProblem = reason
+        say(reason.explanation)
+        notifyRegardless = false
     }
 
     /// Put a terminal failure in front of the person.
     ///
-    /// A first push that never succeeded and a reconnect that ran out of time are
-    /// the same news. The link is down and will not come back by itself, so
-    /// they get the same treatment. The only thing that varies is where it can
-    /// be seen: a popup if anyone is looking, a notification if not.
+    /// Never in the Status row, which reports *state* and nothing else:
+    /// Disconnected, Connecting, Connected, Reconnecting. A reason is not a
+    /// state. It describes one moment in the past, while that row describes
+    /// now, and putting one in the other leaves the screen showing something
+    /// that stopped being true the instant it appeared.
+    ///
+    /// Where it goes depends on who is looking. Nobody: a notification.
+    /// Someone who pressed Start, or whose session worked and then ran out of
+    /// time to reconnect: a popup. Someone who only opened Ammy, which then
+    /// started by itself: the row at the top of the screen, unless a popup is
+    /// still up, which then shows the newer reason.
     ///
     /// Interruptions deliberately do not come through here. Those are expected
     /// and self-healing, and announcing every wi-fi handover would teach
     /// people to ignore the ones that matter.
     private func announce(_ notice: FailureNotice) {
         let canBeSeen = UIApplication.shared.applicationState == .active
-        if canBeSeen && !notifyRegardless {
-            pendingFailure = notice
-        } else {
+        if !canBeSeen || notifyRegardless {
             watchdog.reportFailure(notice)
+        } else if startedByItself, !everConnected, pendingFailure == nil {
+            failedStart = notice
+            failedStartShown = Date()
+            say("\(PushOutcome.failureTitle). \(notice.explanation)")
+        } else {
+            pendingFailure = notice
         }
         notifyRegardless = false
+    }
+
+    /// Has VoiceOver say words that came up on the screen, which don't take
+    /// its focus as a popup does.
+    private func say(_ words: String) {
+        AccessibilityNotification.Announcement(words).post()
     }
 
     /// Whether this connection attempt should skip the popup entirely.
@@ -188,13 +217,18 @@ final class PresenceController: ObservableObject {
         pendingFailure = nil
     }
 
-    /// A popup nobody saw is not a notification.
+    /// A failure nobody saw becomes a notification.
     ///
-    /// If the app leaves the screen with one still up, convert it. This is the
-    /// case where Ammy is launched by a Shortcut, fails while technically
-    /// frontmost, and is switched away from a frame later. The alert would
-    /// have been drawn with nobody looking and then thrown away with the
-    /// screenful it was on.
+    /// This is the case where Ammy is launched by a Shortcut, fails while
+    /// technically frontmost, and is switched away from a frame later. The
+    /// words would have been drawn with nobody looking and then thrown away
+    /// with the screenful they were on.
+    ///
+    /// A popup that's still up hasn't been answered. The row at the top of
+    /// the screen asks for no answer, so it counts as unseen only when it had
+    /// just come up. Otherwise everyone who read it and left would get a
+    /// notification of the same words. GUESS: 3 seconds, longer than Ammy is
+    /// on the screen when a Shortcut opens it and then another app.
     func appDidEnterBackground() {
         // The notify flag's job ends here. From now on nobody can see a popup,
         // so announce() sends a notification anyway. Left set, it outlived the
@@ -203,9 +237,10 @@ final class PresenceController: ObservableObject {
         // notification instead of the popup.
         notifyRegardless = false
 
-        guard let pending = pendingFailure else { return }
+        let justCameUp = Date().timeIntervalSince(failedStartShown) < 3
+        guard let unseen = pendingFailure ?? (justCameUp ? failedStart : nil) else { return }
         pendingFailure = nil
-        watchdog.reportFailure(pending)
+        watchdog.reportFailure(unseen)
     }
 
     /// Called whenever the app comes to the front, to retract any notification
@@ -285,12 +320,19 @@ final class PresenceController: ObservableObject {
             .store(in: &bag)
     }
 
-    /// Starts a session. Whether one began is readable from `isRunning`,
-    /// which also covers the session ending later without being asked to.
+    /// Starts a session, `byItself` when nobody pressed anything for it.
+    /// Whether one began is readable from `isRunning`, which also covers the
+    /// session ending later without being asked to.
     ///
-    /// Every failure below leaves something on screen that explains itself: a
-    /// failure notice, or the access prompt at the top of the screen.
-    func start() async {
+    /// Every failure below leaves something on screen that explains itself:
+    /// the line under the URL field, or the access prompt at the top.
+    func start(byItself: Bool = false) async {
+        // Someone waits for the answer from here on, also when Ammy was
+        // already starting by itself.
+        if !byItself {
+            startedByItself = false
+            failedStart = nil
+        }
         // One at a time. start() awaits twice before it sets isRunning, and
         // coming to the front now autostarts as well as launching does, so
         // without this, a launch could start two sessions at once, each with
@@ -298,6 +340,7 @@ final class PresenceController: ObservableObject {
         guard !starting, !isRunning else { return }
         starting = true
         defer { starting = false }
+        startedByItself = byItself
         let began = Date()
 
         // Distinguish "you typed http" from "that isn't an address at all".
@@ -307,18 +350,20 @@ final class PresenceController: ObservableObject {
         // avoiding.
         let trimmed = endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.lowercased().hasPrefix("http://") {
-            fail(FailureNotice(
+            reject(FailureNotice(
                 summary: "HTTPS Required",
-                explanation: "Ammy only sends over HTTPS, because iOS blocks plain HTTP. Change the start of the URL to https://."))
+                explanation: "Ammy only sends over HTTPS, because iOS blocks plain HTTP. Change the start of the URL to https://.",
+                remedy: .changeField))
             return
         }
 
         guard let resolved = PresenceRelay.normalised(trimmed),
               let relay = PresenceRelay(endpoint: trimmed, key: key)
         else {
-            fail(FailureNotice(
+            reject(FailureNotice(
                 summary: "Invalid Address",
-                explanation: "That URL can’t be used. Check that it’s a complete web address."))
+                explanation: "That URL can’t be used. Check that it’s a complete web address.",
+                remedy: .changeField))
             return
         }
 
@@ -392,6 +437,7 @@ final class PresenceController: ObservableObject {
     }
 
     func stop() async {
+        failedStart = nil
         // Clear the presence on the way out, but don't make stopping wait for
         // it. Stopping is a local decision and should take effect the moment
         // it's asked for; awaiting this meant that whenever the relay was

@@ -17,7 +17,7 @@ import UserNotifications
 /// unauthorized center succeeds silently and delivers nothing, which looks
 /// exactly like a working watchdog that never needed to fire.
 @MainActor
-final class SilenceWatchdog {
+final class SilenceWatchdog: NSObject, UNUserNotificationCenterDelegate {
 
     /// Reusing one identifier means each schedule *replaces* the pending
     /// request instead of stacking hundreds of them.
@@ -25,7 +25,7 @@ final class SilenceWatchdog {
 
     /// Same discipline for the failure note. A second failure replaces the
     /// first rather than adding a second banner.
-    private static let failureID = "ammy.failure"
+    private nonisolated static let failureID = "ammy.failure"
 
     /// Comfortably longer than the 30s heartbeat, so ordinary network jitter
     /// or a brief backgrounding never trips it.
@@ -33,6 +33,30 @@ final class SilenceWatchdog {
 
     private let center = UNUserNotificationCenter.current()
     private var authorized = false
+
+    override init() {
+        super.init()
+        center.delegate = self
+        // What iOS says in place of a notice's own words for someone who
+        // hides previews: the kind of news, without its details (HIG,
+        // Notifications).
+        center.setNotificationCategories([
+            UNNotificationCategory(identifier: Self.requestID, actions: [], intentIdentifiers: [],
+                                   hiddenPreviewsBodyPlaceholder: "Updates stopped"),
+            UNNotificationCategory(identifier: Self.failureID, actions: [], intentIdentifiers: [],
+                                   hiddenPreviewsBodyPlaceholder: "Connection problem"),
+        ])
+    }
+
+    /// iOS shows none of an app's notices while the app is in front, unless
+    /// it says so here. A failure's notice is sent then only when it can't
+    /// be on the screen, such as when a Shortcut asked for a notification
+    /// (`ammy://notify`) and hasn't switched away from Ammy yet.
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter, willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        notification.request.identifier == Self.failureID ? [.banner, .list, .sound] : []
+    }
 
     /// Ask once. Safe to call on every start, because iOS only prompts the first time
     /// and returns the existing answer afterwards. The answer goes in the log
@@ -65,6 +89,7 @@ final class SilenceWatchdog {
         content.title = "Not Running"
         content.body = "The endpoint isn’t getting updates."
         content.sound = .default
+        content.categoryIdentifier = Self.requestID
 
         let request = UNNotificationRequest(
             identifier: Self.requestID,
@@ -101,6 +126,7 @@ final class SilenceWatchdog {
         content.title = PushOutcome.failureTitle
         content.body = notice.explanation + " Open Ammy to try again."
         content.sound = .default
+        content.categoryIdentifier = Self.failureID
 
         center.add(
             UNNotificationRequest(identifier: Self.failureID, content: content, trigger: nil)
