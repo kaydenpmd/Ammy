@@ -1755,3 +1755,11 @@ These went in with them, because few people would notice:
 The owner got the pictures at 5:58 PM, each with the released app beside the new one.
 
 The owner answered "ship it all" at 12:35 AM on Dec 27, 2026, and 2026.12.27-dev (d866ea0) had it at 12:38 AM. Its listing's pictures stay, because the main screen in a lab's pictures of the old and the new app differs only in the clock. The site's Accessibility card for Ammy got Larger Text the same night.
+
+## Dec 27, 2026: the first logs from the owner's iPhone
+
+App Analytics sent two logs that day from the owner's iPhone SE (`iPhone12,8`, iOS 27.3), which has 2026.12.27-dev. The first left at 5:51 AM and has 9 lines. The second has 905 and left at 11:52 AM from the background, with the first push that got through six hours after the first log. Claude read every line of both.
+
+- **Private values.** All 25 lines about songs have the title, the artist, the album and the Apple Music number as `<private>`. The address Ammy sends to is private too, and so are an error's words. The log keeps when each of the eleven songs started, its index in the queue, whether it's explicit, and its cover's size in KB.
+- **How Ammy ran.** All 727 pushes got through, most of them in about 0.1 s and those with a cover in 0.3 to 1.5 s. The keepalive was interrupted at 6:16, 9:14 and 10:00 AM, and it played again within three seconds each time.
+- **The queue's index.** The owner skipped forward five times. Each time iOS first gave the old song the index 0, for 0.01 to 1.6 s, and then gave the new song its own index. The one step back, from 7 to 6, had no 0 in between. So `steppedBack` was right all six times. If a step back ever has that 0, the title would slide as if it went forward.
