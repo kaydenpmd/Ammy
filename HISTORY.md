@@ -1753,3 +1753,5 @@ These went in with them, because few people would notice:
 **Only looked at.** Most of Apple's visible iPhone apps in the simulator turn sideways, and Wallet, Settings and Reminders don't. An iPhone SE on its side with the keyboard up has no room for Ammy's fields. Narrow and short iPad windows cut nothing off. A long title in Arabic shows its end first.
 
 The owner got the pictures at 5:58 PM, each with the released app beside the new one.
+
+The owner answered "ship it all" at 12:35 AM on Dec 27, 2026, and 2026.12.27-dev (d866ea0) had it at 12:38 AM. Its listing's pictures stay, because the main screen in a lab's pictures of the old and the new app differs only in the clock. The site's Accessibility card for Ammy got Larger Text the same night.

@@ -340,7 +340,7 @@ Issun is at `%LOCALAPPDATA%\Programs\Issun\Issun.exe`. It starts in the tray fro
 - the review fixes of Nov 27, 2026, in build 274 (HISTORY.md, Nov 27 and 28), such as the question before Clear. The key's move to the Keychain works on the phone, because build 296's pushes carry the key
 - VoiceOver on the bar's buttons, read from the clear copy behind them, and the `[signing]` line with the push's `signing_expires` (Dec 23, 2026)
 - App Analytics in 2026.12.26-dev: the page at the first open, iOS's question about Apple Music after it, the switch in Settings, and a log that gets through
-- the guideline changes of Dec 26, 2026: the scanner's line and its camera page, cellular data turned off for Ammy, iOS's question about the local network, a real Shortcut with `ammy://notify`, and the notifications with previews hidden
+- the guideline changes in 2026.12.27-dev: the scanner's line and its camera page, cellular data turned off for Ammy, iOS's question about the local network, a real Shortcut with `ammy://notify`, and the notifications with previews hidden
 - the look audit's fixes in 2026.12.22-dev: Start and Restart in Semibold, the Allow Access row's room, History's rows and empty page, and the iPad's 326 pt buttons. A lab measured them in iOS 27.2 simulators (HISTORY.md, Dec 22, 2026)
 
 ## Scanning a receiver's QR code
