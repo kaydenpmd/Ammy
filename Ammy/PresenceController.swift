@@ -5,6 +5,10 @@ import UIKit
 
 @MainActor
 final class PresenceController: ObservableObject {
+    /// The one controller, for the screen and for the Start Sending action
+    /// (StartSendingIntent.swift), which can run while Ammy has no screen.
+    static let shared = PresenceController()
+
     @Published var endpoint = UserDefaults.standard.string(forKey: "relay_endpoint") ?? "" {
         didSet { if endpoint != oldValue { addressProblem = nil } }
     }
@@ -206,8 +210,17 @@ final class PresenceController: ObservableObject {
     /// was opened for, and nothing after.
     private var notifyRegardless = false
 
-    /// A start() is in progress; see the guard at its top.
-    private(set) var starting = false
+    /// The start that is under way, which a second caller joins rather than
+    /// skips, as in NowPlayingMonitor. The Start Sending action once took a
+    /// start it had skipped for one that failed.
+    private var startUnderWay: Task<Void, Never>?
+    var starting: Bool { startUnderWay != nil }
+
+    /// The person pressed Stop, so coming back to the app must not undo that.
+    /// Cleared by the next start that someone asks for, with Start or with the
+    /// Start Sending action. Nothing else sets it. A session that ended by
+    /// failure is exactly the one reopening the app should restart.
+    var stoppedByUser = false
 
     func suppressNextPopup() {
         notifyRegardless = true
@@ -264,7 +277,7 @@ final class PresenceController: ObservableObject {
     /// Every failure that reached the status row, kept for the history screen.
     let events = EventLog()
 
-    private let keepAlive = KeepAlive()
+    let keepAlive = KeepAlive()
     private let watchdog = SilenceWatchdog()
     private var relay: PresenceRelay?
     private var bag = Set<AnyCancellable>()
@@ -333,14 +346,20 @@ final class PresenceController: ObservableObject {
             startedByItself = false
             failedStart = nil
         }
-        // One at a time. start() awaits twice before it sets isRunning, and
+        guard !isRunning else { return }
+        // One at a time. begin() awaits twice before it sets isRunning, and
         // coming to the front now autostarts as well as launching does, so
         // without this, a launch could start two sessions at once, each with
         // its own heartbeat loop pushing forever.
-        guard !starting, !isRunning else { return }
-        starting = true
-        defer { starting = false }
-        startedByItself = byItself
+        if startUnderWay == nil {
+            startedByItself = byItself
+            startUnderWay = Task { await begin() }
+        }
+        await startUnderWay?.value
+    }
+
+    private func begin() async {
+        defer { startUnderWay = nil }
         let began = Date()
 
         // Distinguish "you typed http" from "that isn't an address at all".

@@ -1763,3 +1763,46 @@ App Analytics sent two logs that day from the owner's iPhone SE (`iPhone12,8`, i
 - **Private values.** All 25 lines about songs have the title, the artist, the album and the Apple Music number as `<private>`. The address Ammy sends to is private too, and so are an error's words. The log keeps when each of the eleven songs started, its index in the queue, whether it's explicit, and its cover's size in KB.
 - **How Ammy ran.** All 727 pushes got through, most of them in about 0.1 s and those with a cover in 0.3 to 1.5 s. The keepalive was interrupted at 6:16, 9:14 and 10:00 AM, and it played again within three seconds each time.
 - **The queue's index.** The owner skipped forward five times. Each time iOS first gave the old song the index 0, for 0.01 to 1.6 s, and then gave the new song its own index. The one step back, from 7 to 6, had no 0 in between. So `steppedBack` was right all six times. If a step back ever has that 0, the title would slide as if it went forward.
+
+## Dec 29, 2026: Start Sending goes from the lab into Ammy
+
+The owner asked: "i want to set up my automations for opening ammy again and make sure its feature to start without foregrounding is working properly". The action was only on the branch `start-action-lab`, so 2026.12.27-dev, which is on the phone, doesn't have it. It's now in `StartSendingIntent.swift`, made from the lab's commit 3943fa7.
+
+**The race of Dec 16, 2026.** iOS builds the screen too when it launches Ammy for the action. The screen's `.task` started a session by itself, and `PresenceController.start()` returned at once while that start was under way, so the action looked for a session before there was one and said that Ammy couldn't start. The lab's second commit, 8291f46, waited in a loop for up to 10 s. That commit isn't in Ammy, because two changes take the race out. A second `start()` waits for the one under way, as `NowPlayingMonitor.start()` does. And the screen starts nothing when Ammy is in the background, so a launch for the action can't bring up iOS's question about Apple Music over another app either.
+
+**What the action does.**
+
+- Ammy isn't running, or iOS has suspended it with no session: the silence starts, then the session. The action ends without a message, because one would come up each time Music opens.
+- A session is sending: nothing changes, and the action ends without a message.
+- A session is there, and iOS has stopped its silence: only the silence starts again.
+- Another start is under way: the action waits for it.
+- There's no saved endpoint, the URL or key changed after the last Start, or Ammy has no access to Media & Apple Music: the action fails and says what to do in Ammy. It never asks for access.
+- The person pressed Stop: the action starts sending. An automation and a person run it the same way, so the owner turns the automation off to keep Ammy stopped.
+- The silence doesn't play after three tries in two seconds: the action fails, and nothing is sent.
+- The endpoint can't be reached: the action ends without a message, because the session has started. When the first push fails, the session ends with the Connection Failed notification, as any failure does that nobody can see.
+- Nobody has answered the App Analytics question: Ammy sends, and nothing is kept for sharing. The page waits until someone opens Ammy.
+- The iPhone is locked: the action allows it, which is what App Intents does by default, and the log says "device = locked". Shortcuts has a switch of its own, Allow Running When Locked.
+
+**Other changes in the code.** `stoppedByUser` moved from the view to `PresenceController`, because the action clears it. `KeepAlive.start()` called again while it's on now restarts audio that iOS stopped. `cameToFront()` has what a launch and a return to the front each did, and it puts back an address that was typed and not started only after a start under way has ended, because that start would have used it.
+
+**The words.** The title and the description are the lab's, and they have the form of Apple's sample code and of the actions of Home Assistant, DuckDuckGo, Pocket Casts and UTM: a verb and a noun in title case, then a sentence about what the action does. The errors changed. Apple's Siri page asks apps to leave their name out of what the system says for them, so "Ammy couldn't start. Open Ammy to see why." is now "Sending couldn’t start. Open Ammy to see why." No access and a URL or key that changed have words of their own, which the lab didn't have. The action has no parameters, so it has no parameter summary.
+
+**Checks without a phone.** Each changed file parses, and the app type-checks against the iPhone's SDK. Strict concurrency checking gives the same 34 warnings as main. A test outside the repository ran the real controller, the real action and the view's part of it in Ubuntu, with stand-ins for iOS, and all 19 cases passed. With the old skipped start put back, three cases failed, and with the typed address put back too early, one did. The reviews by SwiftUI Pro, Swift Concurrency Pro and /simplify changed a name and five comments.
+
+**A build from Ubuntu doesn't have the action.** Its linker leaves the type out, because nothing in Ammy's code calls it, and xtool doesn't make `Metadata.appintents`, the file that tells Shortcuts about it. GitHub's builds have both, as the lab's build 305 shows. So a build from Ubuntu checks the code, and only one from GitHub can show the action on a phone.
+
+**What only the phone can show.** An automation that runs the action, a start with the iPhone locked, a start by an automation after Ammy was closed from the app switcher, and how Shortcuts shows the errors. These lines of `ammy.log`, in this order and with no `[app] active` among them, prove a start in the background:
+
+- `[app] launched in the background, so no session starts by itself`, when Ammy wasn't running, before or after the next few
+- `[intent] Start Sending ran. Ammy = background, device = unlocked, session = none, silence = not playing`
+- `[keepalive] start`
+- `[intent] the silence plays after try 1`
+- `[session] started in 60 ms`, with its own number
+- `[intent] sending, 70 ms after the action ran`, with its own number
+- `[push]` lines that go on for minutes
+
+An automation and a run by hand write the same lines, so the time has to match. None of the words is private, and log sharing sends the lines as they are.
+
+**The automation on iOS 27.** Automations are now triggers at the top of a shortcut, and one shortcut can have several (Apple's Shortcuts User Guide and MacStories' iOS 27 review, both read Dec 29, 2026). So one shortcut needs the Start Sending action and two triggers, App with Music opened, and Bluetooth with the headphones connected. By the guide, a new automation asks before it runs, until Allow Running When Locked is on, under Edit, the Info button, Privacy. A shortcut syncs to the owner's other devices with its automation off.
+
+**Ammy stopping by itself, planned and not built.** The owner put it on hold on Dec 16, 2026, and said yes to it on Dec 29, 2026, for after the phone's log shows a start in the background from the automation. It goes in `PresenceController.send()`, which runs at least every 30 s and knows whether music plays. Ammy would keep the time since when nothing has played. After 30 minutes it would send the goodbye push, wait for it, and end the session as Stop does, without a notification. It has to wait, because iOS suspends Ammy soon after the silence ends. Its line would be "[session] nothing has played for 30 min, so Ammy stops". The owner decides first whether opening Ammy starts it again after that, whether a paused song counts as nothing playing, as it already does in the pushes, and whether it also ends a session that someone started by hand. Music that goes on from Control Center or from the headphones' button doesn't open Music, so only the Bluetooth trigger could start Ammy then.

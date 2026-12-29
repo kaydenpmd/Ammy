@@ -32,7 +32,7 @@ extension Bundle {
 
 @main
 struct AmmyApp: App {
-    @StateObject private var controller = PresenceController()
+    @StateObject private var controller = PresenceController.shared
 
     init() {
         // The log file's first line, which says what is running, goes in
@@ -837,10 +837,6 @@ struct ContentView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.openURL) private var openURL
-    /// The person pressed Stop, so coming back to the app must not undo that.
-    /// Cleared by the next Start. Nothing else sets it. A session that ended
-    /// by failure is exactly the one reopening the app should restart.
-    @State private var stoppedByUser = false
 
     /// Set to the address Ammy *would* use when the typed one has no scheme.
     /// Non-nil puts the confirmation in front of the person rather than editing
@@ -1119,18 +1115,14 @@ struct ContentView: View {
                 .ignoresSafeArea(.keyboard)
         }
         .task {
-            // The monitor reads the device, not the relay, so it runs whether
-            // or not a session does. That is what lets Now Playing and the
-            // access prompt say something true before anything has started.
-            controller.appDidBecomeActive()
-            await controller.monitor.start()
-            await autoStartIfPossible()
-            // Only now, because Ammy doesn't start by itself while the fields
-            // differ from what the last Start saved.
-            if let typedEndpoint, typedEndpoint != controller.endpoint {
-                controller.endpoint = typedEndpoint
-                LogFile.write("[app] put back the address that was in the URL field before iOS ended Ammy")
+            // iOS also launches Ammy in the background, to run the Start
+            // Sending action. The action alone decides then whether a session
+            // starts, and the rest waits until someone opens Ammy.
+            guard UIApplication.shared.applicationState != .background else {
+                LogFile.write("[app] launched in the background, so no session starts by itself")
+                return
             }
+            await cameToFront()
         }
         .onChange(of: controller.endpoint) { _, address in typedEndpoint = address }
         // .task covers a cold launch; this covers coming back from the
@@ -1145,18 +1137,7 @@ struct ContentView: View {
             if phase != .inactive { LogSharing.sendIfDue() }
             if phase == .active {
                 SigningExpiry.log()
-                controller.appDidBecomeActive()
-                // Coming back from Settings with access newly granted: the
-                // monitor only asks again while it isn't running, so this
-                // costs nothing once access is granted. The autostart below
-                // may ask at the same moment; it waits for this answer rather
-                // than seeing none.
-                Task { await controller.monitor.start() }
-                // A session that failed leaves the process alive but idle.
-                // iOS suspends it rather than killing it, so a cold-launch-only
-                // autostart never ran again, and opening Ammy after (say) the PC
-                // slept for half an hour silently did nothing.
-                Task { await autoStartIfPossible() }
+                Task { await cameToFront() }
             } else if phase == .background {
                 // .background, not .inactive. Inactive also fires for Control
                 // Centre, a pulled-down notification shade and an incoming
@@ -1585,7 +1566,7 @@ struct ContentView: View {
 
     @MainActor
     private func start() async {
-        stoppedByUser = false
+        controller.stoppedByUser = false
         await controller.start()
     }
 
@@ -1605,19 +1586,41 @@ struct ContentView: View {
     private func stopSession() {
         Task {
             await controller.stop()
-            stoppedByUser = true   // coming back to the app must not restart it
+            controller.stoppedByUser = true   // coming back to the app must not restart it
         }
         LogFile.write("[screen] Stop pressed")
     }
 
+    /// What Ammy does each time it comes to the front, its launch included.
+    @MainActor
+    private func cameToFront() async {
+        controller.appDidBecomeActive()
+        // The monitor reads the device, not the relay, so it runs whether or
+        // not a session does. That is what lets Now Playing and the access
+        // prompt say something true before anything has started. Coming back
+        // from Settings with access newly granted, it asks again. Once access
+        // is granted, this costs nothing.
+        await controller.monitor.start()
+        await autoStartIfPossible()
+        // Only now, because Ammy doesn't start by itself while the fields
+        // differ from what the last Start saved.
+        if let typedEndpoint, typedEndpoint != controller.endpoint {
+            controller.endpoint = typedEndpoint
+            LogFile.write("[app] put back the address that was in the URL field before iOS ended Ammy")
+        }
+    }
+
     /// Ammy begins reporting whenever it comes to the front without a session
-    /// running, whether launched cold, or brought back after one ended in failure,
-    /// by any means: the icon, the app switcher, or a Shortcuts `Open App`
-    /// action. That is the entire relaunch mechanism, and it is deliberately
-    /// the whole of it. There is nothing to tell the app on the way in, so
-    /// there is no deep link to get wrong, no scheme to register, and no second
-    /// code path that only runs when an automation fires. The one exception is
-    /// a session the person stopped themselves.
+    /// running, whether launched cold, or brought back after one ended in
+    /// failure, by any means: the icon, the app switcher, or a Shortcuts
+    /// `Open App` action. The one exception is a session the person stopped
+    /// themselves. The only other start that no button made is the Start
+    /// Sending action's (StartSendingIntent.swift), in the background.
+    ///
+    /// A session that failed leaves the process alive but idle. iOS suspends
+    /// it rather than killing it, so while only a cold launch autostarted,
+    /// opening Ammy after (say) the PC slept for half an hour silently did
+    /// nothing.
     ///
     /// Deliberately does not prompt. Something launching Ammy unattended must
     /// not meet a modal it cannot answer, and by the time autostart matters the
@@ -1631,13 +1634,16 @@ struct ContentView: View {
     ///
     /// A cold launch calls it twice, from `.task` and from the change to
     /// active, and `isRunning` is set only after `start()` has waited twice.
-    /// `starting` keeps the second call from writing that it starts a session
-    /// too, a line that went to log sharing for a start that didn't happen.
+    /// The second call joins the first one's start. `starting` keeps it from
+    /// writing that it starts a session too, a line that went to log sharing
+    /// for a start that didn't happen.
     @MainActor
     private func autoStartIfPossible() async {
-        guard !stoppedByUser, !controller.isRunning, !controller.starting, canAutoStart,
+        guard !controller.stoppedByUser, !controller.isRunning, canAutoStart,
               !controller.configChanged else { return }
-        LogFile.write("[app] starting a session by itself, with what the last Start saved")
+        if !controller.starting {
+            LogFile.write("[app] starting a session by itself, with what the last Start saved")
+        }
         await controller.start(byItself: true)
     }
 }
