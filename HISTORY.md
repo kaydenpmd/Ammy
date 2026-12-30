@@ -1812,3 +1812,15 @@ An automation and a run by hand write the same lines, so the time has to match. 
 The owner chose a license for all their public repositories: "i want gpl-3.0 i think for everything. use kaydenpmd, and then my government name where necessary". Ammy's repository got `LICENSE`, which is GPL-3.0's own text word for word, and a License section at the end of the README. Ammy has no library from anyone but Apple, and everything in the repository is by the owner, Claude and GitHub's bot, so nothing stood in the way.
 
 A push to `main` that changes `LICENSE` would release Ammy, with this commit's message as What's New. Nothing in the app changed, so the commit says `[skip ci]` and no build ran.
+
+## Dec 30, 2026: every push has the device's name
+
+The owner asked, at about 4:42 AM: "make both issun and ammy start reporting the device's name too. don't let this be customized, just match it to the device name in its system settings. do not make this have any effect on frontend yet". Minutes before, they had described Ammy sending to several receivers at once and Issun taking songs from several sources, and asked for that idea to be saved and not built. The names are what would tell the devices apart then. Issun got its half the same day, a header on its answers to a source that has the key (Issun's HISTORY.md, that date).
+
+**What iOS gives.** `UIDevice.current.name` is the one public way to the name. Since iOS 16 it's only "iPhone" or "iPad", unless the app has the entitlement `com.apple.developer.device-information.user-assigned-device-name`. Apple gives that on request to one bundle identifier, for an app that shows the name in its own interface and passes it to nobody but its cloud host. AppDrop signs Ammy with a free Apple ID under a bundle identifier of its own, so Ammy can't have it. Some apps used the device's host name in its place, which reads "localhost" since iOS 17. So the push has what iOS gives, and the same line would send the real name if Ammy ever got the entitlement.
+
+**Where it's read.** The first version read the name inside `PresenceRelay.push`, with an `await` for the main actor, just above `seq`. It was never released. Until then `push` ran without a stop to its request, so pushes got their `seq` in the order they were made. A stop there lets the next push in. On a busy main thread, Stop's "nothing playing" could then have got an older `seq` than the song before it, and Issun would have gone on showing the song. So the two callers, which run on the main actor, read the name and pass it in.
+
+**`LogSharing.swift`** is Nuzzle's version now, as Albums' is, so the three apps have the same file again. The option in it that leaves out the time of day is off in Ammy, and Ammy's shared log is the same as before.
+
+**The notes** still said that Issun had one Discord application ID, and that it could serve what's playing without the key. Issun has had several IDs since Dec 18, 2026, and lost the public option on Dec 30, 2026.

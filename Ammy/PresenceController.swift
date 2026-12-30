@@ -466,7 +466,7 @@ final class PresenceController: ObservableObject {
         if let relay {
             Task {
                 let began = Date()
-                let outcome = await relay.push(track: nil, playing: false)
+                let outcome = await relay.push(track: nil, playing: false, deviceName: UIDevice.current.name)
                 LogFile.write("[push] goodbye, \(outcome.logDescription, privacy: .public) in \(began.millisecondsAgo) ms")
             }
         }
@@ -555,7 +555,7 @@ final class PresenceController: ObservableObject {
         // Freshest possible position, taken at the moment of sending.
         track?.elapsed = monitor.liveElapsed
         let began = Date()
-        let outcome = await relay.push(track: track, playing: track != nil, diag: diag)
+        let outcome = await relay.push(track: track, playing: track != nil, deviceName: UIDevice.current.name, diag: diag)
         let ended = session == gen ? "" : ", from a session that has ended"
         LogFile.write("[push] \(track == nil ? "nothing playing" : "playing", privacy: .public), "
             + "\(outcome.logDescription, privacy: .public) in \(began.millisecondsAgo) ms\(ended, privacy: .public)")

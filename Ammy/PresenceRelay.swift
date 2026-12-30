@@ -285,8 +285,11 @@ actor PresenceRelay {
         self.session = URLSession(configuration: config)
     }
 
+    /// `deviceName` comes from the caller, because only the main actor can ask
+    /// UIDevice for it. Waiting for that in here would let another push in
+    /// before this one has its `seq`.
     @discardableResult
-    func push(track: Track?, playing: Bool, diag: PushDiagnostics? = nil) async -> PushOutcome {
+    func push(track: Track?, playing: Bool, deviceName: String, diag: PushDiagnostics? = nil) async -> PushOutcome {
         // The receiver stamps this onto every uptime entry. Whether the app
         // survives backgrounding is decided by code in *this* build, so the
         // build is the axis worth attributing gaps to. Without it the log
@@ -302,6 +305,12 @@ actor PresenceRelay {
             // this app, not about any receiver, so it keeps Ammy
             // receiver-agnostic.
             "app_name": Bundle.main.displayName,
+            // Which device is sending, by its name in the Settings app (the
+            // owner, Dec 30, 2026). Since iOS 16 an app gets only "iPhone" or
+            // "iPad" here, unless Apple gives it an entitlement that an app
+            // signed with a free Apple ID can't have. Nothing in Ammy shows the
+            // name or logs it.
+            "device_name": deviceName,
             // Where the music is playing: what a receiver shows after
             // "Listening to" (Issun puts it on Discord's card since 14 Nov
             // 2026), so the source decides it rather than the receiver. Fixed
