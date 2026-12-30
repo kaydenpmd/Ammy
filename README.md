@@ -13,3 +13,7 @@ The Shortcuts app has an action from Ammy, **Start Sending**. It starts sending 
 ## App Analytics
 
 Ammy asks once, on a screen of its own, whether it can share app activity and errors with Kayden, its developer, who uses them to find and fix problems. What it sends says what Ammy did, when, and what went wrong, with the versions of Ammy and of iOS, the model of your iPhone or iPad, the offset from UTC, and a random number that stands for your copy of Ammy. Ammy takes out names, songs, addresses, links, and file locations before it sends anything. To change your answer, use **Share App Analytics** on Ammy's page in the Settings app.
+
+## License
+
+Copyright (C) 2026 kaydenpmd. Ammy is licensed under [GPL-3.0](LICENSE).
