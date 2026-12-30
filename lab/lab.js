@@ -101,6 +101,7 @@
       slow = document.querySelector('head > style');
       shot.scrollIntoView({ block: 'center', behavior: 'instant' });
       setTimeout(function () { say('open'); shot.click(); }, 1500);
+      if (/gallery=stay/.test(location.search)) return;
       setTimeout(function () { say('close'); document.querySelector('.gallery-close').click(); }, 1500 + (slow ? 5000 : 2200));
       setTimeout(function () { say('done'); }, 3200 + (slow ? 9500 : 2200));
     }, 100);

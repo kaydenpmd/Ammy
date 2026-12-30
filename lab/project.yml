@@ -5,7 +5,7 @@ name: SafariHost
 options:
   bundleIdPrefix: com.local
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "26.0"
   createIntermediateGroups: true
 
 targets:

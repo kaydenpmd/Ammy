@@ -1,6 +1,21 @@
 {
   "versions": [
     {
+      "version": "2026.12.29-dev",
+      "date": "2026-12-30T02:18:01+00:00",
+      "localizedDescription": "You choose whether Albums shares App Analytics\n\nThe first time you open this version, a page lets you choose whether to share app activity and errors with Kayden, Albums' developer, who uses them to find and fix problems. Albums sends nothing unless you choose Share with Kayden. To change your answer later, open Albums' page in the Settings app.\n\nAlbums takes out names, albums, addresses, links, and file locations before it sends anything. What it sends also has the versions of Albums and iOS, the model of your iPhone or iPad, the offset from UTC, and a random number that stands for your copy of Albums."
+    },
+    {
+      "version": "2026.12.27-dev",
+      "date": "2026-12-27T06:39:20+00:00",
+      "localizedDescription": "Select several albums to share or delete them\n\n- Select is in the ••• menu. Tap albums or Select All, then share all their links or delete them together. Albums asks before it deletes.\n- On an iPad, search is at the top of the page, Command-N adds an album and Command-F searches.\n- An iPhone SE with Display Zoom on shows two albums in each row.\n- The message that Apple Music can't be reached stays until you close it.\n- The question before a delete points at its album.\n- The gray X empties Add Album's field while you type in it. If a link didn't work, touch and hold the reason under it to copy it.\n- The artist on the card after sharing is gray.\n- At the five largest text sizes, the cards show whole titles and artists, and covers are sharp. The reason a link didn't work is whole there too, above the keyboard.\n- VoiceOver says Explicit on the cards too. With Switch Control on, the card after sharing stays until you close it."
+    },
+    {
+      "version": "2026.12.26-dev",
+      "date": "2026-12-26T19:28:24+00:00",
+      "localizedDescription": "Easier to read at the largest text sizes and with Increase Contrast\n\n- With one of iOS's five accessibility text sizes, the library has one column on an iPhone and two on an iPad. Titles and artists take as many lines as they need. Until now they were cut off after a few letters.\n- When you save an album from the share menu, the text that says it was added fits on the screen at those sizes too.\n- With Increase Contrast on, the gray line under a link that didn't work stands out more. In dark mode the words on Add Album in an empty library are black, as on iOS's own blue buttons, and the Paste button is a darker blue.\n- VoiceOver says Link for the field where you type a link. On the card that opens when you touch and hold an album, it reads the title with the artist, and it no longer says Forward for the arrow."
+    },
+    {
       "version": "2026.12.23-dev",
       "date": "2026-12-24T03:01:19+00:00",
       "localizedDescription": "The grid, Add Album and the empty library as Apple's own apps draw them\n\nEach row of the grid is 8 pt taller, with more room around the title and the artist under each cover, as in Music.\n\nAdd Album closes with an X and adds with a checkmark, as Contacts' New Contact and Reminders' New List do. On an iPad it opens at their size, 580 by 660 pt, instead of nearly the screen's height. On an iPhone the handle at its top is gone, as Calendar's New Event and Reminders' New List have none.\n\nWhen you share an album to Albums, the sheet that opens has the X in place of Cancel while Albums looks the album up.\n\nAn empty library says \"No Albums\", as an empty Recents in Files says \"No Recents\".\n\nOn the card a long press opens, the E after an explicit album's title is as tall as the title's capitals, as the E in the grid is.\n\nAlbums writes the date its signing expires to its log when it opens and each time it comes back to the front. The log then says when iOS stops opening Albums."

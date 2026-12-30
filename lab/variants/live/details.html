@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" class="subpage">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="icon" href="/source-icon.jpg">
+<link rel="apple-touch-icon" href="/source-icon.jpg">
+<link rel="stylesheet" href="/store.css?v=2026-12-30">
+<!-- These two lines block rendering until the page is drawn, as on the
+     source's page, where index.html says why. -->
+<link rel="expect" href="#drawn" blocking="render">
+<script src="/store.js?v=2026-12-30"></script>
+<!--
+  The page behind an app's App Privacy or its Accessibility, served at
+  /<slug>/app-privacy and /<slug>/accessibility (_redirects). What it says is
+  from site.json, and the last part of the address picks which.
+
+  On a phone it's the page that the App Store app opens there: App Privacy's
+  from the owner's pictures of Dec 26, 2026 (iOS 27.3), and Accessibility's
+  from Apple's own of iOS 26. Apple's website opens a dialog in place of a
+  page, so the website's layout has the dialog's sizes on a page. Nobody has
+  captured the Mac app's, so the Mac's has the website's sizes with the other
+  Mac pages' title.
+-->
+</head>
+<body>
+<main class="page">
+  <!-- The way up to the app's page, as on Version History. -->
+  <p class="up"><a id="app" href="#" translate="no"></a></p>
+  <h1 class="large-title" id="name"></h1>
+  <div class="details" id="details"></div>
+</main>
+<script>
+(function () {
+  var S = Store, T = S.TEXT;
+  var $ = function (id) { return document.getElementById(id); };
+
+  // A part of the page, with a line over it.
+  function part(cls, nodes) {
+    var section = S.el('section', cls);
+    section.append.apply(section, nodes);
+    $('details').appendChild(section);
+  }
+
+  S.startApp(function (app, src, site) {
+    var slug = S.slugOf(app), privacy = location.pathname.split('/')[2] === 'app-privacy';
+    var says = ((privacy ? site.privacy : site.accessibility) || {})[slug];
+    // An app with nothing more to say than its own page does has no such page.
+    if (!says) return location.replace(S.appURL(app));
+    var title = privacy ? T.privacy : T.accessibility;
+    document.title = app.name + ' – ' + title + ' – ' + T.title;
+    S.upLink($('app'), app);
+    $('name').textContent = title;
+
+    if (privacy) {
+      part('intro', [S.privacyText(app, says.intro || T.privacyIntro(app.name), null, says.readme)]);
+      part('intro', [S.el('p', null, T.privacyRemoved(app.name, says.removed)), S.el('p', null, says.change || T.privacyChange(app.name))]);
+      part('kind', [S.symbol('unlink-outline'), S.el('h2', null, T.unlinked), S.el('p', null, T.unlinkedPurpose), S.el('h3', null, T.analytics),
+        S.list('data', Object.keys(says.data).map(function (name) {
+          var items = says.data[name].map(function (text) { return S.el('li', null, text); });
+          return S.symbolItem(S.DATA[name][0], [S.el('h4', null, S.DATA[name][1]), S.list(null, items)]);
+        }))]);
+    } else {
+      var places = Object.keys(says);
+      part('intro', [S.el('p', null, T.accessNote(app.name))]);
+      places.forEach(function (place) {
+        var nodes = places.length > 1 ? [S.el('h2', null, place)] : [];
+        nodes.push(says[place] ? S.list('features', says[place].map(function (name) {
+          var f = S.FEATURES[name];
+          return S.symbolItem(f[0], [S.el(places.length > 1 ? 'h3' : 'h2', null, f[1]), S.el('p', null, f[2])]);
+        })) : S.el('p', null, T.untested));
+        part('place', nodes);
+      });
+    }
+  });
+})();
+</script>
+<div id="drawn"></div>
+</body>
+</html>

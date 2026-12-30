@@ -1,16 +1,16 @@
 <!DOCTYPE html>
-<html lang="en" class="history">
+<html lang="en" class="subpage">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title></title>
 <link rel="icon" href="/source-icon.jpg">
 <link rel="apple-touch-icon" href="/source-icon.jpg">
-<link rel="stylesheet" href="/store.css?v=2026-12-25-13">
+<link rel="stylesheet" href="/store.css?v=2026-12-30">
 <!-- These two lines block rendering until the page is drawn, as on the
      source's page, where index.html says why. -->
 <link rel="expect" href="#drawn" blocking="render">
-<script src="/store.js?v=2026-12-25-13"></script>
+<script src="/store.js?v=2026-12-30"></script>
 <!--
   An app's Version History, the page that What's New on the app's page opens,
   as the owner asked on Dec 22, 2026: "make "what's new" tappable into its own
@@ -19,7 +19,8 @@
   (keep_version, in scripts/build_source.py).
 
   It has the same three layouts as an app's page (app.html), and store.css
-  picks between them by the class "history" on <html>. The website's is
+  picks between them by the class "subpage" on <html>, which the other pages
+  behind an app's page have too (details.html). The website's is
   measured from Apple's own Version History. Nobody has captured the page in
   the App Store app on iOS 27 or macOS 27, so the Mac's and the phone's are
   built from the app's other pages.
@@ -40,17 +41,7 @@
 
   S.startApp(function (app, src, site, history) {
     document.title = app.name + ' – ' + T.versionHistory + ' – ' + T.title;
-    $('app').textContent = app.name;
-    $('app').href = S.appURL(app);
-    // When the app's page is the one before this, the link goes back to it, so
-    // it's where it was, as the app's back button leaves it. A browser without
-    // the Navigation API, which says what the page before is, follows the link.
-    $('app').addEventListener('click', function (e) {
-      var nav = window.navigation, before = nav && nav.entries()[nav.currentEntry.index - 1];
-      if (!before || before.url !== this.href || e.metaKey || e.ctrlKey || e.shiftKey) return;
-      e.preventDefault();
-      window.history.back();
-    });
+    S.upLink($('app'), app);
     $('name').textContent = T.versionHistory;
     // The file lacks the newest version when it didn't load, or when a release
     // couldn't write to it.

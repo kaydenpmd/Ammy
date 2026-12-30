@@ -1,5 +1,6 @@
-// Shared by the source page (index.html), the app pages (app.html), Version
-// History (version-history.html) and the Not found page (404.html).
+// Shared by the source page (index.html), the app pages (app.html), the pages
+// behind them (version-history.html and details.html) and the Not found page
+// (404.html).
 (function () {
   // source.json is served at the site's root. Change if you move it.
   var SOURCE_URL = new URL('/source.json', location.href).href;
@@ -13,17 +14,36 @@
     addSideStore: 'Add to SideStore',
     addAltStore: 'Add to AltStore',
     installAppDrop: 'Install with AppDrop',         // AppDrop's own link page is titled "Install Ammy" (Dec 17, 2026)
-    copy: 'Copy',
+    copy: 'Copy Link',                              // Apple's words, in Safari's menu over a link
     copied: 'Copied',
     whatsNew: 'What’s New',
+    more: 'more',                                   // sample, the button that opens shortened text
     version: function (v) { return 'Version ' + v; },   // no build number, the owner's choice (Dec 17, 2026)
     versionHistory: 'Version History',              // sample, the page What's New opens
+    privacy: 'App Privacy',                         // sample
+    privacyNote: function (app) { return 'If you choose to share app analytics, ' + app + ' sends the data below to its developer, {developer}. For more information, see {more}.'; },
+    privacyIntro: function (app) { return 'When you first open ' + app + ', you choose whether to share app activity and errors with its developer, {developer}. ' + app + ' doesn’t share them without your permission. For more information, see {more}.'; },
+    privacyRemoved: function (app, what) { return app + ' removes ' + what + ' before it shares anything.'; },
+    privacyChange: function (app) { return 'To change your choice, go to Settings > Apps > ' + app + ', then turn Share App Analytics on or off.'; },
+    analyticsOnGitHub: 'App Analytics on GitHub',
+    unlinked: 'Data Not Linked to You',             // sample
+    unlinkedNote: 'This data may be shared, but it isn’t linked to your identity:',
+    unlinkedPurpose: 'This data may be shared for the purpose below, but it isn’t linked to your identity.',
+    analytics: 'Analytics',                         // sample, the purpose
+    notCollected: 'Data Not Collected',             // sample
+    notCollectedNote: function (app) { return app + ' doesn’t send any data to its developer.'; },
+    accessibility: 'Accessibility',                 // sample
+    accessNote: function (app) { return app + ' works with these accessibility features.'; },
+    supported: 'Supported Features',                // sample
+    untested: 'Not tested yet.',
+    untestedNote: function (app) { return app + '’s accessibility features haven’t been tested yet.'; },
+    seeDetails: 'See Details',                      // sample, the Mac app's
     information: 'Information',                     // sample
     developer: 'Developer',                         // sample
     size: 'Size',                                   // sample
     category: 'Category',                           // sample
     compatibility: 'Compatibility',                 // sample
-    requires: function (os) { return 'Requires ' + os + ' or later.'; },   // sample, such as "Requires iOS 18.0 or later."
+    requires: function (os) { return 'Requires ' + os + (/\d/.test(os) ? ' or later.' : '.'); },   // sample, such as "Requires iOS 18.0 or later." A name without a version, such as Flatpak, stands alone.
     sha256: 'SHA-256',
     github: 'GitHub',                               // where Apple has Developer Website (Dec 22, 2026)
     ipa: '.ipa',
@@ -39,8 +59,28 @@
     notFound: 'Not found',                          // the tab's title on a page that isn't there
     pageNotFound: "The page you're looking for can't be found.",   // Apple's Not found page, as it is
     error: 'An Error Occurred',                     // Apple's error page, as it is
+    cannotConnect: 'Cannot Connect',                // the App Store apps' title on a page that doesn't load
+    retry: 'Retry',                                 // sample, the button under it
     toSource: 'View Kayden’s Apps',                 // the capsule back to the source page
     unavailable: 'Source unavailable'               // the tab's title when source.json doesn't load
+  };
+
+  // What App Privacy's and Accessibility's cards list, by the names site.json
+  // uses: the icon (SYMBOLS), the App Store's name for it, and for a feature
+  // what the page behind the card says about it.
+  var DATA = {
+    identifiers: ['id-card', 'Identifiers'],
+    usage: ['bar-chart', 'Usage Data'],
+    diagnostics: ['settings', 'Diagnostics']
+  };
+  var FEATURES = {
+    voiceover: ['volume-high', 'VoiceOver', 'Hear what’s on the screen, and control the app with gestures or a braille display.'],
+    'voice-control': ['mic', 'Voice Control', 'Tap, swipe, and type with your voice.'],
+    'larger-text': ['text', 'Larger Text', 'Make text at least twice as large as usual.'],
+    dark: ['invert-mode', 'Dark Interface', 'Use the app on a dark background.'],
+    shapes: ['shapes', 'Differentiate Without Color Alone', 'Tell things apart by text or shape, not only by color.'],
+    contrast: ['contrast', 'Sufficient Contrast', 'Read text that stands out from its background.'],
+    motion: ['pause-circle', 'Reduced Motion', 'Turn off moving text and large animations.']
   };
 
   // Nothing shows until the page is drawn (store.css). frame() draws last,
@@ -65,6 +105,11 @@
     return e;
   }
 
+  // Moves the focus after the click `e`. Safari draws the focus ring when a
+  // script moves the focus after a tap, so each move says whether a key made it.
+  // A click made with a key has a detail of 0, as a key's own event does.
+  function focus(target, e) { target.focus({ preventScroll: true, focusVisible: e.detail === 0 }); }
+
   // An app's page is at /<slug>, the last part of its bundle ID.
   function slugOf(app) {
     var id = String(app.bundleIdentifier || app.name || '');
@@ -74,6 +119,9 @@
   // An app's Version History, and the file with its versions that the page
   // lists, which the release scripts keep (keep_version, in build_source.py).
   function historyURL(app) { return appURL(app) + '/version-history'; }
+  // The pages behind App Privacy and Accessibility (details.html).
+  function privacyURL(app) { return appURL(app) + '/app-privacy'; }
+  function accessURL(app) { return appURL(app) + '/accessibility'; }
   function versionsURL(slug) { return '/versions/' + encodeURIComponent(slug) + '.json'; }
 
   // An app's newest build, the first of its versions, or an empty object for
@@ -144,6 +192,28 @@
     }
     box.append(el('p', 'notes', v.localizedDescription), facts);
     return box;
+  }
+
+  // Cuts a paragraph to the lines store.css gives it, as the App Store does with
+  // What's New. While some of the text is hidden, the last line ends in
+  // "more", which opens the rest in its place. The text has an element of its
+  // own inside the one that cuts it, whose height says whether it fits, after a
+  // change of font, width or language too.
+  function shorten(p) {
+    var lines = el('span', 'lines'), text = el('span', null, p.textContent), more = el('button', 'more', TEXT.more);
+    var fit = new ResizeObserver(function () { p.classList.toggle('cut', text.offsetHeight > lines.offsetHeight); });
+    more.type = 'button';
+    more.addEventListener('click', function (e) {
+      fit.disconnect();
+      more.remove();
+      p.classList.remove('short', 'cut');
+      p.tabIndex = -1;
+      focus(p, e);
+    });
+    lines.appendChild(text);
+    p.replaceChildren(lines, more);
+    p.classList.add('short');
+    fit.observe(text);
   }
 
   // With `lazy`, the browser fetches the icon only once it's laid out. A phone
@@ -257,6 +327,14 @@
   var PHONE = matchMedia('(hover: none) and (pointer: coarse) and (max-width: 599.98px), (hover: none) and (pointer: coarse) and (max-height: 599.98px)');
   var TOUCH = matchMedia('(hover: none) and (pointer: coarse)');
 
+  // The reader's desktop system, by the name an app's downloads and pictures
+  // have for it, or undefined on a touch screen and any other system. It comes
+  // first on a desktop app's page. No layout uses it. userAgentData, where a
+  // browser has it, says Windows, macOS or Linux, and tells ChromeOS from Linux.
+  // navigator.platform says Win32, MacIntel or Linux x86_64.
+  var agent = navigator.userAgentData, SYSTEM = TOUCH.matches ? undefined
+    : { w: 'Windows', m: 'Mac', l: 'Linux' }[(agent && agent.platform || navigator.platform).charAt(0).toLowerCase()];
+
   // The kind of device of each platform in SHOT_CLASSES. The row under the
   // screenshots has one icon for each kind (DEVICES, below).
   var KINDS = { iPhone: 'phone', Android: 'phone', iPad: 'tablet', Mac: 'computer', Windows: 'computer', Linux: 'computer' };
@@ -274,17 +352,12 @@
   }
 
   // The platforms of the classes in `tags`, in the order in which the row
-  // under the screenshots names them: `first` first, and the platforms of one
-  // kind of device together.
-  function platforms(tags, first) {
-    var all = [];
-    tags.forEach(function (tag) {
-      var platform = SHOT_CLASSES[tag][0];
-      if (all.indexOf(platform) < 0) all.push(platform);
-    });
-    var i = all.indexOf(first);
-    if (i > 0) all.unshift(all.splice(i, 1)[0]);
-    return byKind(all).flat();
+  // under the screenshots names them: the first of `wanted` that's among them,
+  // then the others, with the platforms of one kind of device together.
+  function platforms(tags, wanted) {
+    var all = tags.map(function (tag) { return SHOT_CLASSES[tag][0]; });
+    var first = wanted.find(function (platform) { return all.includes(platform); }) || all[0];
+    return byKind(Array.from(new Set([first].concat(all)))).flat();
   }
 
   // The class of an app's screenshots that the App Store shows for a
@@ -360,6 +433,64 @@
     });
     line.appendChild(box);
     return line;
+  }
+
+  // The icons on the cards of App Privacy and Accessibility and on the pages
+  // behind them, where Apple's stores have SF Symbols. They're Ionicons too,
+  // the elements of version 8.1.1's files word for word, by the files' names.
+  var SYMBOLS = {
+    'unlink-outline': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="36" d="M208 352h-64a96 96 0 0 1 0-192h64M304 160h64a96 96 0 0 1 0 192h-64"/>',
+    'checkmark-circle-outline': '<path d="M448 256c0-106-86-192-192-192S64 150 64 256s86 192 192 192 192-86 192-192Z" fill="none" stroke="currentColor" stroke-miterlimit="10" stroke-width="32px"/><path d="M352 176 217.6 336 160 272" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32px"/>',
+    'id-card': '<path d="M368 16H144a64.07 64.07 0 0 0-64 64v352a64.07 64.07 0 0 0 64 64h224a64.07 64.07 0 0 0 64-64V80a64.07 64.07 0 0 0-64-64m-34.52 268.51c7.57 8.17 11.27 19.16 10.39 30.94C342.14 338.91 324.25 358 304 358s-38.17-19.09-39.88-42.55c-.86-11.9 2.81-22.91 10.34-31S292.4 272 304 272a39.65 39.65 0 0 1 29.48 12.51M192 80a16 16 0 0 1 16-16h96a16 16 0 0 1 0 32h-96a16 16 0 0 1-16-16m189 363.83a12.05 12.05 0 0 1-9.31 4.17H236.31a12.05 12.05 0 0 1-9.31-4.17 13 13 0 0 1-2.76-10.92c3.25-17.56 13.38-32.31 29.3-42.66C267.68 381.06 285.6 376 304 376s36.32 5.06 50.46 14.25c15.92 10.35 26.05 25.1 29.3 42.66a13 13 0 0 1-2.76 10.92"/>',
+    'bar-chart': '<path d="M480 496H48a32 32 0 0 1-32-32V32a16 16 0 0 1 32 0v432h432a16 16 0 0 1 0 32"/><path d="M156 432h-40a36 36 0 0 1-36-36V244a36 36 0 0 1 36-36h40a36 36 0 0 1 36 36v152a36 36 0 0 1-36 36M300 432h-40a36 36 0 0 1-36-36V196a36 36 0 0 1 36-36h40a36 36 0 0 1 36 36v200a36 36 0 0 1-36 36M443.64 432h-40a36 36 0 0 1-36-36V132a36 36 0 0 1 36-36h40a36 36 0 0 1 36 36v264a36 36 0 0 1-36 36"/>',
+    'settings': '<circle cx="256" cy="256" r="48"/><path d="m470.39 300-.47-.38-31.56-24.75a16.11 16.11 0 0 1-6.1-13.33v-11.56a16 16 0 0 1 6.11-13.22L469.92 212l.47-.38a26.68 26.68 0 0 0 5.9-34.06l-42.71-73.9a1.6 1.6 0 0 1-.13-.22A26.86 26.86 0 0 0 401 92.14l-.35.13-37.1 14.93a15.94 15.94 0 0 1-14.47-1.29q-4.92-3.1-10-5.86a15.94 15.94 0 0 1-8.19-11.82l-5.59-39.59-.12-.72A27.22 27.22 0 0 0 298.76 26h-85.52a26.92 26.92 0 0 0-26.45 22.39l-.09.56-5.57 39.67a16 16 0 0 1-8.13 11.82 175 175 0 0 0-10 5.82 15.92 15.92 0 0 1-14.43 1.27l-37.13-15-.35-.14a26.87 26.87 0 0 0-32.48 11.34l-.13.22-42.77 73.95a26.71 26.71 0 0 0 5.9 34.1l.47.38 31.56 24.75a16.11 16.11 0 0 1 6.1 13.33v11.56a16 16 0 0 1-6.11 13.22L42.08 300l-.47.38a26.68 26.68 0 0 0-5.9 34.06l42.71 73.9a1.6 1.6 0 0 1 .13.22 26.86 26.86 0 0 0 32.45 11.3l.35-.13 37.07-14.93a15.94 15.94 0 0 1 14.47 1.29q4.92 3.11 10 5.86a15.94 15.94 0 0 1 8.19 11.82l5.56 39.59.12.72A27.22 27.22 0 0 0 213.24 486h85.52a26.92 26.92 0 0 0 26.45-22.39l.09-.56 5.57-39.67a16 16 0 0 1 8.18-11.82c3.42-1.84 6.76-3.79 10-5.82a15.92 15.92 0 0 1 14.43-1.27l37.13 14.95.35.14a26.85 26.85 0 0 0 32.48-11.34 3 3 0 0 1 .13-.22l42.71-73.89a26.7 26.7 0 0 0-5.89-34.11m-134.48-40.24a80 80 0 1 1-83.66-83.67 80.21 80.21 0 0 1 83.66 83.67"/>',
+    'accessibility-outline': '<circle cx="256" cy="56" r="40" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="32"/><path fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="32" d="M204.23 274.44c2.9-18.06 4.2-35.52-.5-47.59-4-10.38-12.7-16.19-23.2-20.15L88 176.76c-12-4-23.21-10.7-24-23.94-1-17 14-28 29-24 0 0 88 31.14 163 31.14s162-31 162-31c18-5 30 9 30 23.79 0 14.21-11 19.21-24 23.94l-88 31.91c-8 3-21 9-26 18.18-6 10.75-5 29.53-2.1 47.59l5.9 29.63 37.41 163.9c2.8 13.15-6.3 25.44-19.4 27.74S308 489 304.12 476.28l-37.56-115.93q-2.71-8.34-4.8-16.87L256 320l-5.3 21.65q-2.52 10.35-5.8 20.48L208 476.18c-4 12.85-14.5 21.75-27.6 19.46s-22.4-15.59-19.46-27.74l37.39-163.83Z"/>',
+    'volume-high': '<path d="M232 416a23.88 23.88 0 0 1-14.2-4.68 8 8 0 0 1-.66-.51L125.76 336H56a24 24 0 0 1-24-24V200a24 24 0 0 1 24-24h69.75l91.37-74.81a8 8 0 0 1 .66-.51A24 24 0 0 1 256 120v272a24 24 0 0 1-24 24M320 336a16 16 0 0 1-14.29-23.19c9.49-18.87 14.3-38 14.3-56.81 0-19.38-4.66-37.94-14.25-56.73a16 16 0 0 1 28.5-14.54C346.19 208.12 352 231.44 352 256c0 23.86-6 47.81-17.7 71.19A16 16 0 0 1 320 336"/><path d="M368 384a16 16 0 0 1-13.86-24C373.05 327.09 384 299.51 384 256c0-44.17-10.93-71.56-29.82-103.94a16 16 0 0 1 27.64-16.12C402.92 172.11 416 204.81 416 256c0 50.43-13.06 83.29-34.13 120a16 16 0 0 1-13.87 8"/><path d="M416 432a16 16 0 0 1-13.39-24.74C429.85 365.47 448 323.76 448 256c0-66.5-18.18-108.62-45.49-151.39a16 16 0 1 1 27-17.22C459.81 134.89 480 181.74 480 256c0 64.75-14.66 113.63-50.6 168.74A16 16 0 0 1 416 432"/>',
+    'mic': '<path d="M192 448h128M384 208v32c0 70.4-57.6 128-128 128h0c-70.4 0-128-57.6-128-128v-32M256 368v80" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32px"/><path d="M256 320a78.83 78.83 0 0 1-56.55-24.1A80.9 80.9 0 0 1 176 239V128a79.69 79.69 0 0 1 80-80c44.86 0 80 35.14 80 80v111c0 44.66-35.89 81-80 81"/>',
+    'text': '<path d="m292.6 407.78-120-320a22 22 0 0 0-41.2 0l-120 320a22 22 0 0 0 41.2 15.44l36.16-96.42a2 2 0 0 1 1.87-1.3h122.74a2 2 0 0 1 1.87 1.3l36.16 96.42a22 22 0 0 0 41.2-15.44m-185.84-129 43.37-115.65a2 2 0 0 1 3.74 0l43.37 115.67a2 2 0 0 1-1.87 2.7h-86.74a2 2 0 0 1-1.87-2.7ZM400.77 169.5c-41.72-.3-79.08 23.87-95 61.4a22 22 0 0 0 40.5 17.2c8.88-20.89 29.77-34.44 53.32-34.6 32.32-.22 58.41 26.5 58.41 58.85a1.5 1.5 0 0 1-1.45 1.5c-21.92.61-47.92 2.07-71.12 4.8-54.75 6.44-87.43 36.29-87.43 79.85 0 23.19 8.76 44 24.67 58.68C337.6 430.93 358 438.5 380 438.5c31 0 57.69-8 77.94-23.22h.06a22 22 0 1 0 44 .19v-143c0-56.18-45-102.56-101.23-102.97M380 394.5c-17.53 0-38-9.43-38-36 0-10.67 3.83-18.14 12.43-24.23 8.37-5.93 21.2-10.16 36.14-11.92 21.12-2.49 44.82-3.86 65.14-4.47a2 2 0 0 1 2 2.1C455 370.1 429.46 394.5 380 394.5"/>',
+    'invert-mode': '<circle cx="256" cy="256" r="208" fill="none" stroke="currentColor" stroke-miterlimit="10" stroke-width="32"/><path d="M256 176v160a80 80 0 0 0 0-160M256 48v128a80 80 0 0 0 0 160v128c-114.88 0-208-93.12-208-208S141.12 48 256 48"/>',
+    'shapes': '<path d="M336 336H32a16 16 0 0 1-14-23.81l152-272a16 16 0 0 1 27.94 0l152 272A16 16 0 0 1 336 336"/><path d="M336 160a161 161 0 0 0-32.57 3.32l74.47 133.27A48 48 0 0 1 336 368H183.33A160 160 0 1 0 336 160"/>',
+    'contrast': '<path d="M256 32A224 224 0 0 0 97.61 414.39 224 224 0 1 0 414.39 97.61 222.53 222.53 0 0 0 256 32M64 256c0-105.87 86.13-192 192-192v384c-105.87 0-192-86.13-192-192"/>',
+    'pause-circle': '<path d="M256 48C141.31 48 48 141.31 48 256s93.31 208 208 208 208-93.31 208-208S370.69 48 256 48m-32 272a16 16 0 0 1-32 0V192a16 16 0 0 1 32 0Zm96 0a16 16 0 0 1-32 0V192a16 16 0 0 1 32 0Z"/>'
+  };
+  function symbol(name) {
+    var svg = glyph('0 0 512 512', [], 'ionicon');
+    svg.innerHTML = SYMBOLS[name];
+    return svg;
+  }
+
+  // A list of `items`, each an <li>. The role keeps it a list for VoiceOver in
+  // Safari, which drops one that has no bullets.
+  function list(cls, items) {
+    var ul = el('ul', cls);
+    ul.setAttribute('role', 'list');
+    ul.append.apply(ul, items);
+    return ul;
+  }
+  // An item of such a list: an icon beside `nodes`.
+  function symbolItem(name, nodes) {
+    var li = el('li'), text = el('div');
+    text.append.apply(text, nodes);
+    li.append(symbol(name), text);
+    return li;
+  }
+
+  // A paragraph of `text`, with an element of `marks` for each name in braces.
+  function paragraph(text, marks, cls) {
+    var p = el('p', cls);
+    text.split(/\{(\w+)\}/).forEach(function (part, i) {
+      p.appendChild(i % 2 ? marks[part] : document.createTextNode(part));
+    });
+    return p;
+  }
+  // A paragraph about what an app shares, which names the developer and links
+  // to App Analytics in the app's README, or to `readme`, the words and the
+  // heading in site.json of an app that names it something else there.
+  function privacyText(app, text, cls, readme) {
+    readme = readme || [TEXT.analyticsOnGitHub, 'app-analytics'];
+    var more = el('a', null, readme[0]);
+    more.href = repoURL(newestVersion(app)) + '#' + readme[1];
+    return paragraph(text, { developer: el('b', null, 'Kayden'), more: more }, cls);
   }
 
   // An SVG of one path, or of a list of paths, which screen readers skip.
@@ -438,20 +569,29 @@
   // the bar, because the page has the same one.
   function pageBar(main) {
     var title = main.querySelector('h1'), art = main.querySelector('.hero .icon img'), shown = art ? art.parentNode : title;
-    var track = el('div', 'bar-track'), hold = el('div', 'bar-hold'), bar = el('div', 'page-bar'), name = titleBar('bar-title', title.textContent, art && art.src), button = barButton(main), speed = scrollSpeed(), opened;
+    var track = el('div', 'bar-track'), hold = el('div', 'bar-hold'), bar = el('div', 'page-bar'), name = titleBar('bar-title', title.textContent, art && art.src), button = barButton(main), speed = scrollSpeed(), opened, away;
     track.appendChild(hold).appendChild(bar);
     name.setAttribute('aria-hidden', 'true');
     bar.appendChild(name);
     if (button) bar.appendChild(button);
     shown.classList.add('in-bar');
-    new IntersectionObserver(function (seen) {
+    function look(place) {
+      if (away) return;
       // A title that's out of view beside the window, as in a page that slides
       // in, isn't under the bar.
-      var scrolled = seen.pop().boundingClientRect.bottom < 44;
+      var scrolled = place.bottom < 44;
       if (opened) { barSpring(bar, scrolled ? .45 : .7, speed()); root.classList.add('moves'); }
       opened = true;
       root.classList.toggle('scrolled', scrolled);
-    }, { rootMargin: '-44px 0px 0px 0px' }).observe(shown);
+    }
+    new IntersectionObserver(function (seen) { look(seen.pop().boundingClientRect); }, { rootMargin: '-44px 0px 0px 0px' }).observe(shown);
+    // Safari on an iPhone keeps a page whole when another follows it. As the page
+    // comes back, Safari first tells it that it's at its top, and 60 to 80 ms
+    // later where it was. So the bar stays as it was left for half a second.
+    addEventListener('pagehide', function () { away = true; });
+    addEventListener('pageshow', function (e) {
+      if (e.persisted) setTimeout(function () { away = false; look(shown.getBoundingClientRect()); }, 500);
+    });
     return track;
   }
 
@@ -489,14 +629,10 @@
   }
 
   // The button at the end of an app's bar, where the App Store has Get. It's a
-  // copy of the page's own blue button, with its words and its address. An app
-  // for computers has a blue button for each platform, and the bar takes the
-  // one for the reader's computer, which navigator.platform calls MacIntel,
-  // Win32 or Linux x86_64. Otherwise it takes the first. A touch screen gets the
-  // first too, because an Android phone calls itself Linux.
+  // copy of the page's first blue button, with its words and its address. On a
+  // desktop app's page that's the one for the reader's own system (app.html).
   function barButton(main) {
-    var blue = Array.from(main.querySelectorAll('.hero-button.blue:not([hidden])')), own = navigator.platform.slice(0, 3);
-    var button = !TOUCH.matches && blue.find(function (a) { return a.textContent.startsWith(own); }) || blue[0];
+    var button = main.querySelector('.hero-button.blue:not([hidden])');
     if (!button) return;
     button.classList.add('in-bar');
     button = button.cloneNode(true);
@@ -516,7 +652,7 @@
   var glassFile;
   function glass() {
     if (MAC.matches || SOLID.matches || !('transferControlToOffscreen' in HTMLCanvasElement.prototype)) return;
-    return glassFile = glassFile || import('/liquid-glass.js?v=918891d-2');
+    return glassFile = glassFile || import('/liquid-glass.js?v=cdeffd8');
   }
 
   // Draws a round button as glass that answers a finger as iOS's does. A press
@@ -560,10 +696,6 @@
     var opener = e.currentTarget, layer = el('div', 'gallery-layer'), box = layer.appendChild(el('div', 'gallery')), bar = titleBar('gallery-bar', app.name, app.iconURL), close = el('button', 'gallery-close');
     var list = pictures('gallery-row', tag, pics), file = glass(), life = new AbortController(), until = { signal: life.signal }, held, scene;
     var behind = document.querySelector(MAC.matches ? '.main-column' : '.app-container');
-    // Safari draws the focus ring when a script moves the focus after a tap, so
-    // each move says whether a key made it. A click made with a key has a
-    // detail of 0, as a key's own event does.
-    function focus(button, e) { button.focus({ preventScroll: true, focusVisible: e.detail === 0 }); }
     // On a phone the view slides away (store.css), over a page that already
     // works again. A swipe back has the browser's own motion, and nothing
     // slides after it.
@@ -617,9 +749,9 @@
   // site.json, which has its pictures for each display class, and draws them
   // again when the layout changes. The first shelf is the platform of the
   // device's own screen on a phone or tablet, iPad in the Mac layout, as on
-  // the Mac App Store, and iPhone otherwise, as on Apple's website. An app
-  // without pictures for that platform, such as a desktop app, starts with
-  // its first platform in SHOT_CLASSES' order, the Mac before Windows and Linux. Under
+  // the Mac App Store, and iPhone otherwise, as on Apple's website. A desktop
+  // app has neither, so its first shelf is the reader's own system's, or else
+  // the first in SHOT_CLASSES' order, the Mac before Windows and Linux. Under
   // it, a row names the platforms. With more than one, it's a button that
   // opens a shelf for each other platform, built only then, so a closed
   // shelf's pictures don't load. The shelves stay open through a change of
@@ -642,7 +774,7 @@
     function draw() {
       // PHONE's query is TOUCH's with a size, so a phone is a touch screen too.
       var phone = PHONE.matches, touch = TOUCH.matches, mac = MAC.matches;
-      var order = platforms(tags, phone ? 'iPhone' : touch || mac ? 'iPad' : 'iPhone');
+      var order = platforms(tags, !phone && (touch || mac) ? ['iPad', 'iPhone', SYSTEM] : ['iPhone', 'iPad', SYSTEM]);
       box.textContent = '';
       if (phone) {
         var title = el('div', 'shelf-title-row');
@@ -705,6 +837,21 @@
     return a;
   }
 
+  // Makes `a` the way up from a page behind an app's page, with the app's name.
+  // When the app's page is the one before this, the link goes back to it, so
+  // it's where it was, as the app's back button leaves it. A browser without
+  // the Navigation API, which says what the page before is, follows the link.
+  function upLink(a, app) {
+    a.textContent = app.name;
+    a.href = appURL(app);
+    a.addEventListener('click', function (e) {
+      var nav = window.navigation, before = nav && nav.entries()[nav.currentEntry.index - 1];
+      if (!before || before.url !== a.href || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      window.history.back();
+    });
+  }
+
   // Draws the frame of Apple's website round the page's <main>: the sidebar,
   // a top bar with a menu under 484 px, the bar over a scrolled page unless the
   // page has nothing to show, and the footer. It shows only what the
@@ -761,8 +908,8 @@
 
   // Draws a page that has nothing to show: the page's own content hidden, one
   // line in its place and, unless the page is the source's own, the capsule
-  // back to it. On a phone the page takes the App Store app's colours
-  // (store.css).
+  // back to it. On a phone the page takes the App Store app's colors
+  // (store.css). Returns the box around the line.
   function message(text, toSource) {
     var main = document.querySelector('main');
     for (var i = 0; i < main.children.length; i++) main.children[i].hidden = true;
@@ -774,16 +921,40 @@
       box.appendChild(a);
     }
     main.appendChild(box);
-    document.documentElement.classList.remove('product', 'home', 'history');
+    document.documentElement.classList.remove('product', 'home', 'subpage');
     document.documentElement.classList.add('missing');
+    return box;
+  }
+
+  // Draws a page in place of one that start() couldn't draw. When its files
+  // didn't load, that's the App Store apps' title and their button, which calls
+  // `retry`. When they did, `retry` is false, and it's Apple's website's line.
+  function unavailable(retry, toSource) {
+    document.title = TEXT.unavailable;
+    if (!retry) return message(TEXT.error, toSource);
+    var button = el('button', 'get-button', TEXT.retry);
+    button.type = 'button';
+    button.addEventListener('click', retry);
+    message(TEXT.cannotConnect).appendChild(button);
+  }
+
+  // The spinner of Apple's website, eight nibs that light up in turn. store.css
+  // shows it once a page has waited a second for its files.
+  function spinner() {
+    var svg = glyph('-106 -106 212 212', Array(8).fill('M56.5-14h33a16.5 14 0 0 1 0 28h-33a16.5 14 0 0 1 0-28z'), 'spinner');
+    Array.from(svg.children).forEach(function (nib, i) {
+      nib.setAttribute('transform', 'rotate(' + i * 45 + ')');
+      nib.style.animationDelay = (i - 8) / 10 + 's';
+    });
+    return svg;
   }
 
   // The label says Copied only once the address is on the clipboard. `status`
   // is a line only screen readers get (.live in store.css), and it says Copied
   // too, because a screen reader doesn't reliably announce a change to the
   // focused button's own label. Every tap uses the same timer, so an earlier
-  // tap's timer can't change the label back to Copy while a later tap's Copied
-  // is showing.
+  // tap's timer can't change the label back to Copy Link while a later tap's
+  // Copied is showing.
   var copyReset;
   function copySourceURL(button, status) {
     function result(copied, why) {
@@ -851,11 +1022,14 @@
   // fourth argument in the same way. A saved copy that draw()
   // throws on is treated the same way, after the elements it added to <main>
   // before it threw are taken out, so the fetched copy's content doesn't land
-  // beside them. When the fetched copy doesn't load, or drawing from it
-  // fails, failed() draws in its place and returns the item. Then, each time
-  // the device comes back online or the person comes back to the page, the
-  // files are fetched again, and once they load, the page reloads and draws
-  // from their saved copies. Until then what failed() drew stays on screen.
+  // beside them. While the page waits for the files, a spinner shows. When the
+  // fetched copy doesn't load, or drawing from it fails, failed() draws in its
+  // place and returns the item. Then, each time the device comes back online or
+  // the person comes back to the page, the files are fetched again, and once they
+  // load, the page reloads and draws from their saved copies. Until then what
+  // failed() drew stays on screen. failed() gets the click handler of a Retry
+  // button, which does the same with the spinner in the page's place, or false
+  // when the files had loaded.
   function start(draw, failed, history) {
     function log(e) { console.error('Could not draw the page from source.json:', e); }
     function fetchAll() { return Promise.all([load(SOURCE_URL), loadExtra(SITE_URL), history && loadExtra(history)]); }
@@ -872,16 +1046,28 @@
       loadExtra(SITE_URL);
       if (history) loadExtra(history);
     } else {
+      var loaded;
+      document.body.appendChild(spinner());
       fetchAll()
-        .then(function (r) { frame(r[0], draw(r[0], false, r[1], r[2]), r[1]); })
+        .then(function (r) {
+          loaded = r[1].apps;
+          frame(r[0], draw(r[0], false, r[1], r[2]), r[1]);
+        })
         .catch(function (e) {
           log(e);
-          frame(null, failed());
-          function again() {
-            if (!document.hidden) fetchAll().then(function () { location.reload(); }, log);
+          function again() { return fetchAll().then(function () { location.reload(); }); }
+          function back() { if (!document.hidden) again().catch(log); }
+          function retry(click) {
+            root.classList.add('drawing');
+            again().catch(function (e) {
+              log(e);
+              root.classList.remove('drawing');
+              focus(click.target, click);
+            });
           }
-          addEventListener('online', again);
-          document.addEventListener('visibilitychange', again);
+          frame(null, failed(!loaded && retry));
+          addEventListener('online', back);
+          document.addEventListener('visibilitychange', back);
         });
     }
   }
@@ -901,24 +1087,26 @@
       // slug with a percent sign, so this one matches none.
       slug = '%';
     }
-    function nothing(title, text) {
-      document.title = title;
-      message(text, true);
-      return null;
-    }
     start(function (src, saved, site, versions) {
       var app = allApps(src, site).filter(function (a) { return slugOf(a) === slug; })[0];
-      if (!app) return saved ? false : nothing(TEXT.notFound, TEXT.pageNotFound);
+      if (!app) {
+        if (saved) return false;
+        // When site.json didn't load, the app may be one of the desktop apps there.
+        if (!site.apps) throw new Error('site.json did not load');
+        document.title = TEXT.notFound;
+        message(TEXT.pageNotFound, true);
+        return null;
+      }
       draw(app, src, site, versions);
       return slug;
-    }, function () { return nothing(TEXT.unavailable, TEXT.error); }, history && versionsURL(slug));
+    }, function (retry) { unavailable(retry, true); return null; }, history && versionsURL(slug));
   }
 
   // These listeners slide one page over another on a phone (store.css). A page
   // reached by following a link on the site slides in over the page before it,
   // as iOS's push does. A page reached any other way, such as by going back,
   // is uncovered as the page before it slides off, as iOS's pop does. The link
-  // from Version History up to the app goes back too, so it's a pop.
+  // up to the app from a page behind it goes back too, so it's a pop.
   //
   // The browser offers a view transition to the page that's left when there's to
   // be a slide. The page skips it, because store.css says what a transition
@@ -996,11 +1184,11 @@
   });
 
   window.Store = {
-    TEXT: TEXT, el: el, noTranslate: noTranslate, slugOf: slugOf, appURL: appURL, historyURL: historyURL, versionsURL: versionsURL,
+    TEXT: TEXT, DATA: DATA, FEATURES: FEATURES, el: el, noTranslate: noTranslate, slugOf: slugOf, appURL: appURL, historyURL: historyURL, versionsURL: versionsURL, privacyURL: privacyURL, accessURL: accessURL,
     newestVersion: newestVersion, allApps: allApps,
-    megabytes: megabytes, megabyteParts: megabyteParts, categoryName: categoryName, release: release,
+    megabytes: megabytes, megabyteParts: megabyteParts, categoryName: categoryName, release: release, shorten: shorten, SYSTEM: SYSTEM, unavailable: unavailable,
     icon: icon, lockup: lockup, downloadLabel: downloadLabel, chevronDown: chevronDown, repoURL: repoURL, repoLink: repoLink,
-    sourceLinks: sourceLinks, headingLink: headingLink,
+    symbol: symbol, symbolItem: symbolItem, list: list, privacyText: privacyText, sourceLinks: sourceLinks, headingLink: headingLink, upLink: upLink,
     copySourceURL: copySourceURL, message: message, media: media, loadExtra: loadExtra, start: start, startApp: startApp, PHONE: PHONE
   };
 })();

@@ -31,35 +31,35 @@
       ],
       "iphone-dynamic-island-large": [
         {
-          "url": "/screenshots/ammy/iphone-dynamic-island-large.webp?v=c722ade0",
+          "url": "/screenshots/ammy/iphone-dynamic-island-large.webp?v=158cdc8a46c6",
           "width": 1320,
           "height": 2868
         }
       ],
       "iphone-dynamic-island-medium": [
         {
-          "url": "/screenshots/ammy/iphone-dynamic-island-medium.webp?v=fb46f49a",
+          "url": "/screenshots/ammy/iphone-dynamic-island-medium.webp?v=cafb629c5eb5",
           "width": 1206,
           "height": 2622
         }
       ],
       "iphone-face-id-large": [
         {
-          "url": "/screenshots/ammy/iphone-face-id-large.webp?v=26769b81",
+          "url": "/screenshots/ammy/iphone-face-id-large.webp?v=3ee84301fe3f",
           "width": 1284,
           "height": 2778
         }
       ],
       "iphone-face-id-medium": [
         {
-          "url": "/screenshots/ammy/iphone-face-id-medium.webp?v=e6dbf23b",
+          "url": "/screenshots/ammy/iphone-face-id-medium.webp?v=a9cb0a0bc11f",
           "width": 1170,
           "height": 2532
         }
       ],
       "iphone-home-button-medium": [
         {
-          "url": "/screenshots/ammy/iphone-home-button-medium.webp?v=49b7f824",
+          "url": "/screenshots/ammy/iphone-home-button-medium.webp?v=1c8ca60f1eab",
           "width": 750,
           "height": 1334
         }
@@ -68,7 +68,7 @@
     "issun": {
       "mac": [
         {
-          "url": "/screenshots/issun/mac.webp?v=ea310b52",
+          "url": "/screenshots/issun/mac.webp?v=aa5346cf581b",
           "width": 1440,
           "height": 900
         }
@@ -82,12 +82,12 @@
       ],
       "linux": [
         {
-          "url": "/screenshots/issun/linux-gnome.webp?v=e5490622ff3a",
+          "url": "/screenshots/issun/linux-gnome.webp?v=d39a9f4897ef",
           "width": 2880,
           "height": 1800
         },
         {
-          "url": "/screenshots/issun/linux-kde.webp?v=274a69117e82",
+          "url": "/screenshots/issun/linux-kde.webp?v=fac1165e4e80",
           "width": 2880,
           "height": 1800
         }
@@ -96,28 +96,28 @@
     "albums": {
       "ipad-10.5": [
         {
-          "url": "/screenshots/albums/ipad-10.5.webp?v=f95f66e67a19",
+          "url": "/screenshots/albums/ipad-10.5.webp?v=918388a5d134",
           "width": 1668,
           "height": 2224
         }
       ],
       "ipad-11": [
         {
-          "url": "/screenshots/albums/ipad-11.webp?v=bb1c8088344a",
+          "url": "/screenshots/albums/ipad-11.webp?v=5de392c430fc",
           "width": 1668,
           "height": 2420
         }
       ],
       "ipad-13": [
         {
-          "url": "/screenshots/albums/ipad-13.webp?v=1e37f27b4e39",
+          "url": "/screenshots/albums/ipad-13.webp?v=62a45c9c3f5b",
           "width": 2064,
           "height": 2752
         }
       ],
       "ipad-9.7": [
         {
-          "url": "/screenshots/albums/ipad-9.7.webp?v=3d35269c66e3",
+          "url": "/screenshots/albums/ipad-9.7.webp?v=f3d168b65c2d",
           "width": 1536,
           "height": 2048
         }
@@ -168,35 +168,35 @@
       ],
       "iphone-dynamic-island-large": [
         {
-          "url": "/screenshots/nuzzle/iphone-dynamic-island-large.webp?v=8b644b3ade9d",
+          "url": "/screenshots/nuzzle/iphone-dynamic-island-large.webp?v=a0a376f85410",
           "width": 1320,
           "height": 2868
         }
       ],
       "iphone-dynamic-island-medium": [
         {
-          "url": "/screenshots/nuzzle/iphone-dynamic-island-medium.webp?v=cec2955811ff",
+          "url": "/screenshots/nuzzle/iphone-dynamic-island-medium.webp?v=3af11f92f2de",
           "width": 1206,
           "height": 2622
         }
       ],
       "iphone-face-id-large": [
         {
-          "url": "/screenshots/nuzzle/iphone-face-id-large.webp?v=8059a6364315",
+          "url": "/screenshots/nuzzle/iphone-face-id-large.webp?v=8d35aa720b50",
           "width": 1284,
           "height": 2778
         }
       ],
       "iphone-face-id-medium": [
         {
-          "url": "/screenshots/nuzzle/iphone-face-id-medium.webp?v=683c7c06c2aa",
+          "url": "/screenshots/nuzzle/iphone-face-id-medium.webp?v=499cca7d175c",
           "width": 1170,
           "height": 2532
         }
       ],
       "iphone-home-button-medium": [
         {
-          "url": "/screenshots/nuzzle/iphone-home-button-medium.webp?v=1fb058a2d985",
+          "url": "/screenshots/nuzzle/iphone-home-button-medium.webp?v=2ba7f0687a36",
           "width": 750,
           "height": 1334
         }
@@ -222,29 +222,28 @@
       "category": "social networking",
       "versions": [
         {
-          "version": "2026.12.23-dev",
-          "date": "2026-12-24T04:02:34+00:00",
-          "localizedDescription": "Issun runs on Linux, as a GNOME app on GNOME and a KDE app on KDE Plasma\n\nIssun for Linux is a Flatpak for x86_64 and ARM64 PCs. On GNOME, its window is laid out as GNOME Settings lays out its pages, and on KDE Plasma as KDE's own apps lay out theirs. Both windows show what's playing, the endpoint, the key and its QR code, and a message for each thing that's wrong while it's wrong.\n\nIssun keeps running after its window closes. GNOME lists it under Background Apps in the system menu, with what's playing or the time of the source's last push, as Issun for Windows' tray icon shows them, and quits it from there. On KDE Plasma, Quit is in the window's main menu, and a tray icon you can turn on shows while something's wrong.\n\nOn Linux, Tailscale lets Issun turn on Funnel only after you run `sudo tailscale set --operator=$USER` once in a terminal, and Issun shows that command when it's needed.\n\nIf Funnel is off and your tailnet hasn't allowed it yet, Issun's message says the same on Windows, the Mac and Linux. Tailscale gives you a link to allow Funnel when you turn it on, and the message ends with the command that does that.\n\nOn the Mac, Public now playing has a second line in Settings, \"Anyone who has the address can then see what you're listening to.\", as on Windows and Linux.\n\nOn Windows, a screen reader now reads out a message at the top of the window when its words change, such as Tailscale's after you select Check again. Before, it read a message only as it appeared.\n\nIf you open Issun on Windows while it's still quitting, it starts again once it has quit. Before, nothing opened.\n\nIf you make Issun's window on Windows narrower and then wider, the box under Log gets wider with it. It used to keep the narrow width.\n\nStarted with `--theme dark` while Windows was in light mode, Issun's windows were dark under a light title bar with black buttons. `--theme light` on a dark Windows did the opposite. Each window's title bar now takes the window's own theme and follows it when it changes, as Microsoft's guidance for title bars asks. Without `--theme`, the title bar is as it was.\n\nWhen a window took 600 ms or longer to finish opening, its taskbar button could keep Windows' default picture in place of Issun's icon. The taskbar had stopped waiting for the window to answer with its icon, and WinUI's window class has none to use instead. Each window's icons now go on its class too. In Windows Sandbox, the build before this change had the default picture in all 6 starts held up for 600 ms or more, and the build with it had Issun's icon in all 10 of its starts.\n\nWhen the source stops and Issun doesn't get its last message, uptime.log now says \"stopped on the phone\" for the gap. It used to say that the phone had ended the source.",
+          "version": "2026.12.30.1-dev",
+          "date": "2026-12-30T11:34:41+00:00",
+          "localizedDescription": "Linux: what's playing looks like your desktop's own media player\n\nOn GNOME, the song looks the way GNOME shows it in the menu under the clock, with the title in bold and the artist under it.\n\nOn KDE Plasma, it looks the way Plasma's Media Player shows it. The cover is large, with the title, the artist and the album beside it. A dark, blurred copy of the cover is behind them.\n\nThe line around a cover is one pixel of your screen wide at every display scale, and the cover shows through it. A cover that isn't square still shows whole.\n\nCovers are sharper on GNOME, because Issun now shrinks them to your screen's own pixels.\n\nOn every platform, Issun now gives your computer's name to a source that has your key, such as Ammy. It's the name in your computer's own settings, and Issun doesn't show it anywhere. On Linux, Issun's Flatpak has a new permission for that, org.freedesktop.hostname1, so the update may ask you to accept it.\n\nNothing else changed on Windows or the Mac.",
           "downloads": [
             {
               "platform": "Mac",
-              "downloadURL": "https://github.com/kaydenpmd/Issun/releases/download/v2026.12.23-dev-245412c/Issun-2026.12.23-dev-245412c-mac.zip",
-              "size": 13422121,
-              "sha256": "048cfb598562a8768e8324af19d3c7cbbe87b1ced7c1d494338dbf3fc9a2d591",
+              "downloadURL": "https://github.com/kaydenpmd/Issun/releases/download/v2026.12.30.1-dev-4ca5981/Issun-2026.12.30.1-dev-4ca5981-mac.zip",
+              "size": 13549130,
+              "sha256": "411c48026fc26f881e2e0866f1dd9ca8af91bc73c2e27b2fc13d16b6bfbbbe82",
               "requires": "macOS 15.0"
             },
             {
               "platform": "Windows",
-              "downloadURL": "https://github.com/kaydenpmd/Issun/releases/download/v2026.12.23-dev-245412c/Issun-2026.12.23-dev-245412c.exe",
-              "size": 110824519,
-              "sha256": "c7e704a3feecf6f4abea39a20f62c72a8ff97820d269cf119403fd0121ba9c59",
+              "downloadURL": "https://github.com/kaydenpmd/Issun/releases/download/v2026.12.30.1-dev-4ca5981/Issun-2026.12.30.1-dev-4ca5981.exe",
+              "size": 110851795,
+              "sha256": "6e1d6ee23f8c299b7a76bbf5228f735770679100bc5f1cc0f3b878e23aaf649c",
               "requires": "Windows 10 version 2004"
             },
             {
               "platform": "Linux",
-              "downloadURL": "https://github.com/kaydenpmd/Issun/releases/download/v2026.12.23-dev-245412c/Issun-2026.12.23-dev-245412c-x86_64.flatpak",
-              "size": 13106944,
-              "sha256": "ba22e29083a7c317a8bf342363ee4f42f60e62e46997c0ecb9bc6bf5761eedf3"
+              "downloadURL": "https://github.com/kaydenpmd/Issun/releases/download/v2026.12.30.1-dev-4ca5981/Issun.flatpakref",
+              "sha256": "28798645e1f84d03f12812fcb2958a2dff414706bf0ad5e1571e2d9b6294a29e"
             }
           ]
         }
@@ -255,5 +254,114 @@
     "ammy": "https://appdrop.app/d/xvii77w8g5",
     "albums": "https://appdrop.app/d/af6vdipv85",
     "nuzzle": "https://appdrop.app/d/k45x2fc777"
+  },
+  "privacy": {
+    "ammy": {
+      "data": {
+        "identifiers": [
+          "Random Number for Your Copy of Ammy"
+        ],
+        "usage": [
+          "App Activity"
+        ],
+        "diagnostics": [
+          "Errors",
+          "Versions of Ammy and iOS",
+          "Device Model",
+          "Offset From UTC"
+        ]
+      },
+      "removed": "names, songs, addresses, links, and file locations"
+    },
+    "albums": {
+      "data": {
+        "identifiers": [
+          "Random Number for Your Copy of Albums"
+        ],
+        "usage": [
+          "App Activity"
+        ],
+        "diagnostics": [
+          "Errors",
+          "Versions of Albums and iOS",
+          "Device Model",
+          "Offset From UTC"
+        ]
+      },
+      "removed": "names, albums, addresses, links, and file locations"
+    },
+    "nuzzle": {
+      "data": {
+        "usage": [
+          "App Activity"
+        ],
+        "diagnostics": [
+          "Errors",
+          "Toy Model",
+          "Versions of Nuzzle and iOS",
+          "Device Model",
+          "Offset From UTC"
+        ]
+      },
+      "removed": "what your toy was doing, your toy’s Bluetooth name, and the time of day"
+    },
+    "issun": {
+      "data": {
+        "identifiers": [
+          "Random Number for Your Copy of Issun"
+        ],
+        "usage": [
+          "App Activity"
+        ],
+        "diagnostics": [
+          "Errors",
+          "Versions of Issun and of Windows or macOS",
+          "Offset From UTC"
+        ]
+      },
+      "removed": "names, songs, addresses, links, and file locations",
+      "note": "If you choose to share its log, Issun sends the data below to its developer, {developer}. For more information, see {more}.",
+      "intro": "When you set up Issun on a Windows PC or a Mac, you choose whether to share app activity and errors with its developer, {developer}. Issun doesn’t share them without your permission. Issun for Linux never shares them. For more information, see {more}.",
+      "change": "To change your choice on a Windows PC, go to About in Issun’s window, then turn Diagnostic data on or off. On a Mac, click Issun in the menu bar, choose Settings, click General, then turn Share App Analytics on or off.",
+      "readme": [
+        "Log Sharing on GitHub",
+        "log-sharing"
+      ]
+    }
+  },
+  "accessibility": {
+    "ammy": {
+      "iPhone, iPad": [
+        "voiceover",
+        "larger-text",
+        "dark",
+        "shapes",
+        "contrast",
+        "motion"
+      ]
+    },
+    "albums": {
+      "iPhone, iPad": [
+        "voiceover",
+        "larger-text",
+        "dark",
+        "shapes",
+        "contrast",
+        "motion"
+      ]
+    },
+    "nuzzle": {
+      "iPhone": [
+        "voiceover",
+        "larger-text",
+        "dark",
+        "shapes",
+        "contrast",
+        "motion"
+      ],
+      "Windows": false,
+      "Android": false
+    },
+    "issun": false
   }
 }

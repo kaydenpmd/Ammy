@@ -1,6 +1,46 @@
 {
   "versions": [
     {
+      "version": "2026.12.30-dev",
+      "date": "2026-12-30T11:58:57+00:00",
+      "localizedDescription": "Ammy tells your endpoint which device it's on\n\nEach time Ammy sends an update, your device's name is in it too. iOS gives Ammy only \"iPhone\" or \"iPad\" as the name, not the one you chose in Settings. Nothing in Ammy looks different."
+    },
+    {
+      "version": "2026.12.29-dev",
+      "date": "2026-12-30T00:12:12+00:00",
+      "localizedDescription": "Start sending from Shortcuts, without opening Ammy\n\n- The Shortcuts app has a new action from Ammy, Start Sending. It starts sending in the background, and Ammy doesn't come to the front.\n- It's made for an automation that runs when Music opens or when your headphones connect, so you don't have to open Ammy first.\n- It uses the URL and key from the last time you tapped Start. If Ammy needs something from you first, such as access to Apple Music, the action says so.\n- After you tap Stop, the action still starts sending when it runs. To stay stopped, turn off the automation."
+    },
+    {
+      "version": "2026.12.27-dev",
+      "date": "2026-12-27T06:38:40+00:00",
+      "localizedDescription": "A failed connection shows on the screen, with Try Again\n\n- When Ammy opens and can't connect, the reason is at the top of the screen with Try Again. It was an alert each time before.\n- Status says Connecting or Reconnecting beside the spinner.\n- A URL that can't be used gets a line under it that says why, until you change it.\n- The Connection Failed alert has Try Again and Cancel. When your iPhone has no internet or cellular data is off for Ammy, it has Open Settings and Cancel.\n- The gray X empties URL or Key while you type in it. Next on the keyboard goes from URL to Key. A URL you typed and didn't start is still there after iOS closes Ammy.\n- Scan QR Code says so when Ammy can't use a code or the camera can't start.\n- Touch and hold an entry in History, the version or the reason at the top to copy it.\n- At the five largest text sizes, Restart is above Stop and shows its whole word, and All and Failures are rows with a check mark.\n- Ammy opens without a white flash in light mode.\n- With notification previews hidden, iOS shows Connection problem or Updates stopped in place of Notification.\n- iOS's question about your local network has Ammy's own explanation."
+    },
+    {
+      "version": "2026.12.26.1-dev",
+      "date": "2026-12-26T20:00:29+00:00",
+      "localizedDescription": "Easier to read at the largest text sizes and with Increase Contrast\n\n- With one of iOS's five accessibility text sizes, the buttons on the App Analytics page come after the text. Until now they covered it.\n- With Increase Contrast on, the artist's name and the times in History stand out more from their background. In dark mode the words on the blue button are black, as on iOS's own blue buttons."
+    },
+    {
+      "version": "2026.12.26-dev",
+      "date": "2026-12-26T09:58:56+00:00",
+      "localizedDescription": "You choose whether Ammy shares App Analytics\n\nThe first time you open this version, a page lets you choose whether to share app activity and errors with Kayden, Ammy's developer, who uses them to find and fix problems. Ammy sends nothing unless you choose Share with Kayden. To change your answer later, open Ammy's page in the Settings app.\n\nAmmy takes out names, songs, addresses, links, and file locations before it sends anything. What it sends also has the versions of Ammy and iOS, the model of your iPhone or iPad, the offset from UTC, and a random number that stands for your copy of Ammy."
+    },
+    {
+      "version": "2026.12.25.2-dev",
+      "date": "2026-12-26T05:49:45+00:00",
+      "localizedDescription": "The blur no longer covers the text you're typing\n\nWith the keyboard up, the field you're editing now stops 16 points higher, above the blur over Start and Stop. In 2026.12.25.1-dev the lower half of the URL or key was blurred while you typed it."
+    },
+    {
+      "version": "2026.12.25.1-dev",
+      "date": "2026-12-26T05:20:30+00:00",
+      "localizedDescription": "Rows blur above Start and Stop too\n\nRows now go soft about 25 points above the buttons, as text does above Continue in Apple's own apps. In 2026.12.25-dev the blur didn't start until the buttons."
+    },
+    {
+      "version": "2026.12.25-dev",
+      "date": "2026-12-26T02:33:25+00:00",
+      "localizedDescription": "Rows blur as they pass behind Start and Stop\n\nThe rows go soft and fade behind the buttons at the foot of the screen, as text does behind Continue in Apple's own apps."
+    },
+    {
       "version": "2026.12.23-dev",
       "date": "2026-12-24T03:47:00+00:00",
       "localizedDescription": "VoiceOver reads Stop and Restart where they're drawn, and the log says when Ammy's signing expires\n\nWith Stop and Restart both showing, VoiceOver drew its focus for Stop around both buttons. Now each button's focus is the half of the bar it fills, on the iPhone and the iPad, and the buttons look and move as before.\n\nAmmy writes the date its signing expires to its log when it opens and each time it comes back to the front, and sends the date to the endpoint with its pushes. The log then says when iOS stops opening Ammy."

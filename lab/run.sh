@@ -1,5 +1,5 @@
 #!/bin/bash
-# Photographs and records pages in the simulator, from the versions lab/serve.py serves.   run.sh UDID colors|site|column|flicks|back
+# Photographs and records pages in the simulator, from the versions lab/serve.py serves.   run.sh UDID colors|site|column|flicks|back|glass
 set -u
 UDID="$1"; PART="$2"; OUT="$PWD/out"; LOG="$OUT/serve.log"
 mkdir -p "$OUT"
@@ -48,6 +48,24 @@ elif [ "$PART" = flicks ]; then
   xcrun simctl ui "$UDID" appearance light; sleep 1
   record auto-light 8872 "marks&auto=live" 60; record slides-light 8872 "go=2&from=420"
   grep '"spring"\|"error"\|"leave"' "$LOG"
+elif [ "$PART" = glass ]; then
+  # Three pictures of each pull, while the test holds it.
+  shooter() {
+    local NAME I; while sleep 0.1; do
+      [ -s "$OUT/shoot" ] || continue
+      read -r NAME < "$OUT/shoot"; rm -f "$OUT/shoot"; sleep 3
+      for I in 1 2 3; do xcrun simctl io "$UDID" screenshot "$OUT/$NAME-$I.png" > /dev/null 2>&1; sleep 0.5; done
+    done
+  }
+  shooter & SHOOTER=$!
+  xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/glass.mp4" >> "$OUT/record.txt" 2>&1 &
+  RECORDER=$!
+  ui_test ios native testGlass
+  xcrun simctl openurl "$UDID" http://127.0.0.1:8872/ammy; sleep 10
+  ui_test old "http://127.0.0.1:8871/ammy?gallery=stay" testGlass
+  ui_test new "http://127.0.0.1:8872/ammy?gallery=stay" testGlass
+  kill -INT "$RECORDER"; wait "$RECORDER"; kill "$SHOOTER"
+  grep '"error"' "$LOG"
 elif [ "$PART" = back ]; then
   # The first page of a fresh simulator takes its time, and Safari may show its own sheets over it.
   xcrun simctl openurl "$UDID" http://127.0.0.1:8872/ammy; sleep 12; xcrun simctl io "$UDID" screenshot "$OUT/first.png"

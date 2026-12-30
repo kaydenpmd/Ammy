@@ -6,11 +6,11 @@
 <title></title>
 <link rel="icon" href="/source-icon.jpg">
 <link rel="apple-touch-icon" href="/source-icon.jpg">
-<link rel="stylesheet" href="/store.css?v=2026-12-25-13">
+<link rel="stylesheet" href="/store.css?v=2026-12-30">
 <!-- These two lines block rendering until the page is drawn, as on the
      source's page, where index.html says why. -->
 <link rel="expect" href="#drawn" blocking="render">
-<script src="/store.js?v=2026-12-25-13"></script>
+<script src="/store.js?v=2026-12-30"></script>
 <!--
   One app's page. It's served at /<slug> (_redirects), the slug being the
   last part of the app's bundle ID; /app?id=<slug> works too. The app is an
@@ -47,8 +47,8 @@
              and right after it the app's AppDrop link where it has one, as
              the owner asked on Dec 17, 2026. Then AltStore and SideStore, in
              alphabetical order, as on the source page. A desktop app has
-             none of these, and in their place a blue capsule for each
-             download, which the script adds before the .ipa's. -->
+             none of these, and in their place a capsule for each download,
+             which the script adds before the .ipa's. -->
         <div class="button-row" id="buttons" hidden>
           <a class="hero-button blue" id="ipa" href="#" hidden></a>
           <a class="hero-button" id="appdrop" href="#" hidden></a>
@@ -84,6 +84,11 @@
       <a class="see-all" id="history" href="#"></a>
     </div>
   </section>
+
+  <!-- App Privacy and Accessibility, which the script draws from site.json: a
+       paragraph over cards, as the App Store has them. -->
+  <section class="shelf shelf-cards" id="privacyShelf" aria-labelledby="privacyTitle" hidden></section>
+  <section class="shelf shelf-cards" id="accessShelf" aria-labelledby="accessTitle" hidden></section>
 
   <section class="shelf shelf-info" id="infoShelf" aria-labelledby="infoTitle" hidden>
     <div class="shelf-title-row"><h2 class="shelf-title" id="infoTitle"></h2></div>
@@ -159,6 +164,35 @@
     $('cells').appendChild(item);
   }
 
+  // A card: its icon, its title, a line of text and what it lists, which are
+  // names of `kinds` (Store.DATA or Store.FEATURES). It can lack the last two.
+  function card(symbol, title, text, kinds, names) {
+    var item = S.el('li', 'card');
+    item.append(S.symbol(symbol), S.el('h3', null, title));
+    if (text) item.appendChild(S.el('p', null, text));
+    if (names) item.appendChild(S.list(null, names.map(function (name) { return S.symbolItem(kinds[name][0], [S.el('span', null, kinds[name][1])]); })));
+    return item;
+  }
+
+  // Fills a shelf with a paragraph, cards or both. With `href`, the heading
+  // opens that page, and so does the link at the row's end, which only the Mac
+  // layout shows.
+  function cardShelf(id, title, href, note, cards) {
+    var row = S.el('div', 'shelf-title-row'), heading = S.el('h2', href ? null : 'shelf-title', href ? null : title);
+    heading.id = id + 'Title';
+    row.appendChild(heading);
+    if (href) {
+      var details = S.el('a', 'see-all', T.seeDetails);
+      details.href = href;
+      heading.appendChild(S.headingLink(title, href));
+      row.appendChild(details);
+    }
+    $(id + 'Shelf').appendChild(row);
+    if (note) $(id + 'Shelf').appendChild(note);
+    if (cards) $(id + 'Shelf').appendChild(S.list('cards', cards));
+    $(id + 'Shelf').hidden = false;
+  }
+
   // Draws the page from the app's entry in source.json or site.json, with the
   // screenshots from site.json (Store.startApp, in store.js).
   S.startApp(function (app, src, site) {
@@ -173,13 +207,16 @@
       $('hero').style.setProperty('--background-image', 'url("' + app.iconURL.replace(/"/g, '%22') + '")');
     }
     var v = S.newestVersion(app);
-    // A desktop app's version lists its downloads, one for each platform, in
-    // the order its capsules show them.
+    // A desktop app's version lists its downloads, one for each platform. The
+    // one for the reader's own system comes first everywhere on the page, and its
+    // capsule alone is blue. Without one, as on a phone, every capsule is blue.
     var downloads = Array.isArray(v.downloads) ? v.downloads : null;
     if (downloads) {
+      var own = downloads.find(function (d) { return d.platform === S.SYSTEM; });
+      if (own) downloads = [own].concat(downloads.filter(function (d) { return d !== own; }));
       downloads.forEach(function (d) {
         if (!d.downloadURL) return;
-        var a = S.el('a', 'hero-button blue');
+        var a = S.el('a', !own || d === own ? 'hero-button blue' : 'hero-button');
         a.href = d.downloadURL;
         a.appendChild(S.downloadLabel(d.platform));
         $('buttons').insertBefore(a, $('ipa'));
@@ -228,15 +265,44 @@
       $('history').textContent = T.versionHistory;
       $('history').href = S.historyURL(app);
       $('newShelf').appendChild(S.release(v, T.version(v.version)));
+      S.shorten($('newShelf').querySelector('.notes'));
       // Version History finds its versions saved, so it slides in drawn.
       S.loadExtra(S.versionsURL(S.slugOf(app)));
       $('newShelf').hidden = false;
     }
 
+    // What the app sends its developer: the kinds of data, or false for none.
+    var privacy = (site.privacy || {})[S.slugOf(app)];
+    if (privacy) {
+      cardShelf('privacy', T.privacy, S.privacyURL(app), S.privacyText(app, privacy.note || T.privacyNote(app.name), 'note', privacy.readme),
+        [card('unlink-outline', T.unlinked, T.unlinkedNote, S.DATA, Object.keys(privacy.data))]);
+    } else if (privacy === false) {
+      cardShelf('privacy', T.privacy, '', null, [card('checkmark-circle-outline', T.notCollected, T.notCollectedNote(app.name))]);
+    }
+
+    // The accessibility features the app was tested with, by platform, with
+    // false for a platform that wasn't tested. The App Store shows those of the
+    // device it's on. This shows every platform's, on a card of its own when
+    // there's more than one. An app that wasn't tested at all has false, and a
+    // line alone, as the App Store has for an app that lists no features.
+    var access = (site.accessibility || {})[S.slugOf(app)];
+    if (access) {
+      var places = Object.keys(access);
+      cardShelf('access', T.accessibility, S.accessURL(app), S.el('p', 'note', T.accessNote(app.name)), places.map(function (place) {
+        return card('accessibility-outline', places.length > 1 ? place : T.supported, access[place] ? '' : T.untested, S.FEATURES, access[place]);
+      }));
+    } else if (access === false) {
+      cardShelf('access', T.accessibility, '', S.el('p', 'note', T.untestedNote(app.name)));
+    }
+
     var sizes, compatibility, hashes;
     if (downloads) {
       sizes = eachPlatform(downloads, function (d) { return S.megabytes(d.size); });
-      compatibility = eachPlatform(downloads, function (d) { return d.requires && T.requires(d.requires); }, true);
+      compatibility = eachPlatform(downloads, function (d) {
+        // The entry of a Flatpak doesn't say that it needs Flatpak.
+        var needs = d.requires || /\.flatpak(ref)?$/.test(d.downloadURL) && 'Flatpak';
+        return needs && T.requires(needs);
+      }, true);
       hashes = eachPlatform(downloads, function (d) { return d.sha256; });
     } else {
       sizes = S.megabytes(v.size);

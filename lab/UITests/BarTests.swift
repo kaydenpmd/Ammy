@@ -135,6 +135,44 @@ final class BarTests: XCTestCase {
         log("done")
     }
 
+    /// Pulls a round glass button down, to the left and slantwise, and then presses it, each held for seven seconds while the script outside photographs the screen. LAB_PAGE is "native" for iOS's own buttons in the lab's app, or the address of a page that opens a picture by itself.
+    @MainActor
+    func testGlass() {
+        guard page != "native" else {
+            for kind in ["uikit", "style", "effect", "bar"] {
+                let app = XCUIApplication()
+                app.launchEnvironment["LAB_GLASS"] = kind
+                app.launch()
+                let button = app.buttons["glass"].firstMatch
+                if button.waitForExistence(timeout: 30) { pull(app, button.frame, kind) } else { capture("\(kind)-missing") }
+                app.terminate()
+            }
+            return log("done")
+        }
+        XCUIDevice.shared.system.open(URL(string: page)!)
+        let close = safari.webViews.firstMatch.buttons["Close"].firstMatch
+        for _ in 0..<4 where !close.waitForExistence(timeout: 20) { answerQuestions() }
+        guard close.exists else { return capture("missing") }
+        // The glass comes once its library has loaded.
+        Thread.sleep(forTimeInterval: 3)
+        pull(safari, close.frame, "x")
+        log("done")
+    }
+
+    @MainActor
+    private func pull(_ app: XCUIApplication, _ box: CGRect, _ name: String) {
+        log("\(name) at \(box)")
+        capture("\(name)-rest")
+        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: box.midX, dy: box.midY))
+        // The press comes last, because letting go on the page's button closes the picture.
+        for (way, dx, dy) in [("down", 0, 420), ("left", -300, 0), ("slant", -160, 120), ("press", 0, 0)] as [(String, CGFloat, CGFloat)] {
+            log("pull \(name) \(way)")
+            try? "\(version)-\(name)-\(way)\n".write(toFile: (outDir as NSString).appendingPathComponent("shoot"), atomically: true, encoding: .utf8)
+            start.press(forDuration: 0.3, thenDragTo: start.withOffset(CGVector(dx: dx, dy: dy)), withVelocity: 600, thenHoldForDuration: 7)
+            Thread.sleep(forTimeInterval: 2)
+        }
+    }
+
     @MainActor
     func testTouch() {
         open()

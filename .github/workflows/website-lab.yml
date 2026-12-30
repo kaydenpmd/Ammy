@@ -83,14 +83,14 @@ jobs:
           }
           grep -E "BUILD" out/build.log | tail -3
 
-      - name: Go back to a scrolled page
-        timeout-minutes: 15
-        run: bash lab/run.sh "$UDID" back
+      - name: Pull the glass buttons
+        timeout-minutes: 20
+        run: bash lab/run.sh "$UDID" glass
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: flicks-se
+          name: glass
           path: out
           compression-level: 0
           retention-days: 3

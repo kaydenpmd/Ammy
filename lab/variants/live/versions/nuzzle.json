@@ -1,6 +1,36 @@
 {
   "versions": [
     {
+      "version": "2026.12.29-dev",
+      "date": "2026-12-30T02:21:43+00:00",
+      "localizedDescription": "You choose whether Nuzzle shares App Analytics\n\nThe first time you open this version, a page lets you choose whether to share app activity and errors with Kayden, Nuzzle's developer, who uses them to find and fix problems. Nuzzle sends nothing unless you choose Share with Kayden. To change your answer later, open Nuzzle's page in the Settings app.\n\nNuzzle never shares what your toy was doing, your toy's Bluetooth name, or the time of day. What it sends says when it connected and disconnected, counted from when you opened Nuzzle, with your toy's model and what went wrong. It also has the date, the versions of Nuzzle and iOS, the model of your iPhone, and the offset from UTC.\n\nThe version is at the end of Nuzzle's main screen now. Touch and hold it to copy it."
+    },
+    {
+      "version": "2026.12.27-dev",
+      "date": "2026-12-27T06:38:51+00:00",
+      "localizedDescription": "iPhone: no white flash when Nuzzle opens in light mode\n\niOS shows a plain screen while an app opens. For Nuzzle it was white in light mode, and it has the light gray of Nuzzle's own background now."
+    },
+    {
+      "version": "2026.12.26.1-dev",
+      "date": "2026-12-26T19:16:20+00:00",
+      "localizedDescription": "iPhone: easier to read at the largest text sizes and with Increase Contrast\n\n- With one of iOS's five accessibility text sizes, Steady, Pulse, Wave and Climb are rows with a check mark, and their names grow with the rest of the text. Until now they were in a control whose words are small at every text size.\n- With Increase Contrast on, the battery and the sliders' values stand out more from their background."
+    },
+    {
+      "version": "2026.12.26-dev",
+      "date": "2026-12-26T06:42:26+00:00",
+      "localizedDescription": "Stop and Turn Off are side by side\n\nTurn Off was a row at the end of the list. It's beside Stop at the bottom of the screen now, with its word in red. Stop is a plain glass button instead of a red one."
+    },
+    {
+      "version": "2026.12.25.1-dev",
+      "date": "2026-12-26T05:19:39+00:00",
+      "localizedDescription": "The list and the log blur above Stop too\n\nRows and log entries now go soft about 25 points above Stop, as text does above Continue in Apple's own apps. In 2026.12.25-dev the blur started closer to the button."
+    },
+    {
+      "version": "2026.12.25-dev",
+      "date": "2026-12-26T02:50:57+00:00",
+      "localizedDescription": "The list and the log blur as they pass behind Stop\n\nRows and log entries go soft and fade behind Stop, as text does behind Continue in Apple's own apps."
+    },
+    {
       "version": "2026.12.23-dev",
       "date": "2026-12-24T03:45:05+00:00",
       "localizedDescription": "Nuzzle has its title, and Stop sits where iOS puts its wide buttons\n\nThe title is large at the top of the list and moves into the bar above it as the list scrolls, as titles do in Apple's own apps.\n\nStop is 38 points from each side and from the bottom of the screen, where iOS puts its own wide buttons, and its word is Medium. It's a glass button now, as Ammy's buttons are, and the strip behind it is gone.\n\nWith Linked Motors on, the vibration motors have one slider, Vibration. Turning the switch off gives each motor its own slider again, at that motor's level.\n\nA slider's thumb follows the finger between steps, and the value shown and sent to the toy is the nearest step. When the finger lifts, the thumb slides to that step.\n\nThe Log row has an arrow and opens the log on a page of its own, in place of a sheet, as Ammy's History row does. Stop stays at the foot of the page. From iOS 18, a log shorter than the page starts at the top of it. The times on the page end at the second, as they do in Nuzzle for Windows, and nuzzle.log in the Files app keeps the milliseconds. With nothing in it, the log says \"No Entries\" under a clock, as Ammy's empty History says \"No History\".\n\nWhile Nuzzle looks for a toy, or connects to the one it found, the status shows a spinner at the end of its row, as Ammy's does while it waits. When Bluetooth isn't allowed, the line under the status gives the reason iOS gave when it asked: the app uses Bluetooth to find your toy and send it the levels you set.\n\nNuzzle also writes the date its signing expires to its log when it opens and each time it comes back to the front. The log then says when iOS stops opening Nuzzle."
