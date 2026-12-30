@@ -45,7 +45,7 @@ class Receiver(http.server.BaseHTTPRequestHandler):
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
         try:
             push = json.loads(body)
-            fields = {key: push[key] for key in ("title", "artist", "explicit", "playing", "seq", "app_version") if key in push}
+            fields = {key: push[key] for key in ("title", "artist", "explicit", "playing", "seq", "app_version", "device_name") if key in push}
             note(f"POST {self.path} {len(body)} bytes, {sorted(push)}, {fields}")
         except ValueError:
             note(f"POST {self.path} {len(body)} bytes, not JSON")
