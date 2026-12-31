@@ -1864,3 +1864,7 @@ Apple prefers an icon made of layers. iOS 26 and later draw each layer as Liquid
 **The picture for Kayden's Source stays flat.** The same script draws it, and it's the same as the site's `ammy-icon.png`, pixel for pixel, so that file didn't change.
 
 **Builds on the owner's PC have no icon now,** because xtool can't compile a layered one. Releases come from GitHub's Macs, whose Xcode does.
+
+## Dec 31, 2026: the site's pictures of 2026.12.31-dev
+
+Since 2:40 AM, the nine pictures on apps.kaydenpmd.net are of 2026.12.31-dev (874594d, run 52919377716), without the app's name at the top. Three of the nine jobs failed first. GitHub's connection timed out in two, and in the third iOS 27.2 took longer than the test's 30 seconds to ask about notifications. Each passed when it ran again.
