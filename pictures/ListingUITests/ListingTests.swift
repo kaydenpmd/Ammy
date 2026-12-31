@@ -145,9 +145,9 @@ final class ListingTests: XCTestCase {
         _ = app.wait(for: .runningForeground, timeout: 20)
         log("launched with \(app.launchArguments)")
 
-        // VoiceOver reads the status row as one element, "Status, Connected", and the song card as "Now Playing, <title>, <artist>".
+        // VoiceOver reads the status row as one element, "Status, Connected", and the song card as "<title>, <artist>".
         let connected = waitFor(app, NSPredicate(format: "label ENDSWITH %@", ", Connected"), "the status", timeout: 30)
-        let playing = waitFor(app, NSPredicate(format: "label BEGINSWITH 'Now Playing' AND label CONTAINS %@", title), "the song card", timeout: 30)
+        let playing = waitFor(app, NSPredicate(format: "label CONTAINS %@", title), "the song card", timeout: 30)
         guard connected, playing else {
             capture(app, "unfinished")
             XCTFail("Ammy didn't show \(title) sending to \(endpoint)")

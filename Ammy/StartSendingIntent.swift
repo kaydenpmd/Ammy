@@ -92,7 +92,7 @@ struct StartSendingIntent: AudioPlaybackIntent {
 /// Ammy's, so they name Ammy only where a sentence needs it (HIG, Siri).
 enum StartSendingError: String, Error, CustomLocalizedStringResourceConvertible {
     case noEndpoint = "no endpoint is saved"
-    case unsavedChange = "the URL or key changed after the last Start"
+    case unsavedChange = "the address or key changed after the last Start"
     case noAccess = "Ammy has no access to Media & Apple Music"
     case noSilence = "the silence doesn't play"
     case notStarted = "the session didn't start"
@@ -100,9 +100,9 @@ enum StartSendingError: String, Error, CustomLocalizedStringResourceConvertible 
     var localizedStringResource: LocalizedStringResource {
         switch self {
         case .noEndpoint:
-            "There’s no endpoint to send to. Open Ammy, enter a URL, and tap Start."
+            "There’s no endpoint to send to. Open Ammy, enter an address, and tap Start."
         case .unsavedChange:
-            "The URL or key changed after you last tapped Start. Open Ammy and tap Start."
+            "The address or key changed after you last tapped Start. Open Ammy and tap Start."
         case .noAccess:
             "Ammy needs access to Media & Apple Music to see what’s playing. Open Ammy to allow it."
         case .noSilence:

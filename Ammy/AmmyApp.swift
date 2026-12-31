@@ -40,7 +40,7 @@ struct AmmyApp: App {
         LogFile.write("[app] started")
         SigningExpiry.log()
         DeviceDiagnostics.start()
-        // The system's own gray X in the URL and Key fields while they are
+        // The system's own gray X in the Address and Key fields while they are
         // edited. SwiftUI has no way to ask for it (iOS 27.1), and its fields
         // are UIKit's.
         UITextField.appearance().clearButtonMode = .whileEditing
@@ -498,15 +498,6 @@ private struct NowPlayingRow: View {
             measureInsets()
         }
         .accessibilityElement(children: .combine)
-        // VoiceOver starts the card with "Now Playing", the words of the
-        // header it had until 2 Nov 2026, now as the start of the card's own
-        // label rather than a heading. Asked whether VoiceOver should read
-        // them again, the owner picked "Leave it", then wrote "no i mean have
-        // it read it" (4 Nov 2026). Nothing on screen changes.
-        .accessibilityLabel { label in
-            Text("Now Playing")
-            label
-        }
         // No listRowInsets here. Build 134 asked for zero on the vertical edges
         // and added 20 pt of padding, and the owner's SE on iOS 27.2 showed
         // 35 pt above and below the artwork: the list's own 15 plus the 20, so
@@ -843,7 +834,7 @@ struct ContentView: View {
     /// their text without telling them.
     @State private var schemeToConfirm: String?
 
-    /// What the URL field has, so that an address typed or scanned and not
+    /// What the Address field has, so that an address typed or scanned and not
     /// started yet is still there after iOS has ended Ammy in the background.
     /// The key isn't kept, because it belongs in the Keychain.
     @SceneStorage("typedEndpoint") private var typedEndpoint: String?
@@ -940,6 +931,16 @@ struct ContentView: View {
     /// starts.
     private static let keyboardTopGap: CGFloat = 32
 
+    /// How far over the bar the list ends its scroll to the field being edited.
+    /// iOS 26's blur is taller and starts about 65 pt above the buttons,
+    /// faintly (an SE with iOS 26.5). This room is the list's own, not a part
+    /// of `barRoom`, because iOS 26 gives the list no tap from below the
+    /// page's safe area. In there, it left Key without taps on an iPhone 17
+    /// Pro.
+    private var blurRoom: CGFloat {
+        if #available(iOS 27.0, *) { 0 } else { keyboardUp ? 28 : 0 }
+    }
+
     /// The buttons' widest in a regular-width window, as on an iPad, where the
     /// gaps above would make them 744 pt: iOS's own wide Continue, 326 pt on
     /// the iPad. Measured, since the system exposes no value for it, from
@@ -998,7 +999,7 @@ struct ContentView: View {
             "Access prompt = \(controller.monitor.authorized ? "not shown" : "shown", privacy: .public)",
             "Connection Failed row = \(controller.failedStart?.summary ?? "not shown", privacy: .public)",
             "Connection Failed alert = \(controller.pendingFailure?.summary ?? "not shown", privacy: .public)",
-            "Line under URL = \(controller.addressProblem?.summary ?? "not shown", privacy: .public)",
+            "Line under Address = \(controller.addressProblem?.summary ?? "not shown", privacy: .public)",
             "Use HTTPS? = \(https)",
             "Fields = \(controller.configChanged ? "edited since the last Start" : "as the last Start saved them", privacy: .public)",
         ]
@@ -1007,12 +1008,14 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             page
+                .safeAreaPadding(.bottom, blurRoom)
                 // Rows blur and fade as they pass behind the buttons, as text
                 // does behind the wide button of iOS's own welcome pages. iOS
                 // 27's automatic style doesn't blur them. In the blur lab (run
                 // 51877122053, iOS 27.2) it drew a strip behind these buttons,
                 // with a line along its top.
                 .scrollEdgeEffectStyle(.soft, for: .bottom)
+                .modifier(UntitledPageTop())
                 // The page's own copy of the bar, for its slides to History
                 // and back: it goes with the page and under History, as the
                 // bar did when it was the Form's. Fading the stack's bar
@@ -1073,7 +1076,9 @@ struct ContentView: View {
         // ahead of the finger, 52 pt in one frame on iOS 26.5 and about 34 over
         // three on 27.0. On the stack, the edge effect is the same pixel for
         // pixel and UIKit updates the Form directly (CLAUDE.md, the large
-        // title's jump).
+        // title's jump). The page has had no title since Dec 30, 2026, so
+        // nothing here can jump now. The bar stays on the stack, as in
+        // Nuzzle.
         .safeAreaBar(edge: .bottom) {
             if !barOnPage {
                 bar
@@ -1089,7 +1094,7 @@ struct ContentView: View {
         // one reads the keyboard's whole height (260 pt on an SE, 328 on a
         // 17e), and from build 77 to build 172 the bar's padding, edgeGap
         // minus it, took the bar 66 pt down behind the keyboard. Start, or
-        // Stop and Restart, vanished while the URL or Key was being edited.
+        // Stop and Restart, vanished while the Address or Key was being edited.
         // So this one only says whether the keyboard is up; the background
         // below ignores the keyboard and gives the home indicator's inset
         // alone. CLAUDE.md, "The bar went behind the keyboard", has the
@@ -1214,31 +1219,36 @@ struct ContentView: View {
         }
     }
 
-    /// The form, which scrolls to the line under the URL field when that
-    /// comes up. With the keyboard up, it comes up behind the buttons.
+    /// The form, which scrolls to the line under the Address field when that
+    /// comes up. With the keyboard up, it comes up behind the buttons. It also
+    /// scrolls to the field being edited when the buttons get taller, as they
+    /// do at the accessibility text sizes once Restart is over Stop. iOS
+    /// scrolls to the field only when the keyboard comes up.
     private var page: some View {
         ScrollViewReader { list in
             form
                 .onChange(of: controller.addressProblem) { _, problem in
                     if problem != nil { withAnimation { list.scrollTo(Self.addressLine) } }
                 }
+                .onChange(of: barHeight) { old, new in
+                    guard new > old, isEdited, keyboardUp, let editedField else { return }
+                    LogFile.write("[bar] the buttons grew to \(new) pt, so the list scrolls to the field being edited")
+                    // After the page has its new room.
+                    Task { withAnimation { list.scrollTo(editedField) } }
+                }
         }
     }
 
     private static let addressLine = "address line"
 
-    /// What you set up once, under the large title.
+    /// What you set up once.
     ///
-    /// No section headers, since Nov 2, 2026, as on Settings' own top level: a
-    /// large title over groups that space alone separates, the first of them
-    /// a picture card. Settings keeps its small gray headers for the pages
-    /// beneath it, under an inline title or a header card, and the apps that
-    /// do put headers under a large title, such as Files, Notes and Health,
-    /// almost always use a bolder, larger kind. The rows here name
-    /// themselves: the cover and song, the Status, URL and Key labels, and
-    /// the Version row. No footer either, since Dec 16, 2026, when the owner
-    /// had the one under URL and Key taken out. CLAUDE.md, "No section
-    /// headers", has the survey.
+    /// No title over the page, and one over each of the first two sections,
+    /// since Dec 30, 2026, as the owner asked: "remove the title. add section
+    /// titles "now playing" and "endpoint."" Apple's Toolbars page says not to
+    /// title a window with the app's name, and that the title area can stay
+    /// empty. History and Version name themselves. No footer, since Dec 16,
+    /// 2026, when the owner had the one under Address and Key taken out.
     private var form: some View {
         Form {
             if !controller.monitor.authorized {
@@ -1257,7 +1267,7 @@ struct ContentView: View {
                 }
             }
 
-            Section {
+            Section("Now Playing") {
                 NowPlayingRow(monitor: controller.monitor)
             }
 
@@ -1277,12 +1287,12 @@ struct ContentView: View {
             //
             // Both rows get the same treatment even though "Optional" would
             // fit on one line. Matching rows read as one thing, and the key
-            // is as long as the URL in practice.
+            // is as long as the address in practice.
             //
             // The visible label is hidden from VoiceOver and applied to the
             // field instead, so it is announced once as a labeled control
             // rather than twice as loose text.
-            Section {
+            Section("Endpoint") {
                 // The connection's state leads the address it's about, since
                 // Dec 17, 2026, as the owner asked: "move 'endpoint' card to
                 // the top of the second section and rename it to 'status'".
@@ -1306,7 +1316,7 @@ struct ContentView: View {
                 // VoiceOver reads the row in one piece.
                 .accessibilityElement(children: .combine)
                 VStack(alignment: .leading, spacing: .rowLineGap) {
-                    Text("URL")
+                    Text("Address")
                         .accessibilityHidden(true)
                     TextField("Required", text: $controller.endpoint)
                         .textInputAutocapitalization(.never)
@@ -1319,8 +1329,9 @@ struct ContentView: View {
                             editedField = .key
                             LogFile.write("[screen] Next pressed on the keyboard")
                         }
-                        .accessibilityLabel("URL")
+                        .accessibilityLabel("Address")
                 }
+                .id(Field.url)
                 // Until the address changes, and as Albums says that a link
                 // can't be used.
                 if let problem = controller.addressProblem {
@@ -1339,6 +1350,7 @@ struct ContentView: View {
                         .onSubmit { LogFile.write("[screen] Done pressed on the keyboard") }
                         .accessibilityLabel("Key")
                 }
+                .id(Field.key)
                 // A row that acts, in the tint color, like Passwords' "Scan
                 // QR Code" for a verification code. Fills in both fields from
                 // a receiver's code (CodeScanner.swift); hidden on a device
@@ -1371,7 +1383,6 @@ struct ContentView: View {
                     .copyMenu(Bundle.main.displayVersion, for: "the version")
             }
         }
-        .navigationTitle("Ammy")
         .sheet(isPresented: $scanning, onDismiss: { LogFile.write("[screen] Scanner closed") }) {
             CodeScannerSheet { code in
                 // Only what the code contains; a missing half keeps its field.
@@ -1414,7 +1425,7 @@ struct ContentView: View {
             }
         } message: { resolved in
             // HTTPS and HTTP are capitalised as prose; the scheme inside
-            // the URL stays lowercase, because that is part of the address
+            // the address stays lowercase, because that is part of the address
             // rather than a word in a sentence.
             Text("iOS blocks plain HTTP, so Ammy will send to \(resolved).")
         }
@@ -1626,7 +1637,7 @@ struct ContentView: View {
     /// not meet a modal it cannot answer, and by the time autostart matters the
     /// stored address has already been resolved by an interactive start.
     ///
-    /// It sends only what the last Start saved. The URL and Key fields hold
+    /// It sends only what the last Start saved. The Address and Key fields hold
     /// whatever is typed so far, and a trip through Control Center or another
     /// app while someone typed used to start a session with half an address.
     /// With the Use HTTPS? alert up, it started one before the alert was

@@ -54,7 +54,7 @@ final class PresenceController: ObservableObject {
     /// a button and is waiting for the answer.
     private var startedByItself = false
 
-    /// Why the typed address can't be used, or nil. The line under the URL
+    /// Why the typed address can't be used, or nil. The line under the Address
     /// field says it until the address changes.
     @Published private(set) var addressProblem: FailureNotice?
 
@@ -155,7 +155,7 @@ final class PresenceController: ObservableObject {
     }
 
     /// The typed address can't be used, so there is nothing to try. The line
-    /// under the URL field says why.
+    /// under the Address field says why.
     private func reject(_ reason: FailureNotice) {
         events.record(.failed, summary: reason.summary)
         addressProblem = reason
@@ -338,7 +338,7 @@ final class PresenceController: ObservableObject {
     /// session ending later without being asked to.
     ///
     /// Every failure below leaves something on screen that explains itself:
-    /// the line under the URL field, or the access prompt at the top.
+    /// the line under the Address field, or the access prompt at the top.
     func start(byItself: Bool = false) async {
         // Someone waits for the answer from here on, also when Ammy was
         // already starting by itself.
@@ -371,7 +371,7 @@ final class PresenceController: ObservableObject {
         if trimmed.lowercased().hasPrefix("http://") {
             reject(FailureNotice(
                 summary: "HTTPS Required",
-                explanation: "Ammy only sends over HTTPS, because iOS blocks plain HTTP. Change the start of the URL to https://.",
+                explanation: "Ammy only sends over HTTPS, because iOS blocks plain HTTP. Change the start of the address to https://.",
                 remedy: .changeField))
             return
         }
@@ -381,7 +381,7 @@ final class PresenceController: ObservableObject {
         else {
             reject(FailureNotice(
                 summary: "Invalid Address",
-                explanation: "That URL can’t be used. Check that it’s a complete web address.",
+                explanation: "That address can’t be used. Check that it’s complete.",
                 remedy: .changeField))
             return
         }

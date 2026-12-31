@@ -19,7 +19,7 @@ struct FailureNotice: Equatable {
         case tryAgain
         /// Cellular data for Ammy, a switch on its page in the Settings app.
         case openSettings
-        /// A different URL or Key.
+        /// A different Address or Key.
         case changeField
     }
 }
@@ -162,12 +162,12 @@ enum PushOutcome {
         case .refused(status: 401, fromRelay: _), .refused(status: 403, fromRelay: _):
             return "The receiver refused Ammy’s key, or wanted one and didn’t get it. Check that the Key here matches the one set on the receiver."
         case .refused(status: 404, fromRelay: true):
-            return "The receiver is running, but not at that path. Check the end of the URL."
+            return "The receiver is running, but not at that path. Check the end of the address."
         // Tailscale Funnel's own 404 when nothing is served behind the name,
         // or a receiver that doesn't identify itself saying the path is wrong.
         // The words fit both, since Ammy can't tell them apart.
         case .refused(status: 404, fromRelay: false):
-            return "The address answered, but nothing there took the update. Check the URL, including the end of it, and that the receiver is running."
+            return "The address answered, but nothing there took the update. Check the address, including the end of it, and that the receiver is running."
         case .refused(status: let status, fromRelay: true) where (500..<600).contains(status):
             return "The receiver had a problem of its own (error \(status)). Its log should say what."
         case .refused(status: let status, fromRelay: false) where (500..<600).contains(status):
@@ -188,7 +188,7 @@ enum PushOutcome {
         // Also the final error after twenty minutes of retrying an address that
         // was working, where a typo can't be the reason.
         case .unreachable(.cannotFindHost), .unreachable(.dnsLookupFailed):
-            return "Ammy couldn’t look up that address. If it has never worked, check the URL for typos. If it was working, either the address is no longer published or this network can’t look it up."
+            return "Ammy couldn’t look up that address. If it has never worked, check it for typos. If it was working, either the address is no longer published or this network can’t look it up."
         case .unreachable(.cannotConnectToHost):
             return "The device at that address refused the connection. The receiver may not be running."
         case .unreachable(.networkConnectionLost):
@@ -204,7 +204,7 @@ enum PushOutcome {
              .unreachable(.serverCertificateHasBadDate),
              .unreachable(.serverCertificateNotYetValid),
              .unreachable(.serverCertificateHasUnknownRoot):
-            return "The address’s security certificate isn’t valid, so Ammy won’t send to it. Check the URL, and that this device’s date and time are right."
+            return "The address’s security certificate isn’t valid, so Ammy won’t send to it. Check the address, and that this device’s date and time are right."
         // PresenceRelay.push() returns this when the body won't encode, which
         // is Ammy's fault and not the network's.
         case .unreachable(.cannotDecodeRawData):

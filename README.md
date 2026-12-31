@@ -8,7 +8,7 @@ Ammy needs iOS 26 or later. To install it with AltStore or SideStore, open [Ammy
 
 ## Shortcuts
 
-The Shortcuts app has an action from Ammy, **Start Sending**. It starts sending in the background, without opening Ammy, to the URL and with the key from the last time you tapped Start. Use it in an automation that runs when Music opens or when your headphones connect.
+The Shortcuts app has an action from Ammy, **Start Sending**. It starts sending in the background, without opening Ammy, to the address and with the key from the last time you tapped Start. Use it in an automation that runs when Music opens or when your headphones connect.
 
 ## App Analytics
 

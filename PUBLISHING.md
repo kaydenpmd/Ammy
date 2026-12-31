@@ -26,7 +26,7 @@ The publish job pushes to kaydenpmd/apps with a deploy key there, "Ammy CI: publ
 
 ### 2. Fill in `source.config.json`
 
-Its `app` block is Ammy's listing. The subtitle is the block's `"subtitle"`, the owner's words of Nov 25, 2026. The description is one plain sentence on what Ammy does, with no list of features, as the owner asked on Dec 7, 2026 (CLAUDE.md, "What Ammy is, in anything a user reads"). The app's `iconURL` is `https://apps.kaydenpmd.net/ammy-icon.png?v=3`. kaydenpmd/apps' `public/ammy-icon.png` is a copy of the app icon's `AppIcon.png`, which `scripts/make_icon.py` draws. Copy it again whenever the icon is redrawn, and bump the `?v=`, because SideStore can keep showing a cached icon for as long as its address stays the same. It did after the icon changed on Oct 28, 2026.
+Its `app` block is Ammy's listing. The subtitle is the block's `"subtitle"`, the owner's words of Nov 25, 2026. The description is one plain sentence on what Ammy does, with no list of features, as the owner asked on Dec 7, 2026 (CLAUDE.md, "What Ammy is, in anything a user reads"). The app's `iconURL` is `https://apps.kaydenpmd.net/ammy-icon.png?v=3`. kaydenpmd/apps' `public/ammy-icon.png` is the light icon as a flat picture, which `scripts/make_icon.py` draws. Draw it again whenever the icon's drawing changes, and bump the `?v=`, because SideStore can keep showing a cached icon for as long as its address stays the same. It did after the icon changed on Oct 28, 2026.
 
 `screenshots` is an empty list. AltStore shows screenshots on the app's page. iPad ones can be taken from the simulator build that `build-ipa.yml` makes, without an iPad.
 
