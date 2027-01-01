@@ -652,16 +652,19 @@
   var glassFile;
   function glass() {
     if (MAC.matches || SOLID.matches || !('transferControlToOffscreen' in HTMLCanvasElement.prototype)) return;
-    return glassFile = glassFile || import('/liquid-glass.js?v=cdeffd8');
+    return glassFile = glassFile || import('/liquid-glass.js?v=ba3c57d');
   }
 
   // Draws a round button as glass that answers a finger as iOS's does. A press
   // grows and lightens it, a drag stretches it toward the finger, and it
   // springs back when it's let go. The motion is the library's press machine,
   // whose numbers are those of ktiays's UiUi (FlexInteraction). This feeds it
-  // as the library's own button does, and moves the button's drawing with the
-  // glass. The glass may reach 69 px past the button, the room the library
-  // keeps for the farthest pull. `until` ends the listeners on the window.
+  // as the library's own button does. The library pulls a circle into a
+  // capsule, and iOS pulls it into an oval (measured in the iOS 26.5 and 27.2
+  // simulators). So the library draws a circle as wide as the longer side
+  // here, and the whole button is pressed flat along the other. The glass may
+  // reach 69 px past the button, the room the library keeps for the farthest
+  // pull. `until` ends the listeners on the window.
   function flex(library, scene, button, until) {
     var surface = scene.addSurface(button, { radius: 'capsule', overhang: 69 }), drawing = button.querySelector('.cross'), size = button.offsetWidth, finger, moving;
     var machine = library.createPressMachine({ reducedMotion: function () { return scene.reducedMotion; } });

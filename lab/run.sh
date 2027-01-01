@@ -1,5 +1,5 @@
 #!/bin/bash
-# Photographs and records pages in the simulator, from the versions lab/serve.py serves.   run.sh UDID colors|site|column|flicks|back|glass
+# Photographs and records pages in the simulator, from the versions lab/serve.py serves.   run.sh UDID colors|site|column|flicks|back|glass|first
 set -u
 UDID="$1"; PART="$2"; OUT="$PWD/out"; LOG="$OUT/serve.log"
 mkdir -p "$OUT"
@@ -66,6 +66,19 @@ elif [ "$PART" = glass ]; then
   ui_test new "http://127.0.0.1:8872/ammy?gallery=stay" testGlass
   kill -INT "$RECORDER"; wait "$RECORDER"; kill "$SHOOTER"
   grep '"error"' "$LOG"
+elif [ "$PART" = first ]; then
+  # The X's first glass, which a resting button keeps. Each load is a new page, so the library's canvas starts at 1 by 1 pixel again.
+  xcrun simctl openurl "$UDID" http://127.0.0.1:8872/ammy; sleep 12; xcrun simctl io "$UDID" screenshot "$OUT/first.png"
+  for I in 1 2 3 4 5; do for V in old:8871 new:8872; do
+    N="${V%:*}-$I"; P="${V#*:}"
+    before=$(grep -c " $P .*\"what\":\"open\"" "$LOG" || true)
+    xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/$N.mp4" >> "$OUT/record.txt" 2>&1 &
+    RECORDER=$!; sleep 1; xcrun simctl openurl "$UDID" "http://127.0.0.1:$P/ammy?gallery=stay&n=$I"
+    for _ in $(seq 80); do [ "$(grep -c " $P .*\"what\":\"open\"" "$LOG" || true)" -gt "$before" ] && break; sleep 0.25; done
+    sleep 1; xcrun simctl io "$UDID" screenshot "$OUT/$N-1s.png"; sleep 3; xcrun simctl io "$UDID" screenshot "$OUT/$N-4s.png"
+    kill -INT "$RECORDER"; wait "$RECORDER"
+  done; done
+  grep '"error"\|"open"' "$LOG"
 elif [ "$PART" = back ]; then
   # The first page of a fresh simulator takes its time, and Safari may show its own sheets over it.
   xcrun simctl openurl "$UDID" http://127.0.0.1:8872/ammy; sleep 12; xcrun simctl io "$UDID" screenshot "$OUT/first.png"

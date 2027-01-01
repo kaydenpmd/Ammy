@@ -1,6 +1,11 @@
 {
   "versions": [
     {
+      "version": "2026.12.31-dev",
+      "date": "2026-12-31T06:54:15+00:00",
+      "localizedDescription": "After Stop, a slider's thumb always goes back to 0\n\nAfter Stop, a slider's thumb could stay at the old level although the toy had stopped. Dragging that thumb sent the old level to the toy at once. The thumb now goes to 0 when the toy stops, turns off or disconnects.\n\nNuzzle's main screen no longer has the app's name as its title.\n\nOn iOS 26, the text on the App Analytics page is blurred where it passes behind the clock.\n\nThe icon is made of layers now. In the Clear and Tinted looks its ripples are white, where they were gray. On iOS 27 it's clear glass there too, as Apple's own icons are, where it was milky before. In Default and Dark, the ripples have a light edge and a small shadow."
+    },
+    {
       "version": "2026.12.29-dev",
       "date": "2026-12-30T02:21:43+00:00",
       "localizedDescription": "You choose whether Nuzzle shares App Analytics\n\nThe first time you open this version, a page lets you choose whether to share app activity and errors with Kayden, Nuzzle's developer, who uses them to find and fix problems. Nuzzle sends nothing unless you choose Share with Kayden. To change your answer later, open Nuzzle's page in the Settings app.\n\nNuzzle never shares what your toy was doing, your toy's Bluetooth name, or the time of day. What it sends says when it connected and disconnected, counted from when you opened Nuzzle, with your toy's model and what went wrong. It also has the date, the versions of Nuzzle and iOS, the model of your iPhone, and the offset from UTC.\n\nThe version is at the end of Nuzzle's main screen now. Touch and hold it to copy it."

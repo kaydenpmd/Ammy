@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "2026.12.31-dev",
+      "date": "2026-12-31T06:54:18+00:00",
+      "localizedDescription": "An icon made of layers, and no app name at the top\n\nAlbums' icon is made of layers now. On iOS 27 it's clear glass in the Clear and Tinted looks, as Apple's own icons are, where it was milky before. In Default and Dark, the four tiles have a light edge and a small shadow.\n\nThe library no longer has the app's name as its title, so the covers start higher. Select still has a title, which counts the albums you choose.\n\nOn iOS 26, the text on the App Analytics page is blurred where it passes behind the clock."
+    },
+    {
+      "version": "2026.12.30-dev",
+      "date": "2026-12-30T20:33:03+00:00",
+      "localizedDescription": "Albums turns sideways, and works with an iPad's pointer, keyboard and drags\n\nOn an iPhone, turn Albums on its side to see more albums in a row.\n\nOn an iPad:\n\n- Albums lift as the pointer goes over them.\n- With a keyboard, press Tab to go to your albums, the arrow keys to move between them, and Return to open one.\n- Drag an album into another app to share its link. If you're selecting albums, all the ones you chose go along.\n- Drag an album or song from Apple Music into Albums to add it."
+    },
+    {
       "version": "2026.12.29-dev",
       "date": "2026-12-30T02:18:01+00:00",
       "localizedDescription": "You choose whether Albums shares App Analytics\n\nThe first time you open this version, a page lets you choose whether to share app activity and errors with Kayden, Albums' developer, who uses them to find and fix problems. Albums sends nothing unless you choose Share with Kayden. To change your answer later, open Albums' page in the Settings app.\n\nAlbums takes out names, albums, addresses, links, and file locations before it sends anything. What it sends also has the versions of Albums and iOS, the model of your iPhone or iPad, the offset from UTC, and a random number that stands for your copy of Albums."

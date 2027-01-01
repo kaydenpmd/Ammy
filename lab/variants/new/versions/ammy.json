@@ -1,6 +1,11 @@
 {
   "versions": [
     {
+      "version": "2026.12.31-dev",
+      "date": "2026-12-31T06:53:25+00:00",
+      "localizedDescription": "An icon made of layers, and no app name at the top\n\nAmmy's icon is made of layers now. On iOS 27 it's clear glass in the Clear and Tinted looks, as Apple's own icons are, where it was milky before. In Default and Dark, the cover and the waves have a light edge and a small shadow.\n\nThe main screen no longer has the app's name as its title. The song is under \"Now Playing\", and the status, address and key are under \"Endpoint\". The Address field was called URL before.\n\nOn iOS 26, the address is no longer blurred while you type it. At the largest text sizes, the Restart button no longer covers it.\n\nOn iOS 26, the text on the App Analytics page is blurred where it passes behind the clock."
+    },
+    {
       "version": "2026.12.30-dev",
       "date": "2026-12-30T11:58:57+00:00",
       "localizedDescription": "Ammy tells your endpoint which device it's on\n\nEach time Ammy sends an update, your device's name is in it too. iOS gives Ammy only \"iPhone\" or \"iPad\" as the name, not the one you chose in Settings. Nothing in Ammy looks different."

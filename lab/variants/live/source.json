@@ -8,12 +8,12 @@
       "iconURL": "https://apps.kaydenpmd.net/ammy-icon.png?v=3",
       "versions": [
         {
-          "version": "2026.12.30-dev",
-          "date": "2026-12-30T11:58:57+00:00",
-          "localizedDescription": "Ammy tells your endpoint which device it's on\n\nEach time Ammy sends an update, your device's name is in it too. iOS gives Ammy only \"iPhone\" or \"iPad\" as the name, not the one you chose in Settings. Nothing in Ammy looks different.",
-          "downloadURL": "https://github.com/kaydenpmd/Ammy/releases/download/v2026.12.30-dev-d12813b/Ammy-2026.12.30-dev-d12813b.ipa",
-          "size": 607369,
-          "sha256": "d3933a03254390eda93c4cf0377ddb17590a6e90a8c731c7477ed5618b5428bd",
+          "version": "2026.12.31-dev",
+          "date": "2026-12-31T06:53:25+00:00",
+          "localizedDescription": "An icon made of layers, and no app name at the top\n\nAmmy's icon is made of layers now. On iOS 27 it's clear glass in the Clear and Tinted looks, as Apple's own icons are, where it was milky before. In Default and Dark, the cover and the waves have a light edge and a small shadow.\n\nThe main screen no longer has the app's name as its title. The song is under \"Now Playing\", and the status, address and key are under \"Endpoint\". The Address field was called URL before.\n\nOn iOS 26, the address is no longer blurred while you type it. At the largest text sizes, the Restart button no longer covers it.\n\nOn iOS 26, the text on the App Analytics page is blurred where it passes behind the clock.",
+          "downloadURL": "https://github.com/kaydenpmd/Ammy/releases/download/v2026.12.31-dev-874594d/Ammy-2026.12.31-dev-874594d.ipa",
+          "size": 5195800,
+          "sha256": "9dba75ddb33dbf902d4c88f1be5b5c8ad6989f6d49e5af8d9b7e6604859899a0",
           "minOSVersion": "26.0"
         }
       ],
@@ -37,12 +37,12 @@
       "iconURL": "https://apps.kaydenpmd.net/albums-icon.png?v=2",
       "versions": [
         {
-          "version": "2026.12.29-dev",
-          "date": "2026-12-30T02:18:01+00:00",
-          "localizedDescription": "You choose whether Albums shares App Analytics\n\nThe first time you open this version, a page lets you choose whether to share app activity and errors with Kayden, Albums' developer, who uses them to find and fix problems. Albums sends nothing unless you choose Share with Kayden. To change your answer later, open Albums' page in the Settings app.\n\nAlbums takes out names, albums, addresses, links, and file locations before it sends anything. What it sends also has the versions of Albums and iOS, the model of your iPhone or iPad, the offset from UTC, and a random number that stands for your copy of Albums.",
-          "downloadURL": "https://github.com/kaydenpmd/Albums/releases/download/v2026.12.29-dev-afd9484/Albums-2026.12.29-dev-afd9484.ipa",
-          "size": 731998,
-          "sha256": "81904f02cc3101fef43380af1c30feac08b341acaad4f52a371b7cc0e8af2174",
+          "version": "2026.12.31-dev",
+          "date": "2026-12-31T06:54:18+00:00",
+          "localizedDescription": "An icon made of layers, and no app name at the top\n\nAlbums' icon is made of layers now. On iOS 27 it's clear glass in the Clear and Tinted looks, as Apple's own icons are, where it was milky before. In Default and Dark, the four tiles have a light edge and a small shadow.\n\nThe library no longer has the app's name as its title, so the covers start higher. Select still has a title, which counts the albums you choose.\n\nOn iOS 26, the text on the App Analytics page is blurred where it passes behind the clock.",
+          "downloadURL": "https://github.com/kaydenpmd/Albums/releases/download/v2026.12.31-dev-379e34c/Albums-2026.12.31-dev-379e34c.ipa",
+          "size": 5112878,
+          "sha256": "df2cb355ec8ef0628a2ef28370b0f50fe4028eadcb053ca2b01d020839b31cee",
           "minOSVersion": "26.0"
         }
       ],
@@ -64,12 +64,12 @@
       "iconURL": "https://apps.kaydenpmd.net/nuzzle-icon.png?v=1",
       "versions": [
         {
-          "version": "2026.12.29-dev",
-          "date": "2026-12-30T02:21:43+00:00",
-          "localizedDescription": "You choose whether Nuzzle shares App Analytics\n\nThe first time you open this version, a page lets you choose whether to share app activity and errors with Kayden, Nuzzle's developer, who uses them to find and fix problems. Nuzzle sends nothing unless you choose Share with Kayden. To change your answer later, open Nuzzle's page in the Settings app.\n\nNuzzle never shares what your toy was doing, your toy's Bluetooth name, or the time of day. What it sends says when it connected and disconnected, counted from when you opened Nuzzle, with your toy's model and what went wrong. It also has the date, the versions of Nuzzle and iOS, the model of your iPhone, and the offset from UTC.\n\nThe version is at the end of Nuzzle's main screen now. Touch and hold it to copy it.",
-          "downloadURL": "https://github.com/kaydenpmd/Nuzzle/releases/download/ios-v2026.12.29-dev-82944a8/Nuzzle-2026.12.29-dev-82944a8.ipa",
-          "size": 473122,
-          "sha256": "da27a31b85fb8eb304d2fe30e68ded4df62c665791faa9946ad8a63d86f28f47",
+          "version": "2026.12.31-dev",
+          "date": "2026-12-31T06:54:15+00:00",
+          "localizedDescription": "After Stop, a slider's thumb always goes back to 0\n\nAfter Stop, a slider's thumb could stay at the old level although the toy had stopped. Dragging that thumb sent the old level to the toy at once. The thumb now goes to 0 when the toy stops, turns off or disconnects.\n\nNuzzle's main screen no longer has the app's name as its title.\n\nOn iOS 26, the text on the App Analytics page is blurred where it passes behind the clock.\n\nThe icon is made of layers now. In the Clear and Tinted looks its ripples are white, where they were gray. On iOS 27 it's clear glass there too, as Apple's own icons are, where it was milky before. In Default and Dark, the ripples have a light edge and a small shadow.",
+          "downloadURL": "https://github.com/kaydenpmd/Nuzzle/releases/download/ios-v2026.12.31-dev-62bdbd9/Nuzzle-2026.12.31-dev-62bdbd9.ipa",
+          "size": 5128441,
+          "sha256": "c1f52162e171658c77b3cf421d6af528cf8ee28f4cdc39e742e0b49ec34d7a43",
           "minOSVersion": "17.0"
         }
       ],

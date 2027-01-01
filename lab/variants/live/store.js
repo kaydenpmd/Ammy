@@ -659,16 +659,19 @@
   // grows and lightens it, a drag stretches it toward the finger, and it
   // springs back when it's let go. The motion is the library's press machine,
   // whose numbers are those of ktiays's UiUi (FlexInteraction). This feeds it
-  // as the library's own button does, and moves the button's drawing with the
-  // glass. The glass may reach 69 px past the button, the room the library
-  // keeps for the farthest pull. `until` ends the listeners on the window.
+  // as the library's own button does. The library pulls a circle into a
+  // capsule, and iOS pulls it into an oval (measured in the iOS 26.5 and 27.2
+  // simulators). So the library draws a circle as wide as the longer side
+  // here, and the whole button is pressed flat along the other. The glass may
+  // reach 69 px past the button, the room the library keeps for the farthest
+  // pull. `until` ends the listeners on the window.
   function flex(library, scene, button, until) {
     var surface = scene.addSurface(button, { radius: 'capsule', overhang: 69 }), drawing = button.querySelector('.cross'), size = button.offsetWidth, finger, moving;
     var machine = library.createPressMachine({ reducedMotion: function () { return scene.reducedMotion; } });
     machine.size(size, size);
     function tell(what, e) {
-      var box = button.getBoundingClientRect();
-      machine[what]({ x: e.clientX - box.left, y: e.clientY - box.top });
+      var home = button.offsetParent.getBoundingClientRect();
+      machine[what]({ x: e.clientX - home.left - button.offsetLeft, y: e.clientY - home.top - button.offsetTop });
       moving = true;
       scene.requestFrame();
     }
@@ -679,11 +682,12 @@
     addEventListener('pointercancel', end, until);
     scene.animate(function (now, dt) {
       if (!moving) return;
-      var frame = machine.advance(dt), body = frame.body, rest = !frame.moving && !machine.pressed;
-      surface.setShapes(rest ? [] : library.pressShapes(frame, surface.radii), 'press');
-      drawing.style.transform = rest ? '' : 'translate(' + (body.x + (body.width - size) / 2) + 'px,' + (body.y + (body.height - size) / 2) + 'px) scale(' + body.width / size + ',' + body.height / size + ')';
+      var frame = machine.advance(dt), body = frame.body, rest = !frame.moving && !machine.pressed, long = Math.max(body.width, body.height), edge = (size - long) / 2;
+      surface.setShapes(rest ? [] : library.pressShapes({ body: { x: edge, y: edge, width: long, height: long }, scale: long / size, light: frame.light }, surface.radii), 'press');
+      drawing.style.transform = rest ? '' : 'scale(' + long / size + ')';
+      button.style.transform = rest ? '' : 'translate(' + (body.x + (body.width - size) / 2) + 'px,' + (body.y + (body.height - size) / 2) + 'px) scale(' + body.width / long + ',' + body.height / long + ')';
       return moving = frame.moving;
-    }, { movesLayout: false });
+    });
   }
 
   // Opens a row of pictures as large as the window takes, at the one at `at`,
