@@ -85,7 +85,7 @@ jobs:
 
       - name: Pull the glass buttons
         timeout-minutes: 20
-        run: bash lab/run.sh "$UDID" first
+        run: bash lab/run.sh "$UDID" tap
 
       - uses: actions/upload-artifact@v7
         if: always()

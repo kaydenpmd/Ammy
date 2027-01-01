@@ -159,6 +159,27 @@ final class BarTests: XCTestCase {
         log("done")
     }
 
+    /// Opens an app's page, scrolls to its pictures and taps the first one with a finger, and takes the X as it rests.
+    @MainActor
+    func testTap() {
+        open()
+        Thread.sleep(forTimeInterval: 2)
+        let size = safari.frame.size
+        drag("up the page", size.width / 2, size.height * 0.75, by: -260)
+        let web = safari.webViews.firstMatch
+        let shots = (web.buttons.allElementsBoundByIndex + web.links.allElementsBoundByIndex + web.images.allElementsBoundByIndex).filter { $0.frame.height > 200 && $0.frame.width > 100 && $0.frame.minX >= 0 }
+        log("pictures \(shots.prefix(4).map { "\($0.label) \($0.frame)" })")
+        guard let shot = shots.first else { return capture("no-picture") }
+        let y = min(max(shot.frame.midY, 120), size.height - 140)
+        point(min(shot.frame.midX, size.width - 40), y).tap()
+        let close = web.buttons["Close"].firstMatch
+        guard close.waitForExistence(timeout: 15) else { return capture("not-open") }
+        Thread.sleep(forTimeInterval: 4)
+        log("close at \(close.frame)")
+        capture("tapped")
+        log("done")
+    }
+
     @MainActor
     private func pull(_ app: XCUIApplication, _ box: CGRect, _ name: String) {
         log("\(name) at \(box)")

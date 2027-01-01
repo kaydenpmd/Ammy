@@ -79,6 +79,11 @@ elif [ "$PART" = first ]; then
     kill -INT "$RECORDER"; wait "$RECORDER"
   done; done
   grep '"error"\|"open"' "$LOG"
+elif [ "$PART" = tap ]; then
+  # The X as a finger's tap on a picture brings it.
+  xcrun simctl openurl "$UDID" http://127.0.0.1:8872/ammy; sleep 12; xcrun simctl io "$UDID" screenshot "$OUT/first.png"
+  for V in old-1:8871 new-1:8872 old-2:8871 new-2:8872; do ui_test "${V%:*}" "http://127.0.0.1:${V#*:}/ammy?n=${V%:*}" testTap; done
+  grep '"error"' "$LOG"
 elif [ "$PART" = back ]; then
   # The first page of a fresh simulator takes its time, and Safari may show its own sheets over it.
   xcrun simctl openurl "$UDID" http://127.0.0.1:8872/ammy; sleep 12; xcrun simctl io "$UDID" screenshot "$OUT/first.png"
