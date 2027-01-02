@@ -1927,7 +1927,7 @@ The bar gives VoiceOver a copy of its buttons (Dec 23, 2026), so the copy was ch
 
 ## Jan 1, 2027: the popup behind Status is replaced before it came out
 
-On Dec 30 and 31, 2026, the Status row got an ⓘ with a popup that said "Connected to Issun on GamingPC". It waited for the owner's yes. On Jan 1, 2027, the owner had another idea, a list of endpoints under Status that opens and closes: "so we're replacing the tooltip method that has the i button". The list comes once Ammy can connect to several endpoints, so neither is in this version. The code of both and the popup's story are on the branch `status-list`.
+On Dec 30 and 31, 2026, the Status row got an ⓘ with a popup that said "Connected to Issun on GamingPC". It waited for the owner's yes. On Jan 1, 2027, the owner had another idea, a list of endpoints under Status that opens and closes: "so we're replacing the tooltip method that has the i button". The list comes once Ammy can connect to several endpoints, so neither is in this version. The list's code and the popup's story are on the branch `status-list`, and the popup's code is on `next-with-popup`. Both branches are on the owner's PC alone.
 
 The owner said yes to the rest the same day: "okay. release all 4 besides the stuff that's getting replaced". The four were Ammy, Nuzzle, Issun and the site.
 
