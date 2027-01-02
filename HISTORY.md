@@ -1983,3 +1983,7 @@ At about 11:15 PM, with the pictures in front of them, the owner asked for its r
 ## Jan 1, 2027: one example address in every picture
 
 "also reminder to use the same example address in screenshots across ALL platforms of ammy and issun". Ammy's pictures had https://issun-mac.example-tailnet.ts.net/now-playing, and Issun's had `issun-pc`, `issun-mac` and `issun-linux` in that place, by platform. All of them have https://issun.example-tailnet.ts.net/now-playing now. Issun's demo has it in `DemoHost.cs`, and here it's `HOST` in `listing-pictures.yml`. The pictures that run 53253701060 was taking with the old address were stopped.
+
+## Jan 1 and 2, 2027: the list under Status is released as 2027.01.01.1-dev
+
+The owner said yes at about 11:15 PM on Jan 1: "also i DO want the drop-down released when it's done, actually looks fine for one device since it just says "connected."" Run 53253246134 built f269dff and passed, and the release was out at 11:22 PM. The site's nine pictures were taken from it in run 53255589972, and all nine show "Issun on Kayden’s MacBook Neo" and https://issun.example-tailnet.ts.net/now-playing.
