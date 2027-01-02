@@ -1987,3 +1987,11 @@ At about 11:15 PM, with the pictures in front of them, the owner asked for its r
 ## Jan 1 and 2, 2027: the list under Status is released as 2027.01.01.1-dev
 
 The owner said yes at about 11:15 PM on Jan 1: "also i DO want the drop-down released when it's done, actually looks fine for one device since it just says "connected."" Run 53253246134 built f269dff and passed, and the release was out at 11:22 PM. The site's nine pictures were taken from it in run 53255589972, and all nine show "Issun on Kayden’s MacBook Neo" and https://issun.example-tailnet.ts.net/now-playing.
+
+## Jan 2, 2027: the now playing card keeps to the Lock Screen's text size
+
+At about 11:07 PM on Jan 1 the owner asked about bigger text sizes: "the way you're scaling the now playing card in ammy on bigger sizes... i want to make sure that matches what that card does on the actual lock screen. if you can't get your own screenshots, remind me to".
+
+It didn't match. In simulators, iOS's own class for the player gives 17 pt at Large and 19 pt at Extra Large and every bigger size, for the title and the artist, on iOS 26.5 and 27.2, on the iPhone SE, the Pro Max and the iPad Pro 11-inch. The real Lock Screen on the iPhone SE draws the same size at xxxLarge and at the largest size (runs 53252361873 and 53252361871 of kaydenpmd/Albums). Ammy's card grew to 53 pt there, and "Don't Chart" no longer fit. With the limit, Ammy's card has the Lock Screen's size at all five sizes tried (runs 53252745198 and 53260775158).
+
+The owner saw both versions beside the Lock Screen and said yes on Jan 2, knowing that Apple's guidelines ask apps to let people double the size of text, which this card no longer does and Apple's own player doesn't either.

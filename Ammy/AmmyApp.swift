@@ -462,6 +462,11 @@ private struct NowPlayingRow: View {
                     .transition(linesTransition)
             }
             .mask { FadedEdges(width: Self.edgeFade) }
+            // The Lock Screen's text stops growing here. Its player asks for
+            // both fonts with UIContentSizeCategoryExtraLarge as the maximum
+            // (+[UIFont(MRUDefaults) mru_expandedTitleFont] and
+            // mru_expandedSubtitleFont in MediaControls.framework).
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
             // The column reaches past the lines into the row's margin by its
             // trailing ramp, so the lines keep the width they had.
             .padding(.trailing, -Self.edgeFade)
