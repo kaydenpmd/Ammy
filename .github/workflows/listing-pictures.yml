@@ -1,6 +1,6 @@
 name: Listing pictures
 
-# Ammy's pictures for its listing on apps.kaydenpmd.net: the main screen while Ammy sends a song, one picture for each of the App Store's screenshot classes that a device running iOS 26 or iPadOS 26, Ammy's minimum, belongs to, in dark mode, with the status bar at Apple's own 9:41 (pictures/status_bar.sh). An iPad's status bar shows the date too, and it shows the date Apple stages, Wednesday, April 1, 2026, from the runner's clock, which moves there for the moment the picture is taken (pictures/demo_clock.sh). The screen is as Ammy opens it, with no scrolling, so on the iPhone SE History is under the Stop button (pictures/ListingUITests/ListingTests.swift). Ammy is built from its newest release, as a release is built (build-ipa.yml), so the Version row shows a version people can install. main's newest commit is often a change to the notes or the pictures, which has no release, and a build of it would show the number the day's next release would get (.github/day-number.sh). The song comes from Apple's catalog as the run goes (Ammy/DemoSong.swift), because the simulator has no Music app. A receiver on the runner answers at https://issun-pc.example-tailnet.ts.net/now-playing, which the simulator reaches through the runner's /etc/hosts. Run it after anything Ammy shows changes has been released, and copy the pictures to the site in kaydenpmd/apps (its scripts/screenshots.py). A job with no picture fails, and gh run rerun --failed runs only that class again, on a fresh runner. It releases nothing.
+# Ammy's pictures for its listing on apps.kaydenpmd.net: the main screen while Ammy sends a song, one picture for each of the App Store's screenshot classes that a device running iOS 26 or iPadOS 26, Ammy's minimum, belongs to, in dark mode, with the status bar at Apple's own 9:41 (pictures/status_bar.sh). An iPad's status bar shows the date too, and it shows the date Apple stages, Wednesday, April 1, 2026, from the runner's clock, which moves there for the moment the picture is taken (pictures/demo_clock.sh). The screen is as Ammy opens it, with no scrolling, so on the iPhone SE History is under the Stop button (pictures/ListingUITests/ListingTests.swift). Ammy is built from its newest release, as a release is built (build-ipa.yml), so the Version row shows a version people can install. main's newest commit is often a change to the notes or the pictures, which has no release, and a build of it would show the number the day's next release would get (.github/day-number.sh). The song comes from Apple's catalog as the run goes (Ammy/DemoSong.swift), because the simulator has no Music app. A receiver on the runner answers at https://issun-mac.example-tailnet.ts.net/now-playing, which the simulator reaches through the runner's /etc/hosts. Run it after anything Ammy shows changes has been released, and copy the pictures to the site in kaydenpmd/apps (its scripts/screenshots.py). A job with no picture fails, and gh run rerun --failed runs only that class again, on a fresh runner. It releases nothing.
 #
 # From the look audit's lab of Dec 16, 2026, on the look-audit branch, which photographs every screen.
 
@@ -84,8 +84,10 @@ jobs:
     env:
       # "Don't Chart" by Cardi B, from Grand Theft Auto VI: The Album, which the owner offered for Ammy's pictures on Dec 16, 2026. The catalog marks it explicit, so the picture shows the E after its title.
       SONG: "6812477308"
-      # The address of the PC in Issun's own pictures, issun-pc.example-tailnet.ts.net, since Dec 17, 2026, when the owner asked for "ammy and issun consistent example url formats please". It has the form of the address Issun gives a person to paste into Ammy, a Tailscale Funnel name.
-      HOST: issun-pc.example-tailnet.ts.net
+      # The address of the Mac in Issun's own pictures, because the owner asked on Dec 17, 2026, for "ammy and issun consistent example url formats please". It has the form of the address Issun gives a person to paste into Ammy, a Tailscale Funnel name.
+      HOST: issun-mac.example-tailnet.ts.net
+      # The name the receiver gives, which Ammy lists under Status. The owner asked on Jan 1, 2027, for "Issun on Kayden's MacBook Neo" in the site's pictures. macOS writes its default names with this apostrophe.
+      DEVICE: Kayden’s MacBook Neo
 
     steps:
       - uses: actions/checkout@v7
@@ -155,7 +157,7 @@ jobs:
           sudo dscacheutil -flushcache
           sudo killall -HUP mDNSResponder || true
           dscacheutil -q host -a name "$HOST" | tee out/resolve.txt
-          sudo nohup python3 pictures/receiver.py certs/server.pem certs/server.key "$PWD/out/receiver.log" 443 > out/receiver-console.log 2>&1 &
+          sudo nohup python3 pictures/receiver.py certs/server.pem certs/server.key "$PWD/out/receiver.log" 443 "$DEVICE" > out/receiver-console.log 2>&1 &
           sleep 2
           echo "health: $(curl -sS --cacert certs/ca.pem "https://$HOST/health")"
 
@@ -206,7 +208,7 @@ jobs:
             shift
             ONLY=""
             for TEST in "$@"; do ONLY="$ONLY -only-testing:ListingUITests/ListingTests/$TEST"; done
-            TEST_RUNNER_LISTING_OUT="$PWD/out" TEST_RUNNER_LISTING_HOST="$HOST" TEST_RUNNER_LISTING_SONG="$SONG" TEST_RUNNER_LISTING_TITLE="$TITLE" xcodebuild test-without-building \
+            TEST_RUNNER_LISTING_OUT="$PWD/out" TEST_RUNNER_LISTING_HOST="$HOST" TEST_RUNNER_LISTING_DEVICE="$DEVICE" TEST_RUNNER_LISTING_SONG="$SONG" TEST_RUNNER_LISTING_TITLE="$TITLE" xcodebuild test-without-building \
               -project pictures/AmmyListingPictures.xcodeproj -scheme Host \
               -destination "id=$UDID" \
               -derivedDataPath pictures/dd \

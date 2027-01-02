@@ -130,8 +130,9 @@ final class ListingTests: XCTestCase {
         let song = environment["LISTING_SONG"] ?? ""
         let title = environment["LISTING_TITLE"] ?? ""
         let host = environment["LISTING_HOST"] ?? ""
-        guard !song.isEmpty, !title.isEmpty, !host.isEmpty else {
-            XCTFail("LISTING_SONG and LISTING_TITLE name the song to show, and LISTING_HOST the receiver")
+        let device = environment["LISTING_DEVICE"] ?? ""
+        guard !song.isEmpty, !title.isEmpty, !host.isEmpty, !device.isEmpty else {
+            XCTFail("LISTING_SONG and LISTING_TITLE name the song to show, and LISTING_HOST and LISTING_DEVICE the receiver")
             return
         }
         // The path Issun answers on.
@@ -146,11 +147,13 @@ final class ListingTests: XCTestCase {
         log("launched with \(app.launchArguments)")
 
         // VoiceOver reads the status row as one element, "Status, Connected", and the song card as "<title>, <artist>".
-        let connected = waitFor(app, NSPredicate(format: "label ENDSWITH %@", ", Connected"), "the status", timeout: 30)
+        // Ammy connects after the answer to iOS's first question about notifications, which a new iOS 27.2 simulator can take minutes to show.
+        let connected = waitFor(app, NSPredicate(format: "label ENDSWITH %@", ", Connected"), "the status", timeout: 240)
+        let listed = waitFor(app, NSPredicate(format: "label == %@", "Issun on \(device)"), "the list under Status", timeout: 30)
         let playing = waitFor(app, NSPredicate(format: "label CONTAINS %@", title), "the song card", timeout: 30)
-        guard connected, playing else {
+        guard connected, listed, playing else {
             capture(app, "unfinished")
-            XCTFail("Ammy didn't show \(title) sending to \(endpoint)")
+            XCTFail("Ammy didn't show \(title) sending to Issun on \(device) at \(endpoint)")
             return
         }
         // The row draws the cover a moment after the card's text.

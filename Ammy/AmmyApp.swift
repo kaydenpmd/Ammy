@@ -1340,24 +1340,7 @@ struct ContentView: View {
                 // beside the word, at the end of the row, as in Nuzzle's
                 // status. Until Dec 26, 2026, the spinner was there alone, so
                 // a first connection and a reconnection looked the same.
-                LabeledContent("Status") {
-                    HStack {
-                        Text(controller.linkStatus)
-                            // At the largest text size "Reconnecting" and its
-                            // spinner need more room than an iPhone SE has, and
-                            // iOS broke the word in two. So it gets smaller there.
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                        if controller.resolving {
-                            ProgressView()
-                                // The word says the same.
-                                .accessibilityHidden(true)
-                        }
-                    }
-                }
-                .animation(.default, value: controller.resolving)
-                // VoiceOver reads the row in one piece.
-                .accessibilityElement(children: .combine)
+                StatusRow(controller: controller)
                 VStack(alignment: .leading, spacing: .rowLineGap) {
                     Text("Address")
                         .accessibilityHidden(true)

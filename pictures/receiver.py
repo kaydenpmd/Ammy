@@ -1,12 +1,12 @@
-"""A receiver for the listing pictures' simulators (listing-pictures.yml). It answers Ammy's pushes as a receiver does, at the address the pictures show, https://issun-pc.example-tailnet.ts.net/now-playing, which the runner's /etc/hosts sends here:
+"""A receiver for the listing pictures' simulators (listing-pictures.yml). It answers Ammy's pushes as a receiver does, at the address the pictures show, https://issun-mac.example-tailnet.ts.net/now-playing, which the runner's /etc/hosts sends here:
 
-- POST /now-playing answers 204.
+- POST /now-playing answers 204, and says that it's Issun on DEVICE, as Issun does.
 - GET /health answers "ok".
 - Anything else answers 404.
 
 From the look audit's receiver of Dec 16, 2026, on the look-audit branch.
 
-Usage: python3 receiver.py CERT KEY LOG PORT
+Usage: python3 receiver.py CERT KEY LOG PORT DEVICE
 """
 
 import http.server
@@ -15,8 +15,9 @@ import socket
 import ssl
 import sys
 import time
+import urllib.parse
 
-CERT, KEY, LOG, PORT = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
+CERT, KEY, LOG, PORT, DEVICE = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), sys.argv[5]
 
 
 def note(line):
@@ -34,6 +35,8 @@ class Receiver(http.server.BaseHTTPRequestHandler):
     def answer(self, status, text=""):
         body = text.encode()
         self.send_response(status)
+        self.send_header("X-Ammy-Relay", "issun listing-pictures")
+        self.send_header("X-Relay-Device-Name", urllib.parse.quote(DEVICE, safe=""))
         self.send_header("Content-Length", str(len(body)))
         if body:
             self.send_header("Content-Type", "text/plain; charset=utf-8")

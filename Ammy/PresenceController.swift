@@ -25,6 +25,19 @@ final class PresenceController: ObservableObject {
     /// indistinguishable from a healthy one.
     @Published private(set) var resolving = false
 
+    /// What Ammy sends to, for the list under Status. An endpoint is here from
+    /// the first push that it answers, because until then Ammy doesn't know
+    /// what it is. One that says nothing about itself isn't here.
+    @Published private(set) var endpoints: [Endpoint] = []
+
+    /// What the Status row says: the connection's word, or how many endpoints
+    /// are connected when there are several. The words are the owner's, of
+    /// Jan 1, 2027.
+    var statusText: String {
+        let connected = endpoints.count { $0.status == "Connected" }
+        return connected > 1 ? "Connected to \(connected) Devices" : linkStatus
+    }
+
     /// Whether a session exists right now. The view reads this rather than
     /// keeping its own copy, because the session can now end without the view
     /// asking. A failed push tears it down, and a button keeping its own
@@ -126,6 +139,7 @@ final class PresenceController: ObservableObject {
 
         linkStatus = "Reconnecting"
         resolving = true
+        for index in endpoints.indices { endpoints[index].status = linkStatus }
 
         // The app is alive and working, which is the only thing the watchdog
         // claims to measure. Its notice says "Not Running", and firing
@@ -136,7 +150,7 @@ final class PresenceController: ObservableObject {
     }
 
     /// A push succeeded.
-    private func handleSuccess() {
+    private func handleSuccess(_ receiver: String?) {
         if failureRun > 0, everConnected {
             events.record(.recovered, summary: "Reconnected")
         }
@@ -147,6 +161,11 @@ final class PresenceController: ObservableObject {
         notifyRegardless = false
         linkStatus = "Connected"
         resolving = false
+        let connected = receiver.map { [Endpoint(id: activeEndpoint, name: $0, status: linkStatus)] } ?? []
+        if endpoints.map(\.name) != connected.map(\.name) {
+            LogFile.write("[session] the receiver says \(receiver == nil ? "nothing about itself" : "what it is", privacy: .public)")
+        }
+        if endpoints != connected { endpoints = connected }
         watchdog.postpone()
         // Ammy works in the background for days, where it never comes to the
         // front or leaves the screen, so a push that goes through is also a
@@ -511,6 +530,7 @@ final class PresenceController: ObservableObject {
         isRunning = false
         linkStatus = "Disconnected"
         resolving = false
+        endpoints = []
         LogFile.write("[session] ended")
     }
 
@@ -565,6 +585,10 @@ final class PresenceController: ObservableObject {
         // A "nothing playing" push counts as much as any other, because
         // what is being measured is whether the link works, not
         // whether music is on.
-        outcome.delivered ? handleSuccess() : handleFailure(outcome)
+        if case .delivered(let receiver) = outcome {
+            handleSuccess(receiver)
+        } else {
+            handleFailure(outcome)
+        }
     }
 }

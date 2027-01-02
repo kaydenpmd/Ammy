@@ -30,7 +30,8 @@ struct FailureNotice: Equatable {
 /// sleeping PC and a dropped wi-fi handover into one bit and left the app
 /// unable to say anything more useful than that it hadn't worked.
 enum PushOutcome {
-    case delivered
+    /// With the receiver's own name for itself, if it has one.
+    case delivered(to: String?)
 
     /// The far end answered and refused. `fromRelay` distinguishes an answer
     /// from the relay itself from one produced by something in front of it:
@@ -423,6 +424,19 @@ actor PresenceRelay {
         if let delivered = artworkAttachedFor {
             artworkSentFor = delivered
         }
-        return .delivered
+        return .delivered(to: Self.name(in: http))
+    }
+
+    /// "Issun on GamingPC", or as much of that as a receiver says about itself
+    /// in the headers of its answer. People put their own names in a device's
+    /// name, so no log line has it.
+    private static func name(in answer: HTTPURLResponse) -> String? {
+        // Issun's is "issun 2026.12.30-dev (a1b2c3d)".
+        let app = answer.value(forHTTPHeaderField: relayHeader)?.split(separator: " ").first
+            .map { $0.prefix(1).uppercased() + $0.dropFirst() }
+        // Percent-encoded, because a header holds only ASCII.
+        let device = answer.value(forHTTPHeaderField: "X-Relay-Device-Name")?.removingPercentEncoding
+        let known = [app, device].compactMap(\.self).filter { !$0.isEmpty }
+        return known.isEmpty ? nil : known.joined(separator: " on ")
     }
 }
