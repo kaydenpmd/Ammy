@@ -826,6 +826,7 @@ struct ContentView: View {
     @EnvironmentObject private var controller: PresenceController
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.openURL) private var openURL
 
@@ -868,6 +869,19 @@ struct ContentView: View {
     /// with no home-indicator zone beneath it to reach into.
     private var keyboardUp: Bool { bottomWithKeyboard > bottomSafeArea + 1 }
 
+    /// An iPhone on its side, the only window that iOS gives the compact
+    /// height. The width can't tell, because a Pro Max has an iPad's regular
+    /// width there.
+    private var onItsSide: Bool { verticalSizeClass == .compact }
+
+    /// The keyboard covers the bar on an iPhone's side, as it covers the wide
+    /// button on iOS's own sign-in page. An SE has 169 pt over the keyboard
+    /// there, and the bar would take 92 of them from the field being edited.
+    private var keyboardCoversBar: Bool { onItsSide }
+
+    /// The bar is on the keyboard's top edge, where it goes upright.
+    private var barOnKeyboard: Bool { keyboardUp && !keyboardCoversBar }
+
     /// The page is drawing the bar itself, from the moment it starts to give
     /// way to History until it is back and settled. A bar on the stack
     /// outlives the pages under it, so it would be drawn over History; instead,
@@ -884,12 +898,19 @@ struct ContentView: View {
     /// the button, where the bar on the Form leaves 36 in the simulator.
     @State private var barHeight: CGFloat = 0
 
+    /// The buttons' height without the gaps around them, which change with the
+    /// keyboard. So with the keyboard up it grows only when Restart comes up
+    /// over Stop, at the accessibility text sizes.
+    @State private var buttonsHeight: CGFloat = 0
+
     /// What the page is told the bar takes (`BarRoom`): from what the window
     /// reserves at the bottom up to the bar's top edge, the keyboard included
     /// while it's up, since the bar is then on top of it. So the page's
     /// safe area ends where the bar begins, with the keyboard up or down.
+    /// Where the keyboard covers the bar, it ends at the higher of the two.
     private var barRoom: CGFloat {
-        max(0, bottomWithKeyboard - bottomSafeArea) + barHeight
+        let keyboard = max(0, bottomWithKeyboard - bottomSafeArea)
+        return keyboardCoversBar ? max(keyboard, barHeight) : keyboard + barHeight
     }
 
     /// From the buttons' bottom edge to the true screen edge, with no keyboard:
@@ -938,15 +959,25 @@ struct ContentView: View {
     /// page's safe area. In there, it left Key without taps on an iPhone 17
     /// Pro.
     private var blurRoom: CGFloat {
-        if #available(iOS 27.0, *) { 0 } else { keyboardUp ? 28 : 0 }
+        if #available(iOS 27.0, *) { 0 } else { barOnKeyboard ? 28 : 0 }
     }
 
-    /// The buttons' widest in a regular-width window, as on an iPad, where the
-    /// gaps above would make them 744 pt: iOS's own wide Continue, 326 pt on
-    /// the iPad. Measured, since the system exposes no value for it, from
-    /// News' welcome sheet in iOS 27.2 on an iPad Air 11 (look audit of Dec 16,
-    /// 2026, A5). Apple's button was seen only in that sheet, 624 pt wide.
-    private static let regularWidth: CGFloat = 326
+    /// iOS's own wide Continue on an iPad and on an iPhone's side. Measured,
+    /// since the system exposes no value for it: on an iPad Air 11 from News'
+    /// welcome sheet, 624 pt wide (look audit of Dec 16, 2026, A5), and on the
+    /// sides of an SE and a Pro Max from What's New in Shortcuts (Albums' lab
+    /// run 52822229739, Dec 30, 2026), all in iOS 27.2.
+    private static let continueWidth: CGFloat = 326
+
+    /// The buttons' widest, or nil where they span the gaps above, as
+    /// Continue does on an upright iPhone. The gaps would make them 744 pt on
+    /// an iPad and 591 on an SE's side. At the accessibility text sizes they
+    /// do span them on an iPhone's side, because half of 326 pt is too narrow
+    /// for the word Restart (`arranged`).
+    private var widest: CGFloat? {
+        if onItsSide { return typeSize.isAccessibilitySize ? nil : Self.continueWidth }
+        return horizontalSizeClass == .regular ? Self.continueWidth : nil
+    }
 
     /// The fields no longer match what is actually being sent, and there is a
     /// session for that to matter to. Both halves are the controller's to know
@@ -966,9 +997,10 @@ struct ContentView: View {
     /// Stop is beside Restart. At the accessibility text sizes half the bar is
     /// too narrow for the word Restart, so Restart is above Stop, because the
     /// default button is at the top of a stack (HIG, Alerts). Stop then stays
-    /// in its place when Restart comes up.
+    /// in its place when Restart comes up. On an iPhone's side they stay
+    /// side by side, because a stack would take 248 of an SE's 375 pt.
     private func arranged(@ViewBuilder stop: () -> some View, @ViewBuilder primary: () -> some View) -> some View {
-        let stacked = typeSize.isAccessibilitySize
+        let stacked = typeSize.isAccessibilitySize && !onItsSide
         let layout = stacked
             ? AnyLayout(VStackLayout(spacing: Self.buttonGap))
             : AnyLayout(HStackLayout(spacing: Self.buttonGap))
@@ -1002,6 +1034,7 @@ struct ContentView: View {
             "Line under Address = \(controller.addressProblem?.summary ?? "not shown", privacy: .public)",
             "Use HTTPS? = \(https)",
             "Fields = \(controller.configChanged ? "edited since the last Start" : "as the last Start saved them", privacy: .public)",
+            "Height class = \(onItsSide ? "compact, an iPhone on its side" : "regular", privacy: .public)",
         ]
     }
 
@@ -1023,9 +1056,10 @@ struct ContentView: View {
                 // capsule over History, then the edge effect switching off.
                 // It's laid out inside the page's safe area, which ends at
                 // the bar's top (BarRoom, below), so it moves down by its
-                // own height to be where the stack's bar is.
+                // own height to be where the stack's bar is, or from the top
+                // of a keyboard that covers the bar.
                 .overlay(alignment: .bottom) {
-                    if barOnPage { bar.offset(y: barHeight) }
+                    if barOnPage { bar.offset(y: keyboardCoversBar ? barRoom : barHeight) }
                 }
                 // UIKit says when this page starts to give way to History and
                 // when it has settled back. SwiftUI's onAppear and onDisappear
@@ -1085,6 +1119,8 @@ struct ContentView: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
             }
         }
+        // Inside the two readings below, which still get the keyboard.
+        .ignoresSafeArea(keyboardCoversBar ? .keyboard : [], edges: .bottom)
         // Attached after the stack's bottom bar, deliberately: `safeAreaBar`
         // extends the safe area of whatever it modifies, so a reading taken
         // inside the bar, or on the stack beneath it, is measuring the bar.
@@ -1223,15 +1259,17 @@ struct ContentView: View {
     /// comes up. With the keyboard up, it comes up behind the buttons. It also
     /// scrolls to the field being edited when the buttons get taller, as they
     /// do at the accessibility text sizes once Restart is over Stop. iOS
-    /// scrolls to the field only when the keyboard comes up.
+    /// scrolls to the field only when the keyboard comes up. Ammy doesn't
+    /// scroll then, because that could stop iOS's scroll and leave the field
+    /// behind the keyboard (HISTORY.md, Dec 31, 2026).
     private var page: some View {
         ScrollViewReader { list in
             form
                 .onChange(of: controller.addressProblem) { _, problem in
                     if problem != nil { withAnimation { list.scrollTo(Self.addressLine) } }
                 }
-                .onChange(of: barHeight) { old, new in
-                    guard new > old, isEdited, keyboardUp, let editedField else { return }
+                .onChange(of: buttonsHeight) { old, new in
+                    guard new > old, barOnKeyboard, let editedField else { return }
                     LogFile.write("[bar] the buttons grew to \(new) pt, so the list scrolls to the field being edited")
                     // After the page has its new room.
                     Task { withAnimation { list.scrollTo(editedField) } }
@@ -1305,6 +1343,11 @@ struct ContentView: View {
                 LabeledContent("Status") {
                     HStack {
                         Text(controller.linkStatus)
+                            // At the largest text size "Reconnecting" and its
+                            // spinner need more room than an iPhone SE has, and
+                            // iOS broke the word in two. So it gets smaller there.
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
                         if controller.resolving {
                             ProgressView()
                                 // The word says the same.
@@ -1511,10 +1554,9 @@ struct ContentView: View {
                 .allowsHitTesting(false)
         }
         .background(alignment: .top) { BlurStart() }
-        // In a regular-width window, as on an iPad, the buttons are no wider
-        // than iOS's own wide Continue there, and centered. A compact window
-        // keeps the width the gaps below give.
-        .frame(maxWidth: horizontalSizeClass == .regular ? Self.regularWidth : nil)
+        // Centered where they don't span the gaps below.
+        .frame(maxWidth: widest)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { buttonsHeight = $0 }
         // .animation(value:) rather than withAnimation, because one of
         // the triggers is a TextField binding writing straight to the
         // controller, so there is no call site here to wrap.
@@ -1528,7 +1570,9 @@ struct ContentView: View {
         .animation(.snappy(duration: 0.4), value: controller.isRunning)
         .animation(.snappy(duration: 0.4), value: isEdited)
         // The gap above the buttons is SwiftUI's own padding, or
-        // `keyboardTopGap` with the keyboard up. The gap below them
+        // `keyboardTopGap` with the keyboard up. There's none on an iPhone's
+        // side, as in Nuzzle. iOS 26 doesn't give the page a touch from the
+        // bar's top down, and an SE has little room there. The gap below them
         // targets `edgeGap` from the true screen edge on every device.
         // This subtracts whatever `bottomSafeArea` already provides, so
         // the two `bottomSafeArea` terms cancel and the total is pinned
@@ -1539,9 +1583,9 @@ struct ContentView: View {
         // that edge on every phone, and the buttons take their wider span,
         // `keyboardSideGap` from each side. One button or two, the rules are
         // the same.
-        .padding(.top, keyboardUp ? Self.keyboardTopGap : nil)
-        .padding(.bottom, keyboardUp ? Self.keyboardGap : Self.edgeGap - bottomSafeArea)
-        .padding(.horizontal, keyboardUp ? Self.keyboardSideGap : Self.sideGap)
+        .padding(.top, onItsSide ? 0 : barOnKeyboard ? Self.keyboardTopGap : nil)
+        .padding(.bottom, barOnKeyboard ? Self.keyboardGap : Self.edgeGap - bottomSafeArea)
+        .padding(.horizontal, barOnKeyboard ? Self.keyboardSideGap : Self.sideGap)
     }
 
     /// The bar's buttons for VoiceOver, each filling its half, with the glass

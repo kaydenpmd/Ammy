@@ -46,10 +46,13 @@ targets:
             CFBundleURLSchemes:
               - ammy
         # The base key is the iPhone's; the ~ipad idiom suffix gives iPad its
-        # own. So the phone stays locked to portrait and the tablet still turns.
-        # Enabling one does not change the other.
+        # own. The iPhone's is upright and both sides, as in most of Apple's own
+        # iPhone apps (16 of the 19 in iOS 27.2's simulator). None of them turns
+        # upside down on an iPhone with Face ID.
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         # All four, because iPad apps get Split View and Slide Over by default
         # and both need every orientation. Not a build requirement. It is an
         # App Store submission check, and Ammy is sideloaded. But an iPad app

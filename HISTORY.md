@@ -1865,6 +1865,68 @@ Apple prefers an icon made of layers. iOS 26 and later draw each layer as Liquid
 
 **Builds on the owner's PC have no icon now,** because xtool can't compile a layered one. Releases come from GitHub's Macs, whose Xcode does.
 
+## Dec 30, 2026: Ammy turns sideways on an iPhone
+
+On Dec 29, 2026, the owner said yes to "Ammy, Albums and Nuzzle turn sideways, as most of Apple's iPhone apps do", which the check of Dec 26 against Apple's guidelines had left for them. Of the 19 Apple iPhone apps in iOS 27.2's simulator, 16 turn to both sides, and none turns upside down on an iPhone with Face ID. So `project.yml` gives the iPhone upright and both sides. The iPad had all four directions already.
+
+**With the setting alone,** every page, sheet, menu and alert fit on both sides of an iPhone SE (3rd generation) and an iPhone 18 Pro Max with iOS 27.2 (run 52822229739 in kaydenpmd/Albums, whose branch `albums-lab` never goes to main). A page kept its place over a turn. The buttons' width and their place while the keyboard is up weren't as in Apple's apps.
+
+**The buttons' width.** Stop was 591 pt wide on an SE's side. iOS's own wide Continue is 326 pt wide there and on a Pro Max's side, as on an iPad, and 38 pt from the bottom. The lab measured it on Shortcuts, Photos, Fitness and Maps. Apple has two columns on those pages and puts the button in the right one. Ammy's page has one column, so its buttons are in the middle, as on an iPad. At the accessibility text sizes half of 326 pt is too narrow for the word Restart, and a stack of two buttons would take 248 of an SE's 375 pt. So there the two are side by side and span the gaps.
+
+**The keyboard.** Upright the buttons are on the keyboard's top edge. An SE has 169 pt over the keyboard on its side, and the bar would take 92 of them from the field being edited. On iOS's own sign-in page the keyboard covers the wide button, and in Contacts nothing but the search field is over it there. So on an iPhone's side the keyboard covers Ammy's buttons too, and they're back when it closes. `blurRoom` is 0 there, because no bar is over the keyboard. A tap on Key moves there from the address, upright and on both sides, before and after a letter is typed. All 24 did on iOS 26.5 (runs 52901828543 and 52908788221) and all 18 on iOS 27.2 (runs 52901915919 and 52934432061). On a side Key is behind the keyboard at first, and a scroll brings it out. On an upright SE with iOS 26.5 Key starts only 5 pt over Stop while the address is edited, so a tap on it without a scroll first presses Stop (run 52915539407). The release has Key in the same place (run 52901828543).
+
+**Where the bar starts.** On an iPhone's side it starts at its buttons, with no room over them. Nuzzle needed that. Its first slider is right over Stop on an SE's side, and iOS 26 doesn't give the page a touch from the bar's top down (Nuzzle's HISTORY.md, that date). Ammy's bar is the same, so the two apps match.
+
+**The scanner.** Its camera picture is VisionKit's own `DataScannerViewController`, which Ammy already shows on an iPad in all four directions. Apple's documentation doesn't say whether the picture turns with the phone, and no simulator has a camera. So only a real iPhone can show it.
+
+**The finished build in the labs.** It ran on iOS 26.5 (runs 52901828543, 52908788221 and 52915539407) and on iOS 27.2 (runs 52901915919, 52934432061 and 52951531636), on an iPhone SE and the largest iPhone of each.
+
+- Every page, sheet, menu and alert fits on both sides, at the regular and at the largest text size.
+- A turn while Address is edited keeps the keyboard and each letter, and the buttons are back when the keyboard closes.
+- After such a turn iOS 26.5 leaves the field 2 pt under the keyboard's top edge on the SE, and 4 pt on the iPhone 17 Pro Max, where the tails of letters such as p are cut. After a tap on the field it ends at the edge. On iOS 27.2 it ends there after both. iOS 26 scrolls the field that far by itself, so nothing was changed for it.
+- Upright, 59 of 85 pictures from iOS 26.5 are the same to the pixel before and after, on an iPhone SE, an iPhone 17 Pro Max and an iPad mini. The others differ in the entries' times, the scrolling title, the text cursor, the length of a swipe or whether Ammy was connected. On an SE with iOS 27.2 13 of 14 are the same, and the other differs in the text cursor.
+
+**The keyboard can hide a field at the largest text size, in the release too.** On an upright iPhone 18 Pro Max with iOS 27.2, run 52934432061 had the address there after a tap on it, once it had been changed and Restart was over Stop. Run 52951531636 tried that again with the build from before this work, 4da7bed, whose code is in 2026.12.31-dev, and with the finished build. The address was hidden after 3 of 4 such taps in the first and after 2 of 4 in the second, and it was still hidden two seconds later and after a letter. In four of those five, Key was hidden too after Return. On an SE the address was in sight every time, after 4 such taps at the regular text size and 2 at the largest. On iOS 26.5 it was tried once at the largest size, and the address was in sight (run 52908788221). The page has the room to show the field, and doesn't scroll to it. Ammy's log has the same lines for the taps that hide it and the ones that don't, so the cause wasn't known then. It and the fix are under "Dec 31, 2026: a tapped field behind the keyboard".
+
+**A test that stood still.** After one turn at the largest text size on the SE, the test's tool said for 12 minutes, until the test's time limit, that an animation in Ammy hadn't ended (run 52951531636). It was one of the finished build's 215 turns on iOS 27.2, and none of the 210 on iOS 26.5 did it. Ammy kept sending, the next taps and letters worked, and the picture was right. The tool says the same at times about Albums' released version and about Apple's Shortcuts. Which animation it was isn't known.
+
+iPhone Duo isn't tested, because the simulators on GitHub's Macs can't make one with iOS 27.2. By Apple's Tech Talk 111461 its outer display has the size classes of other iPhones, upright and on its side, and its inner display has an iPad's.
+
+## Dec 30, 2026: an Apple Watch or a Vision Pro version
+
+The owner asked at about 4:17 PM: "should i do an apple watch version of ammy", and then "and visionos". Claude answered no to the first and not now to the second.
+
+- **The watch can't say what it plays.** Apple's documentation lists `MPMusicPlayerController.systemMusicPlayer` and MusicKit's `SystemMusicPlayer` for iOS, iPadOS, Mac Catalyst, tvOS and visionOS, and not for watchOS. So a watch app could only be a remote for the Ammy on the iPhone, through Watch Connectivity.
+- **SideStore doesn't install an app with a watch app inside**, by its open issue 1830 of Dec 17, 2026. Its author also says that a free Apple ID can't set up the paired watch, and that each watch app takes one of the ten App IDs a week.
+- **A shortcut on the watch can't start Ammy on the iPhone.** Apple says in its WWDC23 session "Spotlight your app with App Shortcuts" that App Shortcuts of a paired iPhone don't run on the watch. That isn't tried on a real one.
+- **visionOS has the music API and background audio**, so a version is possible. Nobody here could test it. Whether Ammy's iPad app runs there as it is, and how someone would install it, isn't checked.
+
 ## Dec 31, 2026: the site's pictures of 2026.12.31-dev
 
 Since 2:40 AM, the nine pictures on apps.kaydenpmd.net are of 2026.12.31-dev (874594d, run 52919377716), without the app's name at the top. Three of the nine jobs failed first. GitHub's connection timed out in two, and in the third iOS 27.2 took longer than the test's 30 seconds to ask about notifications. Each passed when it ran again.
+
+## Dec 31, 2026: a tapped field behind the keyboard
+
+At the largest text size, a tap on Address could leave it behind the keyboard once a field had been changed, as the entry on turning sideways says. The cause was a scroll of Ammy's own. When Restart comes up over Stop, the list scrolls to the field being edited, and Ammy told that by the bar's height. The bar also gets 22 pt taller by its gaps when the keyboard comes up. So after a change that scroll ran with every tap on a field, 16 to 40 ms after the keyboard, at the moment when iOS scrolls to the field by itself. It could stop iOS's scroll. In every hidden case the page hadn't moved from its top. Until a field is changed, Ammy's scroll doesn't run, and no field was hidden then.
+
+Ammy now goes by the height of the buttons alone (`buttonsHeight`), which the keyboard doesn't change.
+
+**Seen in simulators.** The address and Key were in sight after all 80 taps on them, two seconds later and after a letter. That covers an iPhone SE (3rd generation) and the largest iPhone, on iOS 26.5 and iOS 27.2, at the regular and at the largest text size, and after the phone was turned to its side and back (runs 52964438213 and 52964438225 in kaydenpmd/Albums). At the largest size Ammy's own scroll ran once in each test, when Restart came up.
+
+**On the largest iPhone's side with iOS 27.2** a test seemed to show the page jumping back to Key while an address was typed. The test's own flicks had moved the page too far. With drags that end in a stop, the page stayed where it was after each of 20 (run 53010976756), and the address could be typed upright and on both sides (run 53019895112).
+
+## Dec 31, 2026: the status word stays in one line
+
+At the largest text size an upright iPhone SE has 311 pt for the row's content on iOS 26.5 and 303 on iOS 27.2. "Reconnecting" needs more beside its spinner, and iOS broke it in two. The word has `lineLimit(1)` and a `minimumScaleFactor` now, so it gets smaller where it has to. With a factor of 0.75 and Bold Text both iOS versions cut it off as "Reconnecti..." (runs 53000138579 and 53000116815 of kaydenpmd/Albums). So the factor is 0.6, and every word was whole then, with Bold Text too (runs 53002005719 and 53006163852). Those four runs had an ⓘ in the row, which isn't in the release.
+
+## Dec 31, 2026: VoiceOver finds Stop and presses it
+
+In the popup's tests about 4 in 10 taps on Stop did nothing at the largest text size on an iPhone SE, in this version and in 2026.12.31-dev. The losses were XCUITest's own. It picks a point of the button's frame, which can be in a corner outside the round button. Taps on the button's middle all came.
+
+The bar gives VoiceOver a copy of its buttons (Dec 23, 2026), so the copy was checked too. A lab build asked iOS which element is at each height of the screen, with `accessibilityHitTest(_:event:)`. It was Stop over the whole button, at the regular and at the largest text size, on iOS 26.5 and 27.2. `accessibilityActivate()`, which VoiceOver calls for a double tap, pressed Stop and Start each time. Five other ways to give VoiceOver the buttons were no better, so the bar wasn't changed (runs 53007461155, 53007461195, 53014966476 and 53014966506 of kaydenpmd/Albums).
+
+## Jan 1, 2027: the popup behind Status is replaced before it came out
+
+On Dec 30 and 31, 2026, the Status row got an ⓘ with a popup that said "Connected to Issun on GamingPC". It waited for the owner's yes. On Jan 1, 2027, the owner had another idea, a list of endpoints under Status that opens and closes: "so we're replacing the tooltip method that has the i button". The list comes once Ammy can connect to several endpoints, so neither is in this version. The code of both and the popup's story are on the branch `status-list`.
+
+The owner said yes to the rest the same day: "okay. release all 4 besides the stuff that's getting replaced". The four were Ammy, Nuzzle, Issun and the site.
