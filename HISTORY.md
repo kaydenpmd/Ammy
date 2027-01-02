@@ -1930,3 +1930,9 @@ The bar gives VoiceOver a copy of its buttons (Dec 23, 2026), so the copy was ch
 On Dec 30 and 31, 2026, the Status row got an ⓘ with a popup that said "Connected to Issun on GamingPC". It waited for the owner's yes. On Jan 1, 2027, the owner had another idea, a list of endpoints under Status that opens and closes: "so we're replacing the tooltip method that has the i button". The list comes once Ammy can connect to several endpoints, so neither is in this version. The code of both and the popup's story are on the branch `status-list`.
 
 The owner said yes to the rest the same day: "okay. release all 4 besides the stuff that's getting replaced". The four were Ammy, Nuzzle, Issun and the site.
+
+## Jan 1, 2027: 2027.01.01-dev is out
+
+03639af went to `main` at 10:28 PM, and run 53248252168 released it at 10:31 PM. Kayden's Source and the AppDrop link had it a minute later. The site's pictures stay, because the upright screen at the regular text size looks the same.
+
+Every earlier test had the popup in it, so this build got one of its own. On an iPhone SE (3rd generation), "Connected", "Reconnecting" and "Disconnected" were whole and in one line at the largest text size, with Bold Text too, upright and on both sides, on iOS 26.5 and iOS 27.2. The version before broke "Reconnecting" in two there. At the regular size there are pictures of iOS 26.5 alone, because the iOS 27.2 simulator didn't start Ammy for that part (runs 53243291424 and 53243291429 of kaydenpmd/Albums).
