@@ -1,4 +1,4 @@
-"""A receiver for the listing pictures' simulators (listing-pictures.yml). It answers Ammy's pushes as a receiver does, at the address the pictures show, https://issun-mac.example-tailnet.ts.net/now-playing, which the runner's /etc/hosts sends here:
+"""A receiver for the listing pictures' simulators (listing-pictures.yml). It answers Ammy's pushes as a receiver does, at the address the pictures show, https://issun.example-tailnet.ts.net/now-playing, which the runner's /etc/hosts sends here:
 
 - POST /now-playing answers 204, and says that it's Issun on DEVICE, as Issun does.
 - GET /health answers "ok".

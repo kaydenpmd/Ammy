@@ -84,8 +84,8 @@ jobs:
     env:
       # "Don't Chart" by Cardi B, from Grand Theft Auto VI: The Album, which the owner offered for Ammy's pictures on Dec 16, 2026. The catalog marks it explicit, so the picture shows the E after its title.
       SONG: "6812477308"
-      # The address of the Mac in Issun's own pictures, because the owner asked on Dec 17, 2026, for "ammy and issun consistent example url formats please". It has the form of the address Issun gives a person to paste into Ammy, a Tailscale Funnel name.
-      HOST: issun-mac.example-tailnet.ts.net
+      # The address in all of Issun's own pictures too, because the owner asked on Dec 17, 2026, for "ammy and issun consistent example url formats please", and on Jan 1, 2027, for "the same example address in screenshots across ALL platforms of ammy and issun". It has the form of the address Issun gives a person to paste into Ammy, a Tailscale Funnel name.
+      HOST: issun.example-tailnet.ts.net
       # The name the receiver gives, which Ammy lists under Status. The owner asked on Jan 1, 2027, for "Issun on Kayden's MacBook Neo" in the site's pictures. macOS writes its default names with this apostrophe.
       DEVICE: Kayden’s MacBook Neo
 
